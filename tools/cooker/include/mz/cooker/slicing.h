@@ -54,9 +54,11 @@ struct slicing_data {
 };
 
 // Revisa que la malla se pueda cortar y calcula sus datos. Falla si tiene más de
-// core::mesh_max_sliced_vertices vértices o alguno que ningún triángulo usa. El error no lleva
-// el objeto (m_object): esta función no sabe de qué malla son los vértices, y lo agrega quien
-// la llama.
+// core::mesh_max_sliced_vertices vértices, si alguno no lo usa ningún triángulo o si no pasa los
+// chequeos de mz/cooker/manifold.h. Da el primer error, en este orden: el límite de vértices, las
+// posiciones, los vértices sin uso, los triángulos sin área, las aristas y la orientación de las
+// cáscaras. El error no lleva el objeto (m_object): esta función no sabe de qué malla son los
+// vértices, y lo agrega quien la llama.
 [[nodiscard]] core::result<slicing_data, cook_error>
 make_slicing_data(std::span<const core::mesh_vertex> vertices,
                   std::span<const std::uint32_t> indices);

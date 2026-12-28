@@ -1,5 +1,6 @@
 #include "mz/cooker/slicing.h"
 
+#include "mz/cooker/manifold.h"
 #include "mz/core/assert.h"
 #include "mz/core/vec.h"
 
@@ -11,6 +12,7 @@
 #include <format>
 #include <limits>
 #include <numeric>
+#include <utility>
 
 namespace mz::cooker {
 namespace {
@@ -129,14 +131,28 @@ make_slicing_data(std::span<const core::mesh_vertex> vertices,
                                            .m_object = {},
                                            .m_detail = std::format("tiene {}", vertices.size())}};
     }
+    // Cada chequeo supone que los anteriores pasaron, así que el orden importa.
+    if (auto checked = check_positions(vertices); !checked) {
+        return core::unexpected{std::move(checked).error()};
+    }
     if (const std::size_t unused = count_unused(vertices.size(), indices); unused > 0) {
         return core::unexpected{cook_error{.m_kind = cook_error_kind::unused_vertex,
                                            .m_object = {},
                                            .m_detail = std::format("hay {}", unused)}};
     }
 
+    if (auto checked = check_triangles(vertices, indices); !checked) {
+        return core::unexpected{std::move(checked).error()};
+    }
+
     slicing_data data{.m_weld = weld_positions(vertices), .m_shells = {}};
     data.m_shells = find_shells(indices, data.m_weld);
+    if (auto checked = check_edges(vertices, indices, data.m_weld, data.m_shells); !checked) {
+        return core::unexpected{std::move(checked).error()};
+    }
+    if (auto checked = check_shell_orientation(vertices, indices, data.m_shells); !checked) {
+        return core::unexpected{std::move(checked).error()};
+    }
     return data;
 }
 

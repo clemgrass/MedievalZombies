@@ -5,6 +5,7 @@ mz_add_module(tools_cooker LAYER tool
     SOURCES
         src/error.cpp
         src/file.cpp
+        src/manifold.cpp
         src/mesh.cpp
         src/slicing.cpp
     # PUBLIC: los headers del cocinador nombran tipos de core (result, vec3, mesh_vertex).

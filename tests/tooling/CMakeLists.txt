@@ -5,8 +5,10 @@
 # que rompen una regla a propósito o la cumplen, o sobre un repo falso armado por el caso
 # (los de Blender, con un mirror falso y sin red).
 #
-# Igual que en tests/cmake/, los casos que deben fallar se verifican con
-# PASS_REGULAR_EXPRESSION: tienen que fallar por el motivo esperado.
+# Los casos que deben fallar tienen que fallar por el motivo esperado. Casi todos lo
+# verifican con PASS_REGULAR_EXPRESSION, como en tests/cmake/. CTest ignora entonces el
+# código de salida, así que los casos donde ese código es lo que se prueba lo comprueban en
+# su propio script (run_check_fails_case.cmake y run_no_files_case.cmake).
 
 set(tools_dir ${PROJECT_SOURCE_DIR}/tools/ci)
 set(fixtures ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
@@ -45,7 +47,44 @@ mz_tooling_test(tooling.subset.coroutine
     COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/coroutine.cpp
     EXPECT "coroutine\\.cpp:8: .*ADR-0009, Decisión 7")
 mz_tooling_test(tooling.subset.clean
-    COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/subset_clean.cpp)
+    COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/subset_clean.cpp
+    EXPECT "Archivos revisados: 1\n")
+
+# El código de salida es lo que pone el job en rojo: una violación y un archivo que no se
+# puede leer salen con error, además de imprimirlo.
+function(mz_subset_fails_test test_name file expected)
+    mz_tooling_test(${test_name}
+        COMMAND ${CMAKE_COMMAND}
+            -DSCRIPT=${tools_dir}/cpp-subset.sh
+            -DFILE=${file}
+            -DEXPECT=${expected}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/run_check_fails_case.cmake)
+endfunction()
+
+mz_subset_fails_test(tooling.subset.violation_exit_code ${fixtures}/shared_ptr.cpp
+    "shared_ptr\\.cpp:4: ")
+mz_subset_fails_test(tooling.subset.unreadable_file ${fixtures}/no_existe.cpp
+    "No se puede leer .*no_existe\\.cpp")
+
+# Regresión de https://github.com/clemgrass/MedievalZombies/issues/183: sin nada que
+# revisar, los dos chequeos fallan y dicen por qué. Si git no puede leer el repo, con su
+# error, y si no hay ningún archivo versionado, con uno propio.
+function(mz_no_files_test test_name script mode expected)
+    mz_tooling_test(${test_name}
+        COMMAND ${CMAKE_COMMAND}
+            -DSCRIPT=${tools_dir}/${script}
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/${test_name}
+            -DMODE=${mode}
+            -DEXPECT=${expected}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/run_no_files_case.cmake)
+endfunction()
+
+mz_no_files_test(tooling.format.git_fails format.sh git_fails "not a git repository")
+mz_no_files_test(tooling.format.empty_repo format.sh empty_repo
+    "No hay ningún archivo de C\\+\\+ versionado")
+mz_no_files_test(tooling.subset.git_fails cpp-subset.sh git_fails "not a git repository")
+mz_no_files_test(tooling.subset.empty_repo cpp-subset.sh empty_repo
+    "No hay ningún archivo de C\\+\\+ versionado")
 
 # SDL: solo se incluye en los .cpp de platform y en sus tests, y su renderer y su API
 # gráfica no se usan en ningún lado. Los casos por carpeta ponen el mismo fixture en

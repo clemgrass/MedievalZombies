@@ -33,7 +33,15 @@ enum class cook_error_kind : std::uint8_t {
     unreadable_accessor,
     too_many_vertices, // más de core::mesh_max_sliced_vertices
     unused_vertex,     // un vértice que ningún triángulo usa
-    cannot_write,      // no se pudo escribir el asset cocinado
+    // Los de mz/cooker/manifold.h, que explica cada uno.
+    non_finite_position,  // una posición con un NaN o un infinito
+    degenerate_triangle,  // un triángulo de área cero
+    non_manifold_edge,    // una arista con más de dos triángulos
+    inconsistent_winding, // dos triángulos vecinos que miran hacia lados opuestos
+    open_edge,            // una arista con un solo triángulo
+    inverted_shell,       // una cáscara con todas sus caras hacia adentro, o sin volumen
+
+    cannot_write, // no se pudo escribir el asset cocinado
 };
 
 struct cook_error {

@@ -71,6 +71,16 @@ TEST(ExactlyEqualTest, FollowsIeee754) {
     EXPECT_FALSE(exactly_equal(nan, nan));
 }
 
+// En double, dos valores que en float serían el mismo son distintos: la comparación no pasa por
+// float.
+TEST(ExactlyEqualTest, ComparesDoublesWithoutRounding) {
+    const double one = 1.0;
+    const double next = std::nextafter(one, 2.0);
+    EXPECT_TRUE(exactly_equal(one, 1.0));
+    EXPECT_FALSE(exactly_equal(one, next));
+    EXPECT_TRUE(exactly_equal(0.0, -0.0));
+}
+
 TEST(NearlyEqualProperty, IsSymmetric) {
     mz::test::property_rng rng;
     for (int i = 0; i < 1000; ++i) {

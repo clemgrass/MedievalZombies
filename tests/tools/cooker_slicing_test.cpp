@@ -5,6 +5,7 @@
 #include "mz/core/scalar.h"
 #include "mz/core/vec.h"
 #include "mz/test/property.h"
+#include "test_meshes.h"
 
 #include <gtest/gtest.h>
 
@@ -14,8 +15,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <limits>
 #include <set>
-#include <span>
 #include <vector>
 
 namespace {
@@ -28,54 +29,13 @@ using mz::cooker::mesh_shells;
 using mz::cooker::weld_positions;
 using mz::core::mesh_vertex;
 using mz::core::vec3;
+using mz::test::at;
+using mz::test::cube;
+using mz::test::cubes;
+using mz::test::flip_triangles_from;
+using mz::test::remove_last_face;
 
 using index_list = std::vector<std::uint32_t>;
-
-// Las mallas de estos tests se arman aquí, con sus números a la vista: no hace falta pasar
-// por un glTF para probar funciones que reciben vértices e índices.
-
-mesh_vertex at(vec3 position) {
-    return {.m_position = position, .m_normal = {0.0F, 1.0F, 0.0F}, .m_uv = {0.0F, 0.0F}};
-}
-
-// Suma a la malla un cubo de 2 m con 24 vértices, 4 por cara, como lo exporta glTF: cada
-// esquina se repite en sus 3 caras, una vez por normal. Cada cara es una normal n y dos ejes
-// (u, v) con u × v = n, y sus esquinas son center + n ± u ± v. Con centros enteros las
-// posiciones son exactas, así que dos cubos que se tocan comparten las mismas.
-void append_cube(mesh_data &mesh, vec3 center) {
-    struct face {
-        vec3 m_n;
-        vec3 m_u;
-        vec3 m_v;
-    };
-    constexpr std::array faces{
-        face{.m_n = {1.0F, 0.0F, 0.0F}, .m_u = {0.0F, 0.0F, -1.0F}, .m_v = {0.0F, 1.0F, 0.0F}},
-        face{.m_n = {-1.0F, 0.0F, 0.0F}, .m_u = {0.0F, 0.0F, 1.0F}, .m_v = {0.0F, 1.0F, 0.0F}},
-        face{.m_n = {0.0F, 1.0F, 0.0F}, .m_u = {1.0F, 0.0F, 0.0F}, .m_v = {0.0F, 0.0F, -1.0F}},
-        face{.m_n = {0.0F, -1.0F, 0.0F}, .m_u = {1.0F, 0.0F, 0.0F}, .m_v = {0.0F, 0.0F, 1.0F}},
-        face{.m_n = {0.0F, 0.0F, 1.0F}, .m_u = {1.0F, 0.0F, 0.0F}, .m_v = {0.0F, 1.0F, 0.0F}},
-        face{.m_n = {0.0F, 0.0F, -1.0F}, .m_u = {-1.0F, 0.0F, 0.0F}, .m_v = {0.0F, 1.0F, 0.0F}},
-    };
-    for (const face &f : faces) {
-        const auto first = static_cast<std::uint32_t>(mesh.m_vertices.size());
-        for (const vec3 corner : {f.m_n - f.m_u - f.m_v, f.m_n + f.m_u - f.m_v,
-                                  f.m_n + f.m_u + f.m_v, f.m_n - f.m_u + f.m_v}) {
-            mesh.m_vertices.push_back(
-                {.m_position = center + corner, .m_normal = f.m_n, .m_uv = {0.0F, 0.0F}});
-        }
-        for (const std::uint32_t corner : {0U, 1U, 2U, 0U, 2U, 3U}) {
-            mesh.m_indices.push_back(first + corner);
-        }
-    }
-}
-
-mesh_data cubes(std::span<const vec3> centers) {
-    mesh_data mesh;
-    for (const vec3 center : centers) {
-        append_cube(mesh, center);
-    }
-    return mesh;
-}
 
 // Cuántos vértices quedan después de soldar.
 std::size_t distinct(const index_list &weld) {
@@ -115,14 +75,14 @@ TEST(WeldPositionsTest, TheNextFloatIsAnotherPoint) {
 }
 
 TEST(WeldPositionsTest, ACubeWeldsToItsEightCorners) {
-    const mesh_data cube = cubes(std::array{vec3{0.0F, 0.0F, 0.0F}});
+    const mesh_data mesh = cube();
 
-    ASSERT_EQ(cube.m_vertices.size(), 24U);
-    EXPECT_EQ(distinct(weld_positions(cube.m_vertices)), 8U);
+    ASSERT_EQ(mesh.m_vertices.size(), 24U);
+    EXPECT_EQ(distinct(weld_positions(mesh.m_vertices)), 8U);
 }
 
-// Dos cubos que se tocan en una arista comparten sus 2 extremos: 8 + 8 − 2 = 14. Esa arista
-// queda con cuatro caras, y rechazarla es de la validación manifold (#132).
+// Dos cubos que se tocan en una arista comparten sus 2 extremos: 8 + 8 − 2 = 14. Soldar no
+// rechaza nada: esa arista queda con cuatro caras, y la rechaza check_edges.
 TEST(WeldPositionsTest, TwoCubesTouchingAlongAnEdgeWeldThere) {
     const mesh_data pair = cubes(std::array{vec3{0.0F, 0.0F, 0.0F}, vec3{2.0F, 2.0F, 0.0F}});
 
@@ -179,7 +139,7 @@ index_list repeated(std::initializer_list<std::uint32_t> values, std::size_t cou
 
 // Las 6 caras no comparten ningún índice: solo el índice soldado las une.
 TEST(FindShellsTest, ACubeIsOneShell) {
-    const mesh_shells shells = shells_of(cubes(std::array{vec3{0.0F, 0.0F, 0.0F}}));
+    const mesh_shells shells = shells_of(cube());
 
     EXPECT_EQ(shells.m_count, 1U);
     EXPECT_EQ(shells.m_vertex_shells, repeated({0}, 24));
@@ -331,13 +291,37 @@ mesh_data crowded_point(std::uint32_t count) {
     return mesh;
 }
 
+// Una malla válida con `count` tetraedros separados, de 4 vértices y 4 triángulos cada uno. Van
+// en una grilla de a 2 m, y sus lados miden 1 m: no se tocan.
+mesh_data tetrahedra(std::uint32_t count) {
+    mesh_data mesh;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const std::uint32_t row = i / 32;
+        const std::uint32_t layer = row / 32;
+        const vec3 corner{2.0F * static_cast<float>(i % 32), 2.0F * static_cast<float>(row % 32),
+                          2.0F * static_cast<float>(layer)};
+        const auto first = static_cast<std::uint32_t>(mesh.m_vertices.size());
+        for (const vec3 offset : {vec3{0.0F, 0.0F, 0.0F}, vec3{1.0F, 0.0F, 0.0F},
+                                  vec3{0.0F, 1.0F, 0.0F}, vec3{0.0F, 0.0F, 1.0F}}) {
+            mesh.m_vertices.push_back(at(corner + offset));
+        }
+        // Las 4 caras, en orden antihorario vistas desde afuera.
+        for (const std::uint32_t v : {0U, 2U, 1U, 0U, 1U, 3U, 0U, 3U, 2U, 1U, 2U, 3U}) {
+            mesh.m_indices.push_back(first + v);
+        }
+    }
+    return mesh;
+}
+
 // El índice más alto de 65 536 vértices es 65 535, que cabe justo en 16 bits.
 TEST(MakeSlicingDataTest, SixteenBitsOfVerticesFit) {
-    const mesh_data mesh = crowded_point(65'536);
+    const mesh_data mesh = tetrahedra(16'384);
 
+    ASSERT_EQ(mesh.m_vertices.size(), 65'536U);
     EXPECT_TRUE(make_slicing_data(mesh.m_vertices, mesh.m_indices).has_value());
 }
 
+// El límite se revisa antes que todo lo demás: ningún triángulo de esta malla tiene área.
 TEST(MakeSlicingDataTest, OneMoreVertexDoesNotFit) {
     const mesh_data mesh = crowded_point(65'537);
 
@@ -350,14 +334,67 @@ TEST(MakeSlicingDataTest, OneMoreVertexDoesNotFit) {
 // Un vértice sin triángulos no es de ninguna cáscara, aunque esté en el mismo punto que uno
 // que sí se usa.
 TEST(MakeSlicingDataTest, AVertexThatNoTriangleUsesIsAnError) {
-    mesh_data cube = cubes(std::array{vec3{0.0F, 0.0F, 0.0F}});
-    cube.m_vertices.push_back(at({5.0F, 5.0F, 5.0F}));
-    cube.m_vertices.push_back(cube.m_vertices.front());
+    mesh_data mesh = cube();
+    mesh.m_vertices.push_back(at({5.0F, 5.0F, 5.0F}));
+    mesh.m_vertices.push_back(mesh.m_vertices.front());
 
-    const auto data = make_slicing_data(cube.m_vertices, cube.m_indices);
+    const auto data = make_slicing_data(mesh.m_vertices, mesh.m_indices);
     ASSERT_FALSE(data.has_value());
     EXPECT_EQ(data.error().m_kind, cook_error_kind::unused_vertex);
     EXPECT_EQ(data.error().m_detail, "hay 2");
+}
+
+// Los chequeos corren en orden, y gana el primero que falla. Se parte de una malla con todos
+// los defectos y se arreglan de a uno: cada arreglo deja ver el siguiente. Entre las aristas,
+// gana la causa: un triángulo de más también deja aristas abiertas.
+TEST(MakeSlicingDataTest, TheFirstCheckThatFailsNamesTheError) {
+    mesh_data mesh = cube();
+    const auto kind = [&mesh] {
+        const auto data = make_slicing_data(mesh.m_vertices, mesh.m_indices);
+        EXPECT_FALSE(data.has_value());
+        return data.has_value() ? cook_error_kind::cannot_write : data.error().m_kind;
+    };
+    flip_triangles_from(mesh, 0);
+
+    // Un triángulo más sobre la arista (1, −1, −1)–(1, 1, −1) del cubo, uno sin área y un
+    // vértice suelto con un NaN.
+    const auto fin = static_cast<std::uint32_t>(mesh.m_vertices.size());
+    mesh.m_vertices.insert(
+        mesh.m_vertices.end(),
+        {at({1.0F, -1.0F, -1.0F}), at({1.0F, 1.0F, -1.0F}), at({3.0F, 0.0F, -1.0F})});
+    mesh.m_indices.insert(mesh.m_indices.end(), {fin, fin + 1, fin + 2, fin, fin, fin});
+    mesh.m_vertices.push_back(at({std::numeric_limits<float>::quiet_NaN(), 0.0F, 0.0F}));
+
+    EXPECT_EQ(kind(), cook_error_kind::non_finite_position);
+    mesh.m_vertices.back() = at({9.0F, 9.0F, 9.0F});
+    EXPECT_EQ(kind(), cook_error_kind::unused_vertex);
+    mesh.m_vertices.pop_back();
+    EXPECT_EQ(kind(), cook_error_kind::degenerate_triangle);
+    mesh.m_indices.resize(mesh.m_indices.size() - 3);
+    EXPECT_EQ(kind(), cook_error_kind::non_manifold_edge);
+    mesh.m_indices.resize(mesh.m_indices.size() - 3);
+    mesh.m_vertices.resize(fin);
+    EXPECT_EQ(kind(), cook_error_kind::inverted_shell);
+    flip_triangles_from(mesh, 0);
+    EXPECT_TRUE(make_slicing_data(mesh.m_vertices, mesh.m_indices).has_value());
+}
+
+// Dos piezas que se tocan en una arista son una sola cáscara, y esa arista tiene cuatro caras.
+TEST(MakeSlicingDataTest, TwoCubesTouchingAlongAnEdgeAreRejected) {
+    const mesh_data pair = cubes(std::array{vec3{0.0F, 0.0F, 0.0F}, vec3{2.0F, 2.0F, 0.0F}});
+
+    const auto data = make_slicing_data(pair.m_vertices, pair.m_indices);
+    ASSERT_FALSE(data.has_value());
+    EXPECT_EQ(data.error().m_kind, cook_error_kind::non_manifold_edge);
+}
+
+TEST(MakeSlicingDataTest, AnOpenMeshIsRejected) {
+    mesh_data mesh = cube();
+    remove_last_face(mesh);
+
+    const auto data = make_slicing_data(mesh.m_vertices, mesh.m_indices);
+    ASSERT_FALSE(data.has_value());
+    EXPECT_EQ(data.error().m_kind, cook_error_kind::open_edge);
 }
 
 } // namespace

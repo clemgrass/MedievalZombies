@@ -5,8 +5,9 @@
 # toca, y el fixture del repo no se modifica.
 #
 # Se llama con `cmake -DMZ_CMAKE_DIR=<cmake/> -DROOT=<raíz del repo> -DBLENDER=<binario>
-# -DCOOK=<mz_cook> -DFIXTURES=<tests/tools/fixtures> -DWORK_DIR=<carpeta>
-# -DGENERATOR=<generador> -DMAKE_PROGRAM=<ninja> -DMODE=<caso> -P run_export_case.cmake`.
+# -DBLENDER_VERSION=<versión fijada> -DCOOK=<mz_cook> -DFIXTURES=<tests/tools/fixtures>
+# -DWORK_DIR=<carpeta> -DGENERATOR=<generador> -DMAKE_PROGRAM=<ninja> -DMODE=<caso>
+# -P run_export_case.cmake`.
 # BLENDER es el binario que verificó la configuración del proyecto real, y COOK, el mz_cook
 # que compiló: los casos prueban lo mismo que usa el build. Los casos:
 #
@@ -17,9 +18,13 @@
 #   wrong_version_configure  un Blender que dice otra versión hace fallar la configuración.
 #   wrong_version_script     el script de exportación, con otra versión esperada, falla y
 #                            no deja el .glb.
+#   repaired_mesh            el script de exportación, con una malla que Blender tendría que
+#                            corregir (una posición NaN), falla y no deja el .glb.
 #   invalid                  mz_cook con un glTF inválido falla, y no deja salida.
 #   too_many_vertices        mz_cook con una malla que pasa el límite del corte falla, dice
 #                            cuántos vértices tiene, y no deja salida.
+#   open_edge                mz_cook con un cubo sin una cara falla, dice qué arreglar y
+#                            dónde, y no deja salida.
 #   usage                    mz_cook sin sus dos argumentos falla, y dice cómo se usa.
 #
 # Los casos que deben fallar muestran la salida, y su test la reconoce con
@@ -157,25 +162,39 @@ if(MODE STREQUAL "wrong_version_configure")
     message("${output}")
 endif()
 
-if(MODE STREQUAL "wrong_version_script")
-    # El mismo comando que la regla de _mz_export_blend, con una versión esperada que nunca
-    # va a estar fijada: así falla el script, no la verificación de la configuración.
-    set(glb ${WORK_DIR}/cubo.glb)
+# Corre el mismo comando que la regla de _mz_export_blend, y falla el caso si la exportación
+# sale con 0 o deja un .glb. Muestra su stderr, que el test reconoce. Los argumentos extra van
+# a Blender, entre el .blend y el script.
+function(expect_export_failure expected_version)
     execute_process(
         COMMAND ${BLENDER} -b --factory-startup -noaudio --python-exit-code 1
-            ${blend} --python ${ROOT}/tools/blender/export_glb.py -- ${glb} 1.0.0
+            ${blend} ${ARGN} --python ${ROOT}/tools/blender/export_glb.py
+            -- ${WORK_DIR}/cubo.glb ${expected_version}
         OUTPUT_VARIABLE stdout
         ERROR_VARIABLE stderr
         RESULT_VARIABLE result
     )
     if(result EQUAL 0)
-        message(FATAL_ERROR "La exportación pasó esperando otra versión de Blender.")
+        message(FATAL_ERROR "La exportación tenía que fallar, y salió con 0.")
     endif()
     file(GLOB leftovers ${WORK_DIR}/*.glb)
     if(leftovers)
         message(FATAL_ERROR "La exportación fallida dejó: ${leftovers}")
     endif()
     message("${stderr}")
+endfunction()
+
+if(MODE STREQUAL "wrong_version_script")
+    # Una versión esperada que nunca va a estar fijada: así falla el script, no la
+    # verificación de la configuración.
+    expect_export_failure(1.0.0)
+endif()
+
+if(MODE STREQUAL "repaired_mesh")
+    # El defecto se pone con el .blend ya abierto: así no hace falta otro binario en el repo.
+    # La expresión va en una sola sentencia porque CMake separa las listas con punto y coma.
+    expect_export_failure(${BLENDER_VERSION} --python-expr
+        "__import__('bpy').data.meshes['Cube'].vertices[0].co.x = float('nan')")
 endif()
 
 # Corre mz_cook con `args`, y falla el caso si mz_cook sale con 0 o deja algo en WORK_DIR.
@@ -205,6 +224,11 @@ endif()
 if(MODE STREQUAL "too_many_vertices")
     expect_cook_failure(${FIXTURES}/demasiados_vertices.gltf
         ${WORK_DIR}/salida/demasiados_vertices.mzasset)
+endif()
+
+if(MODE STREQUAL "open_edge")
+    expect_cook_failure(${FIXTURES}/cubo_sin_una_cara.gltf
+        ${WORK_DIR}/salida/cubo_sin_una_cara.mzasset)
 endif()
 
 if(MODE STREQUAL "usage")

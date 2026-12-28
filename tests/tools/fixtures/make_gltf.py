@@ -9,6 +9,7 @@
 # este script muestra qué cambió en cada caso.
 import base64
 import json
+import math
 import os
 import struct
 import sys
@@ -114,9 +115,11 @@ class Gltf:
         if normalized:
             accessor["normalized"] = True
         if kind == "VEC3" and component == FLOAT:
-            # glTF exige min y max en las posiciones; no molestan en las normales.
-            accessor["min"] = [min(r[i] for r in rows) for i in range(3)]
-            accessor["max"] = [max(r[i] for r in rows) for i in range(3)]
+            # glTF exige min y max en las posiciones; no molestan en las normales. Sin los NaN,
+            # que JSON no sabe escribir.
+            columns = [[r[i] for r in rows if math.isfinite(r[i])] for i in range(3)]
+            accessor["min"] = [min(c) for c in columns]
+            accessor["max"] = [max(c) for c in columns]
         self.doc["accessors"].append(accessor)
         return len(self.doc["accessors"]) - 1
 
@@ -285,6 +288,47 @@ def main(out_dir):
     g = case("vertice_sin_uso")
     g.mesh_node([g.primitive({name: values + values[:1] for name, values in TRIANGLE.items()})],
                 "VerticeSinUso")
+
+    # Los que no pasan los chequeos del corte (mz/cooker/manifold.h).
+    g = case("posicion_nan")
+    g.mesh_node([g.primitive(
+        {**TRIANGLE, "POSITION": [(1.0, 2.0, 3.0), (3.0, math.nan, 3.0), (1.0, 4.0, 3.0)]})],
+        "PosicionNan")
+
+    # Los tres vértices, en una misma recta.
+    g = case("triangulo_sin_area")
+    g.mesh_node([g.primitive(
+        {**TRIANGLE, "POSITION": [(1.0, 2.0, 3.0), (2.0, 2.0, 3.0), (3.0, 2.0, 3.0)]})],
+        "TrianguloSinArea")
+
+    # El cubo sin su última cara, la de −Z.
+    g = case("cubo_sin_una_cara")
+    g.mesh_node([g.primitive({name: values[:20] for name, values in cube_attributes.items()},
+                             indices=cube_indices[:30])], "CuboSinUnaCara")
+
+    # El cubo con un triángulo de más, pegado a su arista de x = 1, z = 1.
+    g = case("cubo_con_aleta")
+    fin = {
+        "POSITION": [(1.0, -1.0, 1.0), (1.0, 1.0, 1.0), (3.0, 0.0, 1.0)],
+        "NORMAL": [(0.0, 0.0, 1.0)] * 3,
+        "TEXCOORD_0": [(0.0, 0.0), (0.0, 1.0), (1.0, 0.0)],
+    }
+    g.mesh_node([g.primitive({name: values + fin[name]
+                              for name, values in cube_attributes.items()},
+                             indices=cube_indices + [24, 25, 26])], "CuboConAleta")
+
+    # El cubo con su última cara al revés, y con las seis: cada triángulo, en el otro sentido.
+    def flipped(indices):
+        return [i for t in range(0, len(indices), 3)
+                for i in (indices[t], indices[t + 2], indices[t + 1])]
+
+    g = case("cubo_cara_invertida")
+    g.mesh_node([g.primitive(cube_attributes,
+                             indices=cube_indices[:30] + flipped(cube_indices[30:]))],
+                "CuboCaraInvertida")
+
+    g = case("cubo_al_reves")
+    g.mesh_node([g.primitive(cube_attributes, indices=flipped(cube_indices))], "CuboAlReves")
 
     for name, gltf, uri in cases:
         gltf.write(os.path.join(out_dir, name + ".gltf"), uri)

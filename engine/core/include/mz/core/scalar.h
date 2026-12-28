@@ -43,4 +43,12 @@ namespace mz::core {
 #pragma GCC diagnostic pop
 }
 
+/// Lo mismo en double, para las herramientas que hacen cuentas exactas con él.
+[[nodiscard]] constexpr bool exactly_equal(double a, double b) {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wfloat-equal"
+    return a == b;
+#pragma GCC diagnostic pop
+}
+
 } // namespace mz::core

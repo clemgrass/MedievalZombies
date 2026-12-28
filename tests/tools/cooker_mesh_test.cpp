@@ -29,6 +29,7 @@ namespace {
 
 using mz::cooker::cook_error_kind;
 using mz::cooker::cook_mesh;
+using mz::cooker::engine_to_blender;
 using mz::cooker::gltf_to_engine;
 using mz::cooker::mesh_asset;
 using mz::cooker::mesh_data;
@@ -146,6 +147,18 @@ TEST(GltfToEngineTest, NoZeroComesOutNegative) {
         EXPECT_EQ(std::bit_cast<std::uint32_t>(turned.m_y), 0U);
         EXPECT_EQ(std::bit_cast<std::uint32_t>(turned.m_z), 0U);
     }
+}
+
+// Los ejes de Blender, para los mensajes. El exportador lleva (1, 2, 3) de Blender a (1, 3, −2)
+// en glTF, y de ahí el giro lo deja en (−1, 3, 2) del engine.
+TEST(EngineToBlenderTest, UndoesTheExporterAndTheTurn) {
+    expect_exactly(gltf_to_engine({1.0F, 3.0F, -2.0F}), {-1.0F, 3.0F, 2.0F});
+    expect_exactly(engine_to_blender({-1.0F, 3.0F, 2.0F}), {1.0F, 2.0F, 3.0F});
+}
+
+// Un cero negativo se escribiría "-0" en el mensaje.
+TEST(EngineToBlenderTest, ZeroStaysPositive) {
+    EXPECT_FALSE(std::signbit(engine_to_blender({0.0F, 0.0F, 0.0F}).m_x));
 }
 
 // --- Mallas válidas ------------------------------------------------------------------------
@@ -291,6 +304,39 @@ TEST(CookMeshTest, AMeshThatCannotBeSlicedIsNotCooked) {
                          .m_kind = cook_error_kind::unused_vertex,
                          .m_object = "VerticeSinUso",
                          .m_detail = "hay 1"},
+        // Los puntos de los mensajes son los de make_gltf.py en los ejes de Blender: un (x, y, z)
+        // de glTF es un (x, −z, y) de Blender.
+        unsliceable_case{.m_name = "posicion_nan",
+                         .m_kind = cook_error_kind::non_finite_position,
+                         .m_object = "PosicionNan",
+                         .m_detail =
+                             "hay 1; la primera, la del vértice 1 del glTF, es (3, -3, nan) "
+                             "en los ejes de Blender"},
+        unsliceable_case{.m_name = "triangulo_sin_area",
+                         .m_kind = cook_error_kind::degenerate_triangle,
+                         .m_object = "TrianguloSinArea",
+                         .m_detail = "hay 1; el primero tiene sus vértices en (1, -3, 2), "
+                                     "(2, -3, 2) y (3, -3, 2) en los ejes de Blender"},
+        unsliceable_case{.m_name = "cubo_sin_una_cara",
+                         .m_kind = cook_error_kind::open_edge,
+                         .m_object = "CuboSinUnaCara",
+                         .m_detail = "hay 4; la primera, en la cáscara 0, va de (1, 1, -1) a "
+                                     "(1, 1, 1) en los ejes de Blender"},
+        unsliceable_case{.m_name = "cubo_con_aleta",
+                         .m_kind = cook_error_kind::non_manifold_edge,
+                         .m_object = "CuboConAleta",
+                         .m_detail = "hay 1; la primera, con 3 triángulos, en la cáscara 0, va de "
+                                     "(1, -1, -1) a (1, -1, 1) en los ejes de Blender"},
+        unsliceable_case{.m_name = "cubo_cara_invertida",
+                         .m_kind = cook_error_kind::inconsistent_winding,
+                         .m_object = "CuboCaraInvertida",
+                         .m_detail = "hay 4; la primera, en la cáscara 0, va de (1, 1, -1) a "
+                                     "(1, 1, 1) en los ejes de Blender"},
+        unsliceable_case{.m_name = "cubo_al_reves",
+                         .m_kind = cook_error_kind::inverted_shell,
+                         .m_object = "CuboAlReves",
+                         .m_detail = "hay 1; la primera es la cáscara 0, que pasa por (1, -1, -1) "
+                                     "en los ejes de Blender"},
     };
     for (const unsliceable_case &c : cases) {
         SCOPED_TRACE(c.m_name);

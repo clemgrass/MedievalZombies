@@ -51,6 +51,14 @@ struct mesh_data {
     return {0.0F - v.m_x, v.m_y + 0.0F, 0.0F - v.m_z};
 }
 
+// De los ejes del engine a los de Blender (Z arriba), para que un mensaje de error diga la
+// posición que se busca en Blender. Deshace gltf_to_engine y el paso de Z arriba a Y arriba del
+// exportador, (x, y, z) → (x, z, −y): los dos juntos llevan (x, y, z) a (−x, z, y), y esto lo
+// devuelve. Resta desde 0 para no escribir un "-0".
+[[nodiscard]] constexpr core::vec3 engine_to_blender(core::vec3 v) {
+    return {0.0F - v.m_x, v.m_z, v.m_y};
+}
+
 [[nodiscard]] core::result<mesh_data, cook_error> read_gltf_mesh(const std::string &path);
 
 // El asset de malla, con sus cinco secciones: vértices, índices, submallas, índice soldado y

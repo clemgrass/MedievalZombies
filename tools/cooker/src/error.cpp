@@ -54,6 +54,25 @@ std::string_view describe(cook_error_kind kind) {
     case cook_error_kind::unused_vertex:
         return "la malla tiene vértices que ningún triángulo usa, y no son de ninguna cáscara: "
                "bórralos";
+    case cook_error_kind::non_finite_position:
+        return "una posición no es un número finito (NaN o infinito): corrige o borra ese vértice "
+               "en Blender y vuelve a exportar";
+    case cook_error_kind::degenerate_triangle:
+        return "un triángulo no tiene área, porque dos de sus vértices están en el mismo punto o "
+               "los tres están alineados: usa Mesh > Clean Up > Degenerate Dissolve";
+    case cook_error_kind::non_manifold_edge:
+        return "una arista es de más de dos triángulos: borra la cara interior o repetida, o "
+               "separa las piezas que se tocan ahí. Si son dos piezas, Blender no la marca como "
+               "Non Manifold";
+    case cook_error_kind::inconsistent_winding:
+        return "dos caras vecinas miran hacia lados opuestos: usa Mesh > Normals > Recalculate "
+               "Outside";
+    case cook_error_kind::open_edge:
+        return "la malla tiene un agujero, una arista con un solo triángulo: ciérralo con una "
+               "cara, o une los vértices que casi se tocan (Mesh > Merge > By Distance)";
+    case cook_error_kind::inverted_shell:
+        return "las caras de una cáscara miran hacia adentro, o la cáscara no tiene volumen: usa "
+               "Mesh > Normals > Recalculate Outside, o dale grosor";
     case cook_error_kind::cannot_write:
         return "no se pudo escribir el asset cocinado";
     }

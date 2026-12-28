@@ -19,6 +19,7 @@ mz_add_test_suite(tools
     SOURCES
         cooker_error_test.cpp
         cooker_file_test.cpp
+        cooker_manifold_test.cpp
         cooker_mesh_test.cpp
         cooker_slicing_test.cpp
     DEPS tools_cooker
@@ -39,6 +40,7 @@ function(mz_asset_case group mode)
             -DMZ_CMAKE_DIR=${PROJECT_SOURCE_DIR}/cmake
             -DROOT=${PROJECT_SOURCE_DIR}
             -DBLENDER=${MZ_BLENDER_EXECUTABLE}
+            -DBLENDER_VERSION=${MZ_BLENDER_VERSION}
             -DCOOK=$<TARGET_FILE:mz_cook>
             -DFIXTURES=${CMAKE_CURRENT_SOURCE_DIR}/fixtures
             -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/${group}_${mode}
@@ -59,8 +61,13 @@ mz_asset_case(export wrong_version_configure
     "Se esperaba Blender [0-9.]+ y el binario dice: Blender 1\\.0\\.0 LTS")
 mz_asset_case(export wrong_version_script
     "Se esperaba Blender 1\\.0\\.0 y este es Blender [0-9.]+")
+mz_asset_case(export repaired_mesh
+    "Blender tuvo que corregir la malla de Cube")
 mz_asset_case(cook invalid
     "sin_normales\\.gltf: SinNormales: a una primitiva le faltan las normales \\(NORMAL\\)")
 mz_asset_case(cook too_many_vertices
     "demasiados_vertices\\.gltf: DemasiadosVertices: la malla pasa de 65 536 .*\\(tiene 65537\\)")
-mz_asset_case(cook usage "Uso: mz_cook <entrada\\.glb> <salida\\.mzasset>")
+mz_asset_case(cook open_edge
+    "cubo_sin_una_cara\\.gltf: CuboSinUnaCara: la malla tiene un agujero.*\\(hay 4; la primera, en la cáscara 0, va de \\(1, 1, -1\\) a \\(1, 1, 1\\) en los ejes de Blender\\)")
+mz_asset_case(cook usage
+    "Uso: mz_cook <entrada\\.glb> <salida\\.mzasset>")

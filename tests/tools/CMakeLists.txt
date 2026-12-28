@@ -20,6 +20,7 @@ mz_add_test_suite(tools
         cooker_error_test.cpp
         cooker_file_test.cpp
         cooker_mesh_test.cpp
+        cooker_slicing_test.cpp
     DEPS tools_cooker
 )
 set(output_dir ${CMAKE_CURRENT_BINARY_DIR}/cooker_output)
@@ -60,4 +61,6 @@ mz_asset_case(export wrong_version_script
     "Se esperaba Blender 1\\.0\\.0 y este es Blender [0-9.]+")
 mz_asset_case(cook invalid
     "sin_normales\\.gltf: SinNormales: a una primitiva le faltan las normales \\(NORMAL\\)")
+mz_asset_case(cook too_many_vertices
+    "demasiados_vertices\\.gltf: DemasiadosVertices: la malla pasa de 65 536 .*\\(tiene 65537\\)")
 mz_asset_case(cook usage "Uso: mz_cook <entrada\\.glb> <salida\\.mzasset>")

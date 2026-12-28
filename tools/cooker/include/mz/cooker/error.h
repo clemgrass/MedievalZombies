@@ -31,7 +31,9 @@ enum class cook_error_kind : std::uint8_t {
     // cgltf no pudo entregar los valores de un accessor: sin bufferView, sparse, o con un
     // buffer sin datos
     unreadable_accessor,
-    cannot_write, // no se pudo escribir el asset cocinado
+    too_many_vertices, // más de core::mesh_max_sliced_vertices
+    unused_vertex,     // un vértice que ningún triángulo usa
+    cannot_write,      // no se pudo escribir el asset cocinado
 };
 
 struct cook_error {
@@ -39,12 +41,17 @@ struct cook_error {
     // Dónde: el nodo de glTF (el objeto de Blender) o, si no se pudo escribir, el archivo de
     // salida. Vacío si el error es del archivo de entrada entero.
     std::string m_object;
+    // Los datos de este caso que el motivo no puede decir, como cuántos vértices hay. Vacío si
+    // el motivo ya lo dice todo. El {} lo hace opcional: sin él, -Wmissing-field-initializers
+    // obliga a escribirlo vacío en cada error que no lo usa.
+    // NOLINTNEXTLINE(readability-redundant-member-init)
+    std::string m_detail{};
 };
 
 // El motivo, en una frase sin mayúscula inicial ni punto final.
 [[nodiscard]] std::string_view describe(cook_error_kind kind);
 
-// El mensaje completo: "<archivo>: <objeto>: <motivo>", o "<archivo>: <motivo>" sin objeto.
+// El mensaje completo: "<archivo>: <objeto>: <motivo> (<detalle>)", sin las partes vacías.
 [[nodiscard]] std::string format_error(std::string_view file, const cook_error &error);
 
 } // namespace mz::cooker

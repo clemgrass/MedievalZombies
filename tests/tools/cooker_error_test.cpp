@@ -24,6 +24,18 @@ TEST(CookErrorTest, WithoutAnObjectNamesOnlyTheFile) {
     EXPECT_EQ(format_error("vacio.glb", error), "vacio.glb: no hay ningún objeto con malla");
 }
 
+// El detalle va al final: aquí, cuántos vértices hay. El motivo dice por qué Blender muestra
+// otro número, porque es lo primero que se va a comparar.
+TEST(CookErrorTest, TheDetailGoesAtTheEnd) {
+    const cook_error error{.m_kind = cook_error_kind::too_many_vertices,
+                           .m_object = "Poste",
+                           .m_detail = "tiene 70212"};
+    EXPECT_EQ(format_error("poste.glb", error),
+              "poste.glb: Poste: la malla pasa de 65 536 vértices, el máximo de una malla que se "
+              "corta. Se cuentan los del glTF, que repite vértices en las costuras de normal, UV "
+              "y material, así que Blender muestra menos: simplifica la malla (tiene 70212)");
+}
+
 // Cada motivo tiene su mensaje, y ninguno se repite: dos errores distintos con el mismo texto
 // mandarían a buscar el problema en el lugar equivocado.
 TEST(CookErrorTest, EveryKindHasItsOwnMessage) {

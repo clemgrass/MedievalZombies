@@ -47,6 +47,13 @@ std::string_view describe(cook_error_kind kind) {
     case cook_error_kind::unreadable_accessor:
         return "no se pudieron leer los datos de un atributo o de los índices (sin bufferView, "
                "sparse o con un buffer sin datos)";
+    case cook_error_kind::too_many_vertices:
+        return "la malla pasa de 65 536 vértices, el máximo de una malla que se corta. Se cuentan "
+               "los del glTF, que repite vértices en las costuras de normal, UV y material, así "
+               "que Blender muestra menos: simplifica la malla";
+    case cook_error_kind::unused_vertex:
+        return "la malla tiene vértices que ningún triángulo usa, y no son de ninguna cáscara: "
+               "bórralos";
     case cook_error_kind::cannot_write:
         return "no se pudo escribir el asset cocinado";
     }
@@ -56,10 +63,15 @@ std::string_view describe(cook_error_kind kind) {
 }
 
 std::string format_error(std::string_view file, const cook_error &error) {
-    if (error.m_object.empty()) {
-        return std::format("{}: {}", file, describe(error.m_kind));
+    std::string message{file};
+    if (!error.m_object.empty()) {
+        message += std::format(": {}", error.m_object);
     }
-    return std::format("{}: {}: {}", file, error.m_object, describe(error.m_kind));
+    message += std::format(": {}", describe(error.m_kind));
+    if (!error.m_detail.empty()) {
+        message += std::format(" ({})", error.m_detail);
+    }
+    return message;
 }
 
 } // namespace mz::cooker

@@ -14,6 +14,7 @@
 // float.
 
 #include "mz/cooker/error.h"
+#include "mz/cooker/slicing.h"
 #include "mz/core/mesh_format.h"
 #include "mz/core/result.h"
 #include "mz/core/vec.h"
@@ -32,21 +33,33 @@ struct mesh_data {
     std::vector<core::mesh_vertex> m_vertices;
     std::vector<std::uint32_t> m_indices;
     std::vector<core::mesh_submesh> m_submeshes;
+    // El nodo de glTF (el objeto de Blender): lo nombran los errores que aparecen después de
+    // leer el archivo. No va al asset.
+    std::string m_object;
 };
 
 // De los ejes de glTF a los del engine: un giro de 180° sobre Y, (x, y, z) → (−x, y, −z).
 // Los dos usan mano derecha e Y arriba, pero un modelo de glTF mira hacia +Z y uno del engine
 // hacia −Z. Es un giro y no un espejo (determinante +1), así que el orden de los vértices de
 // cada triángulo no cambia. Vale para posiciones y para normales.
-[[nodiscard]] constexpr core::vec3 gltf_to_engine(core::vec3 v) { return {-v.m_x, v.m_y, -v.m_z}; }
+//
+// Ningún cero sale negativo: el índice soldado (mz/cooker/slicing.h) compara posiciones bit a
+// bit, y −0.0 y +0.0 tienen bits distintos. Por eso se resta desde 0 en vez de negar
+// (0 − 0 = +0, pero −(0) = −0), y se suma 0 en Y (−0 + 0 = +0). No se puede simplificar: con
+// cualquier otro valor da lo mismo, pero no con el cero.
+[[nodiscard]] constexpr core::vec3 gltf_to_engine(core::vec3 v) {
+    return {0.0F - v.m_x, v.m_y + 0.0F, 0.0F - v.m_z};
+}
 
 [[nodiscard]] core::result<mesh_data, cook_error> read_gltf_mesh(const std::string &path);
 
-// El asset de malla, con sus tres secciones: vértices, índices y submallas.
-[[nodiscard]] std::vector<std::byte> mesh_asset(const mesh_data &mesh);
+// El asset de malla, con sus cinco secciones: vértices, índices, submallas, índice soldado y
+// cáscaras.
+[[nodiscard]] std::vector<std::byte> mesh_asset(const mesh_data &mesh, const slicing_data &slicing);
 
-// Lee `input`, lo convierte y escribe el asset en `output` (con write_file_atomic). Si algo
-// falla, `output` queda como estaba.
+// Lee `input`, lo convierte, le calcula los datos del corte (hoy, toda malla estática se trata
+// como cortable: la marca que las distingue llega con las mallas con esqueleto) y escribe el
+// asset en `output` (con write_file_atomic). Si algo falla, `output` queda como estaba.
 [[nodiscard]] core::result<std::monostate, cook_error> cook_mesh(const std::string &input,
                                                                  const std::string &output);
 

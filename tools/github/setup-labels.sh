@@ -18,8 +18,8 @@ done
 for a in core graphics slicing physics animation ai gameplay audio ui tooling docs contenido; do
   create "área:$a" 0e8a16 "Área del proyecto"
 done
-create "modo:dirigido" fbca04 "El autor explica el flujo y Claude lo escribe (ADR-0014)"
-create "modo:propuesto" fbca04 "Claude propone el diseño y el código, el autor aprueba (ADR-0014)"
+create "modo:dirigido" fbca04 "El autor explica el flujo y elige entre opciones antes del código (ADR-0014, ADR-0037)"
+create "modo:propuesto" fbca04 "Claude propone el diseño y el autor elige antes del código (ADR-0014, ADR-0037)"
 create "deuda-técnica" d93f0b "Atajo deliberado que hay que pagar (ADR-0014)"
 
 # Labels que ya no se usan.

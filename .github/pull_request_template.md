@@ -4,6 +4,11 @@
 
 Closes #
 
+## Decisiones del autor
+
+<!-- Qué se eligió en cada punto de decisión, contra qué alternativas y por qué. Si no hubo
+ninguno, borra esta sección. -->
+
 ## Auditoría contra los ADRs
 
 <!-- Resultado de la skill de auditoría. Por cada hallazgo: corregido, ignorado (con el

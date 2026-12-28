@@ -22,7 +22,7 @@ body:
     id: modo
     attributes:
       label: Modo
-      description: "Cómo se trabaja (ADR-0014). Dirigido: el autor explica el flujo y Claude lo escribe. Propuesto: Claude propone y el autor aprueba. Al refinar se agrega el label modo:dirigido o modo:propuesto."
+      description: "Cómo se trabaja (ADR-0014 y ADR-0037). Dirigido: el autor explica primero el flujo. Propuesto: Claude propone desde el principio. En los dos, el autor elige entre las opciones antes del código, y Claude lo escribe. Al refinar se agrega el label modo:dirigido o modo:propuesto."
       options:
         - dirigido
         - propuesto

@@ -137,21 +137,23 @@ proceso: "Proceso: cómo se trabaja y se construye" {
 
   # El orden importa: la grilla llena por columnas, y la altura de cada caja decide
   # por dónde pasan las dos flechas que cruzan hacia el mapa sin pisar otras etiquetas.
-  # El ADR-0033 va en la segunda columna, al lado del 0035 y entre el 0002 y el 0014,
-  # para que sus tres flechas vayan a cajas vecinas. Con 15 cajas, D2 deja 8 en la
-  # primera columna (el 0030 la cierra). El 0036 queda entre el 0035, que lo empuja, y
-  # el 0013, al que apunta.
+  # El ADR-0033 va en la segunda columna, al lado del 0035 y entre el 0014 y el 0002,
+  # para que sus tres flechas vayan a cajas vecinas. Con 16 cajas, D2 deja 8 en cada
+  # columna (el 0030 cierra la primera). El 0037 va pegado al 0014, al que apunta, y el
+  # 0036 queda entre el 0035, que lo empuja, y el 0013, al que apunta. El 0019 va abajo
+  # para que la flecha de la UI pase por debajo de "Pantalla y parlantes".
   adrs: "ADR-0001\ndecisiones en ADRs" {class: proceso}
+  lenguaje: "ADR-0003\nC++20" {class: proceso}
   ci: "ADR-0029\nCI: contenedor de Arch\ncon fecha fija" {class: proceso}
   cd: "ADR-0035\nCD: Linux y Windows,\nbuilds reproducibles" {class: proceso}
   rendimiento: "ADR-0020\nUHD 620, 60 fps, 640×360" {class: proceso}
-  licencias: "ADR-0019\ncódigo MIT,\ndocs y assets CC BY 4.0" {class: proceso}
-  lenguaje: "ADR-0003\nC++20" {class: proceso}
   subconjunto: "ADR-0009\nsubconjunto de C++:\nsin excepciones ni RTTI" {class: proceso}
+  licencias: "ADR-0019\ncódigo MIT,\ndocs y assets CC BY 4.0" {class: proceso}
   diagramas: "ADR-0030\ndiagramas técnicos en D2" {class: proceso}
-  tickets: "ADR-0002\ntickets en GitHub Issues + Projects" {class: proceso}
-  roadmap: "ADR-0033\nun milestone por corte,\ntareas átomo, roadmap vivo" {class: proceso}
+  decisiones: "ADR-0037\ndecisiones con opciones,\nantes del código" {class: proceso}
   colaboracion: "ADR-0014\ncolaboración: modo dirigido,\ncortes verticales" {class: proceso}
+  roadmap: "ADR-0033\nun milestone por corte,\ntareas átomo, roadmap vivo" {class: proceso}
+  tickets: "ADR-0002\ntickets en GitHub Issues + Projects" {class: proceso}
   nombres_vulkan: "ADR-0036\nnombres de la especificación\nen las tablas de Vulkan" {class: proceso}
   convenciones: "ADR-0013\nconvenciones y análisis estático" {class: proceso}
   build: "ADR-0006\nCMake + Ninja, Clang/GCC" {class: proceso}
@@ -161,6 +163,7 @@ proceso: "Proceso: cómo se trabaja y se construye" {
   roadmap -> cd: "la CD entra en\nel esqueleto andante" {class: empuja}
   roadmap -> tickets: "épica → tarea,\nsin épicas en el código" {class: empuja}
   roadmap -> colaboracion: "el esqueleto\ntambién lleva tag" {class: empuja}
+  decisiones -> colaboracion: "reemplaza una parte\nde la D1.1" {class: empuja}
   cd -> nombres_vulkan: "tabla propia\nde funciones" {class: empuja}
   nombres_vulkan -> convenciones: "reemplaza una parte\nde la D2" {class: empuja}
 }

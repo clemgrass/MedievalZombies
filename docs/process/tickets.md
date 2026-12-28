@@ -56,7 +56,7 @@ más chicas, ya es del tamaño justo.
 |---|---|---|
 | Tipo | `tipo:épica`, `tipo:tarea`, `tipo:bug`, `tipo:investigación` | Qué clase de ticket es. Una `tipo:investigación` produce un ADR |
 | Área | `área:core`, `área:graphics`, `área:slicing`, `área:physics`, `área:animation`, `área:ai`, `área:gameplay`, `área:audio`, `área:ui`, `área:tooling`, `área:docs`, `área:contenido` | Qué parte del proyecto toca. En el código, es el sistema. `área:core` es todo el código de `engine/platform` y `engine/core` (memoria, matemática, utilidades, ECS, game loop, formatos y lo que viva ahí): manda la carpeta. `área:tooling` es el build, la CI, la CD, el cocinador y las herramientas fuera de esas carpetas. `área:contenido` es para los assets: mallas, rigs, clips, texturas, sonidos y niveles |
-| Modo | `modo:dirigido`, `modo:propuesto` | Cómo se trabaja la tarea (ADR-0014): el autor dirige el diseño, o Claude lo propone |
+| Modo | `modo:dirigido`, `modo:propuesto` | Cómo se trabaja la tarea (ADR-0014 y ADR-0037): el autor explica primero el flujo, o Claude propone desde el principio. En los dos, el autor elige entre las opciones antes del código |
 | Deuda | `deuda-técnica` | Un atajo deliberado que hay que pagar. Su `TODO(#N)` en el código apunta al issue |
 
 Cada formulario de issue pone su label de `tipo:` automáticamente, **pero solo si el

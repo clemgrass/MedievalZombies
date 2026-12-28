@@ -8,7 +8,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 
 | Tema | ADRs | Se activa cuando el PR toca… |
 |---|---|---|
-| [proceso](#proceso) | 0001, 0002, 0014, 0020, 0033 | **Siempre** |
+| [proceso](#proceso) | 0001, 0002, 0014, 0020, 0033, 0037 (decisiones antes del código) | **Siempre** |
 | [docs-y-adrs](#docs-y-adrs) | 0001, 0014 (reglas 8 y 11), `CLAUDE.md` | **Siempre** |
 | [cpp-y-convenciones](#cpp-y-convenciones) | 0003, 0009, 0013, 0014 (reglas 8 y 10), 0036 (nombres de las tablas de Vulkan) | `*.cpp`, `*.hpp`, `*.h`, `*.inl`, `.clang-format`, `.clang-tidy`, `.editorconfig` |
 | [arquitectura](#arquitectura) | 0004, 0012, 0016 (consultas directas), 0020 | `engine/**`, `game/**`, cualquier `CMakeLists.txt`, `cmake/mz_module.cmake`, `docs/performance/**` |
@@ -82,8 +82,9 @@ aceptado del índice de `docs/README.md` no aparece en ningún tema.
 
 **ADRs:** 0001 (ADRs), 0002 (tickets), 0014 (colaboración y metodología), 0020
 (requisitos y protocolo de medición del rendimiento), 0033 (organización del desarrollo
-y roadmap). También `docs/process/git.md`, `docs/process/tickets.md`,
-`docs/performance/presupuestos.md` y `docs/plans/roadmap.md`.
+y roadmap), 0037 (los puntos de decisión se resuelven antes del código). También
+`docs/process/git.md`, `docs/process/tickets.md`, `docs/performance/presupuestos.md` y
+`docs/plans/roadmap.md`.
 
 Qué mirar:
 
@@ -96,8 +97,11 @@ Qué mirar:
 - El cambio cumple los **criterios de aceptación** del ticket. Señala cada criterio que
   no se ve cumplido en el diff. En una investigación no hay criterios: el ADR tiene que
   **responder la "Pregunta a decidir"** del ticket, completa.
-- No queda ningún `TODO(human)` sin resolver: esos marcadores son del modo dirigido y
-  no llegan a `main`.
+- **Las decisiones (ADR-0037):** el código no tiene ninguna marca `TODO(human)`. Si el
+  ticket trae puntos "a decidir en la propuesta de diseño", el PR dice qué eligió el autor
+  y por qué, en "Decisiones del autor". Un punto que el código resuelve y el PR no
+  menciona es un hallazgo. Los documentos que solo nombran la marca (ADR-0014, ADR-0037,
+  la spec, el plan de M0) no cuentan.
 - Si el ticket es una tarea: tiene label `modo:`, y "Qué debo poder explicar" está
   respondida o pendiente para el autor antes del merge.
 - **El átomo (ADR-0033):** una tarea de código es un PR que entrega algo comprobable y

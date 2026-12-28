@@ -56,16 +56,21 @@ escrito en C++20 (ADR-0003).
 - **Trabajo en piezas chicas.** Los trabajos gigantes (como el renderer) se parten en
   tickets pequeños y realizables.
 - **Ritmo pausado.** No adelantarse a implementar ni saltarse aprobaciones.
-- **Trabajo colaborativo (ADR-0014).** El autor da las ideas macro de cada sistema,
-  revisa todo el código y es responsable de entender el sistema completo. Claude escribe
-  el código (núcleo, periférico y tests), además de investigar, proponer y explicar.
+- **Trabajo colaborativo (ADR-0014 y ADR-0037).** El autor da las ideas macro de cada
+  sistema, revisa todo el código y es responsable de entender el sistema completo. Claude
+  escribe todo el código (núcleo, periférico y tests), además de investigar, proponer y
+  explicar.
+  - **Los puntos de decisión se resuelven antes del código.** Claude los junta en la
+    propuesta de diseño, cada uno con sus alternativas, lo que cuestan, dónde pueden
+    fallar y su recomendación. El autor elige, y Claude escribe todo. Si aparece uno nuevo
+    al escribir, se le presenta igual. Nunca quedan marcas `TODO(human)` ni se le pide al
+    autor que escriba código, aunque lo pida un *output style*. Lo decidido va en el PR,
+    en "Decisiones del autor".
   - **Modo dirigido** (`modo:dirigido`): para los sistemas grandes (renderer, corte de
-    mallas, física, animación, IA). El autor explica el flujo y lo que quiere. Claude
-    prepara el código y marca con `TODO(human)` los puntos de decisión clave. El autor
-    explica con sus palabras cómo resolverlos, y Claude lo escribe, lo mejora y señala
-    dónde la idea puede fallar.
+    mallas, física, animación, IA). El autor explica primero el flujo y lo que quiere, y
+    la propuesta de Claude sale de ahí, señalando dónde la idea puede fallar.
   - **Modo propuesto** (`modo:propuesto`): para lo periférico. Claude propone el diseño
-    y el código, y el autor lo cuestiona y lo aprueba.
+    desde el principio, y el autor lo cuestiona y lo aprueba.
   - **Nada entra a `main` sin la revisión del autor.** Claude explica lo suficiente para
     que el autor pueda revisarlo y defenderlo. Los commits con código de Claude llevan
     `Co-Authored-By: Claude`.
@@ -159,7 +164,7 @@ sistema de tickets (GitHub Issues + Projects) y el orden de los primeros ADRs:
 
 ## Herramientas de aprendizaje disponibles
 
-- Output style **Learning** de Claude Code (`/output-style learning`): Claude deja
-  marcadores `TODO(human)` en los puntos de decisión del modo dirigido. El autor explica
-  la solución y Claude la escribe.
+- Output style **Explanatory** de Claude Code (`/output-style explanatory`): Claude explica
+  el porqué de lo que escribe, sin pedirle código al autor. El estilo *Learning* no se usa
+  (ADR-0037).
 - MCP **context7**: documentación actualizada de librerías y APIs.

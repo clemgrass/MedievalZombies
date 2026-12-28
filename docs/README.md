@@ -8,7 +8,8 @@ proyecto es como es: decisiones, investigación, diseño del juego y forma de tr
 El proyecto es **un trabajo colaborativo entre el autor y Claude** (un asistente de IA):
 el autor da las ideas de cada sistema, revisa todo el código y es responsable de
 entenderlo, y Claude escribe el código, investiga y propone. El modelo completo está en
-el [ADR-0014](adr/0014-metodologia-de-desarrollo.md).
+el [ADR-0014](adr/0014-metodologia-de-desarrollo.md), y cómo se toman las decisiones de
+diseño antes del código, en el [ADR-0037](adr/0037-decisiones-antes-del-codigo.md).
 
 ## Mapa
 
@@ -109,3 +110,4 @@ Para ver todas las decisiones de una vez, y cómo se conectan, está el
 | [ADR-0034](adr/0034-cinematicas.md) | Cinemáticas (en el engine, armadas en Blender, el mundo se detiene, corte seco de ida y la última toma termina interpolando hacia la cámara del jugador) | Gameplay | Aceptado |
 | [ADR-0035](adr/0035-cd-y-distribucion.md) | CD y distribución (Linux en el SDK de *sniper* y Windows con llvm-mingw desde el primer tag, sin firma por ahora, builds reproducibles, borrador de GitHub como *staging* y luego itch.io) | Transversal | Aceptado |
 | [ADR-0036](adr/0036-nombres-de-las-tablas-de-funciones-de-vulkan.md) | Nombres de las tablas de funciones de Vulkan (el nombre de la especificación, sin `m_`, solo en `engine/gpu`; reemplaza esa parte de la Decisión 2 del ADR-0013) | Transversal | Aceptado |
+| [ADR-0037](adr/0037-decisiones-antes-del-codigo.md) | Los puntos de decisión se resuelven antes del código (Claude trae las opciones y escribe todo, el autor elige; reemplaza la marca `TODO(human)` de la Decisión 1.1 del ADR-0014) | Proceso | Aceptado |

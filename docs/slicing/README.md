@@ -10,5 +10,9 @@ cortando orejas, vértices nuevos des-deformados y pedazos agrupados por huesos.
 Investigación:
 [`research/prototipo-del-corte.md`](research/prototipo-del-corte.md).
 
+**Código:** `engine/slicing`. Hoy clasifica los vértices, encuentra la sección y parte los
+triángulos de una malla estática. Faltan los contornos, la tapa y los pedazos.
+
+- [`diagramas/`](diagramas/README.md): el diagrama del corte, tal como está construido.
 - [`adr/`](adr/): ADRs del área.
 - [`research/`](research/): notas largas de investigación y resúmenes de papers.

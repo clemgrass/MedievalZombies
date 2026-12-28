@@ -4,7 +4,8 @@
 #   tools/ci/format.sh [--fix] [archivos...]
 #
 # Sin archivos, revisa todo el C++ versionado en git. Falla si algún archivo no sigue
-# .clang-format, y muestra dónde. Con --fix, formatea los archivos en su lugar.
+# .clang-format, y muestra dónde. Con --fix, formatea los archivos en su lugar. También
+# falla si no hay nada que revisar.
 #
 # Los archivos que calzan con un .clang-format-ignore (los fixtures de los tests) se
 # saltan, aunque se pasen por nombre.
@@ -22,10 +23,14 @@ files=("$@")
 if [[ ${#files[@]} -eq 0 ]]; then
     # Desde la raíz, para que los mensajes muestren rutas relativas al repo.
     cd "$root"
-    mapfile -t files < <(git ls-files -- '*.cpp' '*.h' '*.hpp')
-fi
-if [[ ${#files[@]} -eq 0 ]]; then
-    exit 0
+    # En una variable y no en < <(...): ahí set -e no ve el error si git falla, y la lista
+    # queda vacía.
+    tracked="$(git ls-files -- '*.cpp' '*.h' '*.hpp')"
+    if [[ -z "$tracked" ]]; then
+        echo "No hay ningún archivo de C++ versionado en $root: no se revisó nada." >&2
+        exit 1
+    fi
+    mapfile -t files <<<"$tracked"
 fi
 
 # El estilo se pasa explícito: un archivo fuera del repo (una copia en el build, por
@@ -40,3 +45,5 @@ else
         exit 1
     }
 fi
+# Cuenta también los que clang-format se salta por un .clang-format-ignore.
+echo "Archivos pasados a clang-format: ${#files[@]}"

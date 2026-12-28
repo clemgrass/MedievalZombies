@@ -74,8 +74,8 @@ std::vector<std::uint32_t> weld_positions(std::span<const core::mesh_vertex> ver
     std::vector<position_key> keys;
     keys.reserve(vertices.size());
     for (std::size_t i = 0; i < vertices.size(); ++i) {
-        keys.push_back({.m_bits = bits_of(vertices[i].m_position),
-                        .m_vertex = static_cast<std::uint32_t>(i)});
+        keys.push_back(
+            {.m_bits = bits_of(vertices[i].m_position), .m_vertex = static_cast<std::uint32_t>(i)});
     }
     std::ranges::sort(keys);
 

@@ -6,7 +6,7 @@
 #
 # Sin archivos, revisa el C++ versionado de engine/, game/, tests/ y tools/cooker/, sin los
 # fixtures de tests/cmake/ y tests/tooling/, que rompen las reglas a propósito. Falla con el
-# archivo, la línea y la regla que se rompe.
+# archivo, la línea y la regla que se rompe. También falla si no hay nada que revisar.
 #
 # También revisa las reglas de SDL de la capa de plataforma, que CMake no puede hacer
 # cumplir porque los headers del sistema se ven desde cualquier target: SDL solo se
@@ -27,14 +27,18 @@ files=("$@")
 if [[ ${#files[@]} -eq 0 ]]; then
     # Desde la raíz, para que los mensajes muestren rutas relativas al repo.
     cd "$root"
-    mapfile -t files < <(git ls-files -- \
+    # En una variable y no en < <(...): ahí set -e no ve el error si git falla, y la lista
+    # queda vacía.
+    tracked="$(git ls-files -- \
         'engine/*.cpp' 'engine/*.h' 'engine/*.hpp' 'game/*.cpp' 'game/*.h' 'game/*.hpp' \
         'tests/*.cpp' 'tests/*.h' 'tests/*.hpp' \
         'tools/cooker/*.cpp' 'tools/cooker/*.h' 'tools/cooker/*.hpp' \
-        ':(exclude)tests/cmake/cases/**' ':(exclude)tests/tooling/fixtures/**')
-fi
-if [[ ${#files[@]} -eq 0 ]]; then
-    exit 0
+        ':(exclude)tests/cmake/cases/**' ':(exclude)tests/tooling/fixtures/**')"
+    if [[ -z "$tracked" ]]; then
+        echo "No hay ningún archivo de C++ versionado en $root: no se revisó nada." >&2
+        exit 1
+    fi
+    mapfile -t files <<<"$tracked"
 fi
 
 # Cada regla: patrón (grep -E, sobre la línea sin su comentario), mensaje y las carpetas
@@ -65,6 +69,12 @@ rules=(
 
 failed=false
 for file in "${files[@]}"; do
+    # awk corre dentro de < <(...), donde set -e no ve su error: el archivo contaría como
+    # revisado.
+    if [[ ! -f "$file" || ! -r "$file" ]]; then
+        echo "No se puede leer $file." >&2
+        exit 1
+    fi
     # La ruta relativa al repo, también si llegó absoluta (los fixtures de los tests).
     relative="${file#"$root"/}"
     for ((i = 0; i < ${#rules[@]}; i += 3)); do
@@ -86,3 +96,4 @@ done
 if $failed; then
     exit 1
 fi
+echo "Archivos revisados: ${#files[@]}"

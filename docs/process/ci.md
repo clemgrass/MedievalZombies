@@ -26,6 +26,12 @@ fallo de la CI se repite en local con un comando.
 
 En un push a `main` corre todo.
 
+`format.sh` y `cpp-subset.sh` sacan su lista de archivos de git, y al terminar dicen
+cuántos revisaron. Si git falla o la lista queda vacía, fallan: un chequeo que no miró
+nada no puede salir en verde. En la CI el job corre como root y la carpeta del repo es de
+otro usuario, y ahí git se niega a leerla; por eso `install.sh` la marca como segura
+(`safe.directory`). `run.sh` no repite ese caso, porque corre el job con tu usuario.
+
 Los jobs `build` son la segunda etapa del ADR-0029: arrancan solo si pasaron `fast-cpp`,
 `fast-repo` y `blender` (la configuración necesita Blender, ver [Blender](#blender)). Cada uno corre un *workflow preset* de `CMakePresets.json`, que configura,
 compila y, en los dos `debug`, corre los tests:

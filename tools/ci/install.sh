@@ -65,3 +65,9 @@ fi
 
 echo "Instalando el toolchain del $date: ${packages[*]}"
 pacman -Suu --noconfirm --needed "${packages[@]}"
+
+# En la CI, el job corre como root y la carpeta del repo es de otro usuario, así que git se
+# niega a leerla. actions/checkout la marca como segura, pero en un HOME temporal que los
+# demás pasos no ven. Va en la configuración del sistema para que valga con cualquier HOME.
+root="$(cd "$dir/../.." && pwd)"
+git config --system --add safe.directory "$root"

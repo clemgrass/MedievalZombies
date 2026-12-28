@@ -58,9 +58,8 @@ void append_cube(mesh_data &mesh, vec3 center) {
     };
     for (const face &f : faces) {
         const auto first = static_cast<std::uint32_t>(mesh.m_vertices.size());
-        for (const vec3 corner :
-             {f.m_n - f.m_u - f.m_v, f.m_n + f.m_u - f.m_v, f.m_n + f.m_u + f.m_v,
-              f.m_n - f.m_u + f.m_v}) {
+        for (const vec3 corner : {f.m_n - f.m_u - f.m_v, f.m_n + f.m_u - f.m_v,
+                                  f.m_n + f.m_u + f.m_v, f.m_n - f.m_u + f.m_v}) {
             mesh.m_vertices.push_back(
                 {.m_position = center + corner, .m_normal = f.m_n, .m_uv = {0.0F, 0.0F}});
         }
@@ -221,8 +220,8 @@ TEST(FindShellsTest, TwoCubesTouchingAtACornerAreOneShell) {
 // El tercer cubo toca a los dos primeros, que estaban separados: unir dos cáscaras que ya
 // existían también junta a todos sus vértices.
 TEST(FindShellsTest, ACubeInTheMiddleJoinsTwoShells) {
-    const mesh_shells shells = shells_of(cubes(
-        std::array{vec3{0.0F, 0.0F, 0.0F}, vec3{4.0F, 4.0F, 0.0F}, vec3{2.0F, 2.0F, 0.0F}}));
+    const mesh_shells shells = shells_of(
+        cubes(std::array{vec3{0.0F, 0.0F, 0.0F}, vec3{4.0F, 4.0F, 0.0F}, vec3{2.0F, 2.0F, 0.0F}}));
 
     EXPECT_EQ(shells.m_count, 1U);
     EXPECT_EQ(shells.m_vertex_shells, repeated({0, 0, 0}, 24));
@@ -246,8 +245,9 @@ TEST(FindShellsTest, NoTrianglesGiveNoShells) {
     EXPECT_TRUE(shells.m_vertex_shells.empty());
 }
 
-// Quien llama tiene que revisar la malla antes (lo hace make_slicing_data). Si no, un vértice
-// sin triángulos saldría con la cáscara 0, que parece un número válido.
+// Quien llama tiene que revisar la malla antes (lo hace make_slicing_data). Si no, aborta: un
+// vértice sin triángulos no es de ninguna cáscara, y su número quedaría mal escrito en el
+// asset.
 TEST(FindShellsDeathTest, AnUnusedVertexAborts) {
     const index_list indices{0, 1, 2};
     const index_list weld{0, 1, 2, 3};

@@ -5,7 +5,8 @@
 #
 #   detect: corre el chequeo sobre la copia y muestra la salida. El test lo decide su
 #           PASS_REGULAR_EXPRESSION.
-#   fix:    comprueba que el chequeo falla, corre --fix y comprueba que después pasa.
+#   fix:    comprueba que el chequeo falla, corre --fix y comprueba que después pasa y dice
+#           cuántos archivos revisó.
 
 file(REMOVE_RECURSE ${WORK_DIR})
 file(MAKE_DIRECTORY ${WORK_DIR})
@@ -22,6 +23,7 @@ function(run_format)
     )
     message("${output}")
     set(result ${result} PARENT_SCOPE)
+    set(output "${output}" PARENT_SCOPE)
 endfunction()
 
 if(MODE STREQUAL "detect")
@@ -38,6 +40,9 @@ elseif(MODE STREQUAL "fix")
     run_format()
     if(NOT result EQUAL 0)
         message(FATAL_ERROR "Después de --fix, el chequeo sigue fallando.")
+    endif()
+    if(NOT output MATCHES "Archivos pasados a clang-format: 1\n")
+        message(FATAL_ERROR "El chequeo no dice cuántos archivos revisó.")
     endif()
 else()
     message(FATAL_ERROR "MODE desconocido: ${MODE}")

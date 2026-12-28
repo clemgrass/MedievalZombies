@@ -125,9 +125,10 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   ejecutable de `debug` (guía: `docs/process/testing.md`). `tools/blender/` tiene los
   scripts que corren dentro de Blender, como `export_glb.py`. `tools/cooker/` es el
   cocinador de assets (capa `tool`): la biblioteca `tools_cooker` (lee el glTF con
-  cgltf, lo valida, pasa los ejes a los del engine y escribe el asset de forma atómica) y
-  el ejecutable `mz_cook`, que solo la llama. `tools/third_party/` tiene las dependencias
-  de las herramientas copiadas en el repo, con su licencia (hoy, cgltf 1.15);
+  cgltf, lo valida, pasa los ejes a los del engine, calcula el índice soldado y las
+  cáscaras para el corte, y escribe el asset de forma atómica) y el ejecutable `mz_cook`,
+  que solo la llama. `tools/third_party/` tiene las dependencias de las herramientas
+  copiadas en el repo, con su licencia (hoy, cgltf 1.15);
 - `LICENSE`, `LICENSES/`, `REUSE.toml` y `CREDITS.md`: licencias (ADR-0019).
 
 La spec de la base del proyecto define la estructura de `docs/`, el formato de ADR, el

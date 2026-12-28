@@ -114,7 +114,7 @@ TEST(AssetFormatTest, BytesAreLittleEndianAtFixedOffsets) {
     // La tabla termina en 48, que ya es múltiplo de 16: la sección va ahí, sin relleno.
     const std::array<std::uint8_t, 53> expected{
         'M',  'Z',  'A',  'S',                          // firma
-        0x01, 0x00, 0x00, 0x00,                         // versión del formato
+        0x02, 0x00, 0x00, 0x00,                         // versión del formato
         0x07, 0x00, 0x00, 0x00,                         // tipo de asset
         0x01, 0x00, 0x00, 0x00,                         // cantidad de secciones
         0x35, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // tamaño total: 53

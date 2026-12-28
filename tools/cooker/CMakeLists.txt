@@ -6,6 +6,7 @@ mz_add_module(tools_cooker LAYER tool
         src/error.cpp
         src/file.cpp
         src/mesh.cpp
+        src/slicing.cpp
     # PUBLIC: los headers del cocinador nombran tipos de core (result, vec3, mesh_vertex).
     PUBLIC_DEPS engine_core
     # PRIVATE: cgltf no sale del cocinador.

@@ -13,6 +13,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -207,6 +208,7 @@ result<mesh_data, cook_error> read_gltf_mesh(const std::string &path) {
     }
 
     mesh_data mesh;
+    mesh.m_object = object;
     for (const cgltf_primitive &primitive :
          std::span{node.mesh->primitives, node.mesh->primitives_count}) {
         const auto appended = append_primitive(primitive, mesh);
@@ -217,7 +219,7 @@ result<mesh_data, cook_error> read_gltf_mesh(const std::string &path) {
     return mesh;
 }
 
-std::vector<std::byte> mesh_asset(const mesh_data &mesh) {
+std::vector<std::byte> mesh_asset(const mesh_data &mesh, const slicing_data &slicing) {
     const std::array sections{
         core::section_input{.m_kind = core::section_kind::mesh_vertices,
                             .m_bytes = std::as_bytes(std::span{mesh.m_vertices})},
@@ -225,6 +227,10 @@ std::vector<std::byte> mesh_asset(const mesh_data &mesh) {
                             .m_bytes = std::as_bytes(std::span{mesh.m_indices})},
         core::section_input{.m_kind = core::section_kind::mesh_submeshes,
                             .m_bytes = std::as_bytes(std::span{mesh.m_submeshes})},
+        core::section_input{.m_kind = core::section_kind::mesh_weld,
+                            .m_bytes = std::as_bytes(std::span{slicing.m_weld})},
+        core::section_input{.m_kind = core::section_kind::mesh_shells,
+                            .m_bytes = std::as_bytes(std::span{slicing.m_shells.m_vertex_shells})},
     };
     std::vector<std::byte> bytes(core::asset_size(sections));
     core::write_asset(bytes, core::asset_kind::mesh, sections);
@@ -236,7 +242,13 @@ result<std::monostate, cook_error> cook_mesh(const std::string &input, const std
     if (!mesh) {
         return unexpected{mesh.error()};
     }
-    return write_file_atomic(output, mesh_asset(mesh.value()));
+    const auto slicing = make_slicing_data(mesh.value().m_vertices, mesh.value().m_indices);
+    if (!slicing) {
+        cook_error error = slicing.error();
+        error.m_object = mesh.value().m_object;
+        return unexpected{std::move(error)};
+    }
+    return write_file_atomic(output, mesh_asset(mesh.value(), slicing.value()));
 }
 
 } // namespace mz::cooker

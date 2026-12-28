@@ -45,7 +45,7 @@ static_assert(std::endian::native == std::endian::little,
 // cualquier orden de bytes, y un volcado hexadecimal los muestra tal cual.
 inline constexpr std::array<std::byte, 4> asset_signature{std::byte{'M'}, std::byte{'Z'},
                                                           std::byte{'A'}, std::byte{'S'}};
-inline constexpr std::uint32_t asset_format_version = 1;
+inline constexpr std::uint32_t asset_format_version = 2;
 
 // Cada sección empieza en un offset múltiplo de 16: alcanza para los campos de 64 bits, para
 // leer un vec4 con una instrucción SIMD y para el bufferOffset de vkCmdCopyBufferToImage
@@ -74,6 +74,8 @@ enum class section_kind : std::uint32_t {
     mesh_vertices = 1,
     mesh_indices = 2,
     mesh_submeshes = 3,
+    mesh_weld = 4,
+    mesh_shells = 5,
 };
 
 // Cómo están guardados los bytes de una sección. Hoy nada se comprime; el campo

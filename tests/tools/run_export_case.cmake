@@ -18,6 +18,8 @@
 #   wrong_version_script     el script de exportación, con otra versión esperada, falla y
 #                            no deja el .glb.
 #   invalid                  mz_cook con un glTF inválido falla, y no deja salida.
+#   too_many_vertices        mz_cook con una malla que pasa el límite del corte falla, dice
+#                            cuántos vértices tiene, y no deja salida.
 #   usage                    mz_cook sin sus dos argumentos falla, y dice cómo se usa.
 #
 # Los casos que deben fallar muestran la salida, y su test la reconoce con
@@ -198,6 +200,11 @@ endfunction()
 
 if(MODE STREQUAL "invalid")
     expect_cook_failure(${FIXTURES}/sin_normales.gltf ${WORK_DIR}/salida/sin_normales.mzasset)
+endif()
+
+if(MODE STREQUAL "too_many_vertices")
+    expect_cook_failure(${FIXTURES}/demasiados_vertices.gltf
+        ${WORK_DIR}/salida/demasiados_vertices.mzasset)
 endif()
 
 if(MODE STREQUAL "usage")

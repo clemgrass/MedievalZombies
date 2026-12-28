@@ -193,6 +193,16 @@ def main(out_dir):
                  g.primitive(SECOND_TRIANGLE, index_component=UNSIGNED_INT)],
                 "DosPrimitivas")
 
+    # El cubo con dos materiales: 3 caras en cada primitiva. Son dos submallas y una sola
+    # cáscara, porque las caras de una y de otra comparten esquinas.
+    g = case("cubo_dos_materiales")
+    g.mesh_node([
+        g.primitive({name: values[:12] for name, values in cube_attributes.items()},
+                    indices=cube_indices[:18]),
+        g.primitive({name: values[12:] for name, values in cube_attributes.items()},
+                    indices=[i - 12 for i in cube_indices[18:]]),
+    ], "CuboDosMateriales")
+
     # Inválidos: uno por motivo.
     g = case("sin_normales")
     g.mesh_node([g.primitive(without(TRIANGLE, "NORMAL"))], "SinNormales")
@@ -258,6 +268,23 @@ def main(out_dir):
     g.doc["extensionsUsed"] = ["KHR_draco_mesh_compression"]
     g.doc["extensionsRequired"] = ["KHR_draco_mesh_compression"]
     g.mesh_node([g.primitive(TRIANGLE)], "ExtensionRequerida")
+
+    # Un vértice más de los que se pueden indexar con 16 bits. Sus atributos no tienen
+    # bufferView, que glTF define como ceros: así el archivo no pesa varios MB.
+    g = case("demasiados_vertices")
+    primitive = g.primitive(TRIANGLE)
+    for index in primitive["attributes"].values():
+        accessor = g.doc["accessors"][index]
+        del accessor["bufferView"]
+        accessor["count"] = 65537
+        if "min" in accessor:
+            accessor["min"] = accessor["max"] = [0.0, 0.0, 0.0]
+    g.mesh_node([primitive], "DemasiadosVertices")
+
+    # Cuatro vértices y un solo triángulo.
+    g = case("vertice_sin_uso")
+    g.mesh_node([g.primitive({name: values + values[:1] for name, values in TRIANGLE.items()})],
+                "VerticeSinUso")
 
     for name, gltf, uri in cases:
         gltf.write(os.path.join(out_dir, name + ".gltf"), uri)

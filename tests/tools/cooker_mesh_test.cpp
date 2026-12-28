@@ -1,5 +1,6 @@
 #include "mz/cooker/error.h"
 #include "mz/cooker/mesh.h"
+#include "mz/cooker/slicing.h"
 #include "mz/core/asset_format.h"
 #include "mz/core/mesh_format.h"
 #include "mz/core/scalar.h"
@@ -9,8 +10,11 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <optional>
 #include <set>
@@ -29,6 +33,7 @@ using mz::cooker::gltf_to_engine;
 using mz::cooker::mesh_asset;
 using mz::cooker::mesh_data;
 using mz::cooker::read_gltf_mesh;
+using mz::cooker::slicing_data;
 using mz::core::asset_kind;
 using mz::core::asset_view;
 using mz::core::mesh_submesh;
@@ -128,6 +133,19 @@ TEST(GltfToEngineTest, TheNormalOfATurnedTriangleIsTheTurnedNormal) {
                                         gltf_to_engine(c) - gltf_to_engine(a));
     expect_exactly(turned, gltf_to_engine(mz::core::cross(b - a, c - a)));
     expect_exactly(turned, {0.0F, 0.0F, -4.0F});
+}
+
+// −0.0 y +0.0 son iguales con ==, pero no bit a bit, y el índice soldado compara bits: dos
+// vértices en el mismo punto quedarían sin soldar. Por eso ningún cero sale negativo, ni el
+// que el giro niega (X y Z) ni el que ya venía negativo en el glTF (también en Y).
+TEST(GltfToEngineTest, NoZeroComesOutNegative) {
+    for (const float zero : {0.0F, -0.0F}) {
+        SCOPED_TRACE(std::signbit(zero) ? "-0.0" : "+0.0");
+        const vec3 turned = gltf_to_engine({zero, zero, zero});
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(turned.m_x), 0U);
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(turned.m_y), 0U);
+        EXPECT_EQ(std::bit_cast<std::uint32_t>(turned.m_z), 0U);
+    }
 }
 
 // --- Mallas válidas ------------------------------------------------------------------------
@@ -255,6 +273,39 @@ TEST(CookMeshTest, AnInvalidMeshWritesNothing) {
     EXPECT_FALSE(mz::test::exists(output + ".tmp"));
 }
 
+// Los glTF válidos que el corte no acepta: se leen bien, pero no se cocinan. El error nombra
+// el objeto, como los de la lectura.
+TEST(CookMeshTest, AMeshThatCannotBeSlicedIsNotCooked) {
+    struct unsliceable_case {
+        std::string_view m_name;
+        cook_error_kind m_kind;
+        std::string_view m_object;
+        std::string_view m_detail;
+    };
+    constexpr std::array cases{
+        unsliceable_case{.m_name = "demasiados_vertices",
+                         .m_kind = cook_error_kind::too_many_vertices,
+                         .m_object = "DemasiadosVertices",
+                         .m_detail = "tiene 65537"},
+        unsliceable_case{.m_name = "vertice_sin_uso",
+                         .m_kind = cook_error_kind::unused_vertex,
+                         .m_object = "VerticeSinUso",
+                         .m_detail = "hay 1"},
+    };
+    for (const unsliceable_case &c : cases) {
+        SCOPED_TRACE(c.m_name);
+        const std::string output = output_path(std::string{c.m_name} + ".mzasset");
+        // Sin la salida de una corrida anterior: lo que se revisa es que esta no escriba.
+        static_cast<void>(std::remove(output.c_str()));
+        const auto cooked = cook_mesh(fixture_path(std::string{c.m_name} + ".gltf"), output);
+        ASSERT_FALSE(cooked.has_value());
+        EXPECT_EQ(cooked.error().m_kind, c.m_kind) << describe(cooked.error().m_kind);
+        EXPECT_EQ(cooked.error().m_object, c.m_object);
+        EXPECT_EQ(cooked.error().m_detail, c.m_detail);
+        EXPECT_FALSE(mz::test::exists(output));
+    }
+}
+
 // --- El asset cocinado ---------------------------------------------------------------------
 
 std::span<const std::byte> section_bytes(const asset_view &asset, section_kind kind) {
@@ -273,14 +324,22 @@ template <typename T> std::vector<T> section_as(const asset_view &asset, section
     return values;
 }
 
-TEST(MeshAssetTest, WritesTheThreeSections) {
+TEST(MeshAssetTest, WritesTheFiveSections) {
     const mesh_data mesh = read_valid("dos_primitivas.gltf");
-    const std::vector<std::byte> bytes = mesh_asset(mesh);
+    // Números inventados y distintos en cada sección: así se nota si dos quedan cambiadas.
+    const slicing_data slicing{
+        .m_weld = {0, 1, 2, 0, 4, 5},
+        .m_shells = {.m_vertex_shells = {6, 6, 6, 7, 7, 7}, .m_count = 8},
+    };
+    const std::vector<std::byte> bytes = mesh_asset(mesh, slicing);
 
     const auto asset = read_asset(bytes);
     ASSERT_TRUE(asset.has_value());
     EXPECT_EQ(asset.value().kind(), asset_kind::mesh);
-    EXPECT_EQ(asset.value().section_count(), 3U);
+    EXPECT_EQ(asset.value().section_count(), 5U);
+    EXPECT_EQ(section_as<std::uint32_t>(asset.value(), section_kind::mesh_weld), slicing.m_weld);
+    EXPECT_EQ(section_as<std::uint32_t>(asset.value(), section_kind::mesh_shells),
+              slicing.m_shells.m_vertex_shells);
 
     const auto vertices = section_as<mesh_vertex>(asset.value(), section_kind::mesh_vertices);
     ASSERT_EQ(vertices.size(), mesh.m_vertices.size());
@@ -305,6 +364,27 @@ TEST(CookedCubeTest, HasSixFacesWithTheirNormalsPointingOut) {
 
     expect_closed_cube(section_as<mesh_vertex>(asset.value(), section_kind::mesh_vertices),
                        section_as<std::uint32_t>(asset.value(), section_kind::mesh_indices));
+
+    const auto weld = section_as<std::uint32_t>(asset.value(), section_kind::mesh_weld);
+    EXPECT_EQ(weld.size(), 24U);
+    EXPECT_EQ((std::set<std::uint32_t>(weld.begin(), weld.end()).size()), 8U);
+    EXPECT_EQ(section_as<std::uint32_t>(asset.value(), section_kind::mesh_shells),
+              std::vector<std::uint32_t>(24, 0));
+}
+
+// Una cáscara puede cruzar submallas: el material parte el dibujo, no la pieza. Las submallas
+// quedan como estaban.
+TEST(CookMeshTest, AShellCanSpanTwoSubmeshes) {
+    const std::string output = output_path("cubo_dos_materiales.mzasset");
+    ASSERT_TRUE(cook_mesh(fixture_path("cubo_dos_materiales.gltf"), output).has_value());
+
+    const std::vector<std::byte> bytes = read_file(output);
+    const auto asset = read_asset(bytes);
+    ASSERT_TRUE(asset.has_value());
+    EXPECT_EQ(ranges(section_as<mesh_submesh>(asset.value(), section_kind::mesh_submeshes)),
+              (std::vector<index_range>{{0, 18}, {18, 18}}));
+    EXPECT_EQ(section_as<std::uint32_t>(asset.value(), section_kind::mesh_shells),
+              std::vector<std::uint32_t>(24, 0));
 }
 
 // Cocinar dos veces el mismo asset da los mismos bytes: lo cocinado no depende de la corrida

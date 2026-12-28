@@ -27,7 +27,7 @@ docs/
 ├── diagramas/       diagramas técnicos transversales (el frame), la leyenda común y el
 │                    diagrama teórico del proyecto (lo que eligió cada ADR)
 ├── graphics/        renderer: README, adr/, research/, diagramas/
-├── slicing/         corte de mallas: README, adr/, research/
+├── slicing/         corte de mallas: README, adr/, research/, diagramas/
 ├── animation/       animación: README, adr/, research/
 ├── physics/         física: README, adr/, research/
 ├── gameplay/        reglas del juego (combate, desmembramiento): README, adr/, research/

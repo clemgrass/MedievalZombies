@@ -9,14 +9,12 @@
 #include "mz/gpu/frame_loop.h"
 #include "mz/gpu/instance.h"
 #include "mz/gpu/swapchain.h"
+#include "mz/test/diagram_example.h"
 
 #include <gtest/gtest.h>
 #include <vulkan/vulkan_core.h>
 
-#include <array>
-#include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <format>
 #include <optional>
 #include <string>
@@ -64,22 +62,6 @@ bool draw_one(drawing_setup &setup, frame_loop &frames) {
         return true;
     }
     return false;
-}
-
-// Lo que tiene un archivo de texto, o vacío si no se puede leer.
-std::string contents_of(const std::string &path) {
-    std::string text;
-    std::FILE *file = std::fopen(path.c_str(), "r");
-    if (file == nullptr) {
-        return text;
-    }
-    std::array<char, 1024> chunk{};
-    std::size_t read = 0;
-    while ((read = std::fread(chunk.data(), 1, chunk.size(), file)) > 0) {
-        text.append(chunk.data(), read);
-    }
-    static_cast<void>(std::fclose(file));
-    return text;
 }
 
 // Más frames que imágenes y que frames en vuelo: cada uno se reusa varias veces.
@@ -402,20 +384,9 @@ TEST_F(FrameLoopTest, WritesTheDiagramExample) {
         output.extent().width, output.extent().height, format_name, output.image_count(), turns,
         presented, frame_count);
 
-    const std::string path = MZ_DIAGRAM_EXAMPLES_DIR "/frame-minimo.ejemplo.d2";
-    std::FILE *file = std::fopen(path.c_str(), "w");
-    if (file == nullptr) {
-        FAIL() << "No se pudo abrir " << path << ".";
-    }
-    EXPECT_EQ(std::fwrite(example.data(), 1, example.size(), file), example.size());
-    EXPECT_EQ(std::fclose(file), 0);
     EXPECT_EQ(presented, frame_count);
-
-    // El del repo tiene que ser este: si no, el diagrama muestra números viejos.
-    const std::string committed_path = MZ_DIAGRAMS_DIR "/frame-minimo.ejemplo.d2";
-    EXPECT_EQ(contents_of(committed_path), example)
-        << "El ejemplo del diagrama cambió. Copia " << path << " a " << committed_path
-        << " y regenera el SVG (docs/diagramas/README.md).";
+    mz::test::expect_diagram_example("frame-minimo.ejemplo.d2", example, MZ_DIAGRAM_EXAMPLES_DIR,
+                                     MZ_DIAGRAMS_DIR);
 }
 
 TEST_F(FrameLoopTest, MovingLeavesTheSourceEmpty) {

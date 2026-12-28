@@ -1,0 +1,49 @@
+# El corte de una malla estática, nivel de proceso: clasificar los vértices, encontrar la sección
+# y partir los triángulos. Las funciones son las de mz/slicing/classify.h, mz/slicing/section.h
+# y mz/slicing/split.h; el ejemplo lo escribe SlicingDiagramTest.WritesTheDiagramExample
+# (tests/slicing/diagram_test.cpp).
+...@../../diagramas/leyenda
+...@"corte.ejemplo.d2"
+
+direction: down
+
+title: |md
+  # Corte de una malla estática, nivel de proceso
+
+  Clasificar → encontrar la sección → partir.
+| {near: top-center; width: 640}
+
+sliceable_mesh: "sliceable_mesh\nvértices, índices e índice soldado\n(del cocinador; no cambia)" {class: data}
+plane: "plane\nel plano del tajo" {class: data}
+signed_distances: "signed_distances\nuna distancia por vértice,\nla misma en las copias de una costura" {class: data}
+mesh_section: "mesh_section\npuntos de corte numerados\ny segmentos que los nombran" {class: data}
+split_mesh: "split_mesh\nvértices nuevos y triángulos partidos,\ncada uno con su lado" {class: data}
+
+classify_vertices: "1. classify_vertices()\n\nmide una vez cada vértice soldado;\nuna distancia de 0 cuenta como positiva" {
+  class: func
+}
+find_section: "2. find_section()\n\nun punto por arista soldada cruzada,\nmedido desde el extremo de menor índice;\nun segmento por triángulo cruzado" {
+  class: func
+}
+split_triangles: "3. split_triangles()\n\ncada triángulo cruzado se parte en tres:\nuno de un lado y dos del otro;\nun vértice nuevo por arista sin soldar" {
+  class: func
+}
+
+sliceable_mesh -> classify_vertices: {class: flow}
+plane -> classify_vertices: {class: flow}
+classify_vertices -> signed_distances: {class: flow}
+
+sliceable_mesh -> find_section: {class: flow}
+signed_distances -> find_section: {class: flow}
+find_section -> mesh_section: {class: flow}
+
+sliceable_mesh -> split_triangles: {class: flow}
+signed_distances -> split_triangles: {class: flow}
+mesh_section -> split_triangles: {class: flow}
+split_triangles -> split_mesh: {class: flow}
+
+sliceable_mesh -- example_sliceable_mesh: {class: note}
+plane -- example_plane: {class: note}
+signed_distances -- example_signed_distances: {class: note}
+mesh_section -- example_mesh_section: {class: note}
+split_mesh -- example_split_mesh: {class: note}

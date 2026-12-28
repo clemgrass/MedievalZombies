@@ -10,6 +10,8 @@ abajo:
 
 - [`graphics/diagramas/`](../graphics/diagramas/README.md): el frame mínimo de
   `engine/gpu` (adquirir, grabar, enviar y presentar).
+- [`slicing/diagramas/`](../slicing/diagramas/README.md): el corte de una malla estática en
+  `engine/slicing` (clasificar, encontrar la sección y partir).
 
 El piloto de la investigación quedó como historial en
 [`research/diagramas-piloto/`](../research/diagramas-piloto/README.md).
@@ -83,7 +85,8 @@ fragmento `<diagrama>.ejemplo.d2`. El diagrama lo importa con
   de la de su suite. CMake se la da con una definición, `MZ_DIAGRAM_EXAMPLES_DIR`, y con
   otra, `MZ_DIAGRAMS_DIR`, la carpeta del repo donde vive el diagrama.
 - **El mismo test compara su fragmento con el del repo,** que solo lee. Si no coinciden,
-  falla y dice qué copiar. Es el verificador (e) del ADR-0030, adelantado en cada test
+  falla y dice qué copiar. Las dos cosas las hace `expect_diagram_example()`
+  (`mz/test/diagram_example.h`, en `tests/support`). Es el verificador (e) del ADR-0030, adelantado en cada test
   hasta que exista el verificador común.
 - **Cuando el ejemplo cambia** (porque cambió el código, o el driver con el que corren
   los tests), se copia el fragmento del build a la carpeta del diagrama y se regenera el

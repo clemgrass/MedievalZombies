@@ -88,6 +88,39 @@ mz_add_cmake_case(cmake.warnings.dependency_global_flags CASE dependency_warning
     OPTION -DMZ_GLOBAL_WARNINGS=ON
     EXPECT "noisy\\.cpp.*\\[-Werror[,=]")
 
+# Los shaders: GLSL a SPIR-V con glslc, y spirv-val en Debug (cmake/mz_shaders.cmake). Los
+# casos los arma run_shader_case.cmake, con el mismo glslc que el build.
+function(mz_add_shader_case mode)
+    add_test(NAME cmake.shaders.${mode}
+        COMMAND ${CMAKE_COMMAND}
+            -DMZ_CMAKE_DIR=${PROJECT_SOURCE_DIR}/cmake
+            -DGLSLC=${MZ_GLSLC}
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/cases/cmake.shaders.${mode}
+            -DGENERATOR=${CMAKE_GENERATOR}
+            -DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}
+            -DMODE=${mode}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/run_shader_case.cmake
+    )
+    set_tests_properties(cmake.shaders.${mode} PROPERTIES LABELS cmake)
+    if(ARGN)
+        set_tests_properties(cmake.shaders.${mode} PROPERTIES PASS_REGULAR_EXPRESSION "${ARGN}")
+    endif()
+endfunction()
+
+mz_add_shader_case(compiles)
+mz_add_shader_case(incremental)
+mz_add_shader_case(error
+    "plain\\.vert:2: error: 'assign' :  cannot convert from")
+mz_add_shader_case(warning
+    "plain\\.vert:2: error: '#extension' : extension not supported: GL_NO_EXISTE")
+mz_add_shader_case(invalid_spirv
+    "error: line 0: Missing required OpMemoryModel instruction")
+mz_add_shader_case(release)
+mz_add_shader_case(missing_glslc
+    "No se encontró glslc.*shaderc")
+mz_add_shader_case(missing_validator
+    "No se encontró spirv-val.*spirv-tools")
+
 # Vulkan sin enlazar el loader. Con VK_NO_PROTOTYPES, llamar a una función de Vulkan
 # directo no compila: todas pasan por la tabla de engine/gpu. GCC cita el nombre antes del
 # mensaje, con comillas que dependen del locale (ver no_rtti).

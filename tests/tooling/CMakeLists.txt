@@ -136,6 +136,8 @@ mz_changes_test(tooling.changes.lsan_suppressions tools/sanitizers/lsan.supp "co
 mz_changes_test(tooling.changes.blender_script tools/blender/export_glb.py "code=true")
 # Un .blend no es código, pero el build lo exporta y lo cocina, y uno roto lo hace fallar.
 mz_changes_test(tooling.changes.asset assets/models/a.blend "code=true")
+# Tampoco un shader: glslc lo compila en el build.
+mz_changes_test(tooling.changes.shader shaders/a.frag "code=true")
 # Sin base (un push a main), todo cuenta como cambiado.
 mz_tooling_test(tooling.changes.no_base
     COMMAND bash ${tools_dir}/changes.sh

@@ -136,10 +136,11 @@ un tercio de esos vértices: serían unos 0,2 a 0,3 ms.
 ## Compilar
 
 En Linux, con CMake 3.29 o más nuevo, Ninja, Clang y `lld`, más SDL3, GoogleTest y los
-headers de Vulkan. El juego no enlaza el loader de Vulkan: lo carga al arrancar, y lo pone
-el driver de la GPU. Los tests de la ventana y de Vulkan corren sin pantalla, con el driver
-de Vulkan por software de Mesa, lavapipe, y en `debug` con las *validation layers* (en
-Arch: `sdl3 gtest vulkan-headers vulkan-icd-loader vulkan-swrast
+headers de Vulkan. Los shaders se compilan en el build con `glslc`, y en `debug` los revisa
+`spirv-val`. El juego no enlaza el loader de Vulkan: lo carga al arrancar, y lo pone el
+driver de la GPU. Los tests de la ventana y de Vulkan corren sin pantalla, con el driver de
+Vulkan por software de Mesa, lavapipe, y en `debug` con las *validation layers* (en Arch:
+`sdl3 gtest vulkan-headers shaderc spirv-tools vulkan-icd-loader vulkan-swrast
 vulkan-validation-layers`):
 
 ```bash
@@ -189,8 +190,8 @@ Las carpetas listadas en `tests/CMakeLists.txt` tienen una meta del 100 % en lí
 ramas: si algo queda sin cubrir, el comando falla y `summary.txt` lista cada línea y cada
 rama que falta.
 
-Los warnings del código propio son errores. Para experimentar sin que detengan el build:
-`cmake --preset debug --compile-no-warning-as-error`.
+Los warnings del código propio son errores. Para experimentar sin que los de C++ detengan el
+build: `cmake --preset debug --compile-no-warning-as-error`.
 
 ## Licencia
 

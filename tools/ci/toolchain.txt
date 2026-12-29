@@ -31,3 +31,7 @@ vulkan-headers
 vulkan-icd-loader
 vulkan-swrast
 vulkan-validation-layers
+
+# Los shaders: glslc, que los compila a SPIR-V, y spirv-val, que en debug revisa el resultado.
+shaderc
+spirv-tools

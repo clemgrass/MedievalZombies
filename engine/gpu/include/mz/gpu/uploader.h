@@ -5,14 +5,21 @@
 //
 //   uploads.upload(mesh.m_range, 0, vertices);   // directo, o a staging y anota la copia
 //   uploads.record(commands);                    // graba las copias y su barrera
-//   ...enviar commands, y esperar a que la GPU termine...
-//   uploads.recycle();                           // el staging queda libre
+//   ...enviar commands...
+//   uploads.recycle(staging);                    // de dónde salen las próximas copias
+//
+// Al iniciar, las copias salen del staging de allocator. recycle() no espera a la GPU: antes de
+// volver a usar ese staging, quien llama tiene que haberla esperado. En el frame salen de un tramo
+// de frame_ring, que la GPU ya soltó:
+//
+//   uploads.recycle(ring.allocate(bytes));
 //
 //   direct    CPU ──memcpy──> bloque
 //   staging   CPU ──memcpy──> staging ──vkCmdCopyBuffer──> bloque
 //
 // La ruta la dice cada tramo: si está mapeado, la CPU escribe en él. record() y recycle() se
-// llaman siempre; en la ruta directa no hacen nada.
+// llaman siempre. En la ruta directa no se copia nada, pero el tramo pedido al anillo se ocupa
+// igual.
 //
 // Solo buffers. Una imagen de tiling óptimo guarda sus bytes en un orden que solo conoce la GPU,
 // así que necesita una copia en las dos rutas.
@@ -48,8 +55,10 @@ public:
     // comandos o en los siguientes, lea los datos nuevos. Va fuera de vkCmdBeginRendering.
     void record(VkCommandBuffer commands);
 
-    // La GPU ya terminó con todo lo que grabó record().
-    void recycle();
+    // Las próximas copias salen de `staging`, desde su comienzo. La GPU no puede estar usándolo:
+    // o ya terminó con lo que grabó record(), o es otro tramo. En Debug, aborta si hay subidas sin
+    // grabar.
+    void recycle(const buffer_range &staging);
 
     // Lo ocupado del staging, y lo más que se ocupó.
     [[nodiscard]] VkDeviceSize used() const { return m_used; }

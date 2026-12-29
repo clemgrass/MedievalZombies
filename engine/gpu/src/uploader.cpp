@@ -71,9 +71,10 @@ void uploader::record(VkCommandBuffer commands) {
     m_pipeline_barrier(commands, &dependency);
 }
 
-void uploader::recycle() {
+void uploader::recycle(const buffer_range &staging) {
     MZ_ASSERT(m_pending.empty(), "recycle() con {} subidas sin grabar: se perderían",
               m_pending.size());
+    m_staging = staging;
     m_used = 0;
 }
 

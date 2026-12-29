@@ -33,6 +33,7 @@ inline constexpr std::uint32_t kib = std::uint32_t{1} << 10U;
 inline constexpr mz::gpu::allocator_sizes small_sizes{.m_permanent = 1024 * kib,
                                                       .m_pieces = 256 * kib,
                                                       .m_staging = 64 * kib,
+                                                      .m_frame = 16 * kib,
                                                       .m_max_permanent = 16,
                                                       .m_max_pieces = 16};
 
@@ -43,7 +44,7 @@ inline constexpr std::array both_routes{mz::gpu::route_request::automatic,
 // Lo que el allocator y el uploader le pidieron a Vulkan. Es del proceso, como el loader falso:
 // MemoryTest lo vacía antes de cada test.
 struct vulkan_calls {
-    // En el orden en que se pidieron: permanente, pedazos y, si hay, staging.
+    // En el orden en que se pidieron: permanente, pedazos, lo de cada frame y, si hay, staging.
     std::vector<VkDeviceMemory> m_memories;
     std::uint32_t m_buffers = 0;
     std::uint32_t m_fills = 0;

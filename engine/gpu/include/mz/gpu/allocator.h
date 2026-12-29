@@ -17,8 +17,10 @@
 //               un VkImage propio, ligado en su lugar del bloque
 //   pedazos     la geometría que deja cada corte. Es un solo VkBuffer del tamaño del bloque, y un
 //               pedazo es un tramo de él: cortar no llama al driver
-//   staging     solo si la CPU no puede escribir en los otros (memory_plan.h): el origen de las
-//               copias
+//   del frame   lo que la CPU escribe en cada frame. Es un solo VkBuffer, siempre mapeado, y lo
+//               reparte frame_ring
+//   staging     solo si la CPU no puede escribir en los dos primeros (memory_plan.h): el origen
+//               de las copias al iniciar
 //
 // Por qué no un vkAllocateMemory por recurso: es una llamada cara, y la especificación solo
 // garantiza 4096 asignaciones vivas.
@@ -27,7 +29,8 @@
 //
 // Los recursos son valores simples: soltarlos es explícito. Un destructor los liberaría apenas
 // el código deja de usarlos, cuando la GPU quizás todavía los lee en un frame en vuelo. Quien los
-// suelta es responsable de esperar. En Debug, destruir el allocator con algo sin soltar aborta.
+// suelta es responsable de esperar (release_queue.h). En Debug, destruir el allocator con algo sin
+// soltar aborta.
 //
 // Para escribir los datos, uploader.h. Solo se mueve, nunca se copia. Se destruye antes que el
 // dispositivo, con la GPU detenida.
@@ -58,6 +61,13 @@ inline constexpr VkBufferUsageFlags block_buffer_usage =
     VkBufferUsageFlags{VK_BUFFER_USAGE_VERTEX_BUFFER_BIT} | VK_BUFFER_USAGE_INDEX_BUFFER_BIT |
     VK_BUFFER_USAGE_TRANSFER_DST_BIT;
 
+// Para qué se puede usar lo que la CPU escribe en cada frame: uniformes, arreglos que lee un
+// shader, geometría que cambia siempre (la UI) y el origen de las copias.
+inline constexpr VkBufferUsageFlags frame_buffer_usage =
+    VkBufferUsageFlags{VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT} | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
+    VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT |
+    VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+
 // El formato de la profundidad del juego: el único que admiten los bloques.
 inline constexpr VkFormat depth_format = VK_FORMAT_D32_SFLOAT;
 
@@ -65,6 +75,8 @@ struct allocator_sizes {
     std::uint32_t m_permanent = std::uint32_t{16} << 20U;
     std::uint32_t m_pieces = std::uint32_t{32} << 20U;
     std::uint32_t m_staging = std::uint32_t{8} << 20U;
+    // De un frame, en el peor caso. Se reserva una vez por frame en vuelo.
+    std::uint32_t m_frame = std::uint32_t{8} << 20U;
     // Cuántos recursos o pedazos puede haber a la vez.
     std::uint32_t m_max_permanent = 256;
     std::uint32_t m_max_pieces = 512;
@@ -150,6 +162,11 @@ public:
     // El buffer de staging entero, para uploader. Vacío si la CPU escribe directo en los bloques.
     [[nodiscard]] const buffer_range &staging() const { return m_staging; }
 
+    // El bloque del frame entero, para frame_ring, y la alineación con que se reparte: la que la
+    // GPU exige para ligar un uniforme o un arreglo de un shader.
+    [[nodiscard]] const buffer_range &frame_memory() const { return m_frame; }
+    [[nodiscard]] VkDeviceSize frame_alignment() const { return m_frame_alignment; }
+
     [[nodiscard]] upload_route route() const { return m_plan.m_route; }
     // El uso y el pico de cada bloque.
     [[nodiscard]] const block_space &permanent() const { return m_permanent; }
@@ -172,7 +189,10 @@ private:
     // Vacío si se pudo.
     std::optional<init_error> reserve(block &reserved, VkDeviceSize size, std::uint32_t type,
                                       bool is_mapped);
-    // Un buffer del tamaño del bloque, ligado a su comienzo.
+    // Un buffer del tamaño del bloque, ligado a su comienzo. mapped_range() da además el tramo
+    // entero, para los bloques que la CPU siempre ve.
+    [[nodiscard]] buffer_range mapped_range(const block &target, VkDeviceSize size,
+                                            VkBufferUsageFlags usage) const;
     [[nodiscard]] VkBuffer whole_buffer(const block &target, VkDeviceSize size,
                                         VkBufferUsageFlags usage) const;
     // Llena con ceros los bloques que la CPU no ve, con un envío a la GPU, y espera.
@@ -184,8 +204,11 @@ private:
 
     block m_permanent_block;
     block m_pieces_block;
+    block m_frame_block;
     block m_staging_block;
     VkBuffer m_pieces_buffer = VK_NULL_HANDLE;
+    buffer_range m_frame;
+    VkDeviceSize m_frame_alignment;
     buffer_range m_staging;
 
     block_space m_permanent;

@@ -2,11 +2,13 @@
 
 #include "load.h"
 
+#include "mz/core/assert.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/swapchain.h"
 
 #include <vulkan/vulkan_core.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -65,6 +67,7 @@ frame_loop frame_loop::create(const device &gpu) {
 frame_loop::frame_loop(frame_loop &&other) noexcept
     : m_device(std::exchange(other.m_device, VK_NULL_HANDLE)), m_queue(other.m_queue),
       m_functions(other.m_functions), m_slots(other.m_slots), m_current(other.m_current),
+      m_started(other.m_started), m_completed(other.m_completed), m_is_open(other.m_is_open),
       m_suboptimal(other.m_suboptimal) {}
 
 frame_loop::~frame_loop() {
@@ -131,6 +134,11 @@ std::optional<frame> frame_loop::begin(const swapchain &output) {
     // Y se adquiere después de esperarla: acquire señala el semáforo de este slot, y el
     // envío anterior del slot tiene que haber terminado de esperarlo antes.
     wait_until_free();
+    // La fence era la del frame anterior de este slot. Los dos primeros frames no tienen uno. Y
+    // después de finish() ya se sabe de frames más nuevos: el número nunca baja.
+    if (m_started + 1 > frames_in_flight) {
+        m_completed = std::max(m_completed, m_started + 1 - frames_in_flight);
+    }
     const std::optional<std::uint32_t> index = acquire();
     if (!index) {
         // La fence sigue señalada: el próximo begin de este slot no espera nada.
@@ -138,6 +146,8 @@ std::optional<frame> frame_loop::begin(const swapchain &output) {
     }
     mark_busy();
     open_commands();
+    ++m_started;
+    m_is_open = true;
 
     const swapchain::image &target = output.at(*index);
     return frame{.m_slot = m_current,
@@ -192,12 +202,19 @@ present_result frame_loop::end(const frame &current, const swapchain &output,
     const VkResult result = m_functions.vkQueuePresentKHR(m_queue, &present);
 
     m_current = (m_current + 1) % frames_in_flight;
+    m_is_open = false;
     const bool acquired_suboptimal = std::exchange(m_suboptimal, false);
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) {
         return present_result::recreate_swapchain;
     }
     detail::check_call(result, "vkQueuePresentKHR");
     return acquired_suboptimal ? present_result::recreate_swapchain : present_result::presented;
+}
+
+void frame_loop::finish() {
+    MZ_ASSERT(!m_is_open, "finish() con el frame {} sin enviar: falta end()", m_started);
+    detail::check_call(m_functions.vkDeviceWaitIdle(m_device), "vkDeviceWaitIdle");
+    m_completed = m_started;
 }
 
 } // namespace mz::gpu

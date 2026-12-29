@@ -4,6 +4,7 @@
 #include "mz/gpu/clear.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
+#include "mz/gpu/frame_ring.h"
 #include "mz/gpu/init_error.h"
 #include "mz/gpu/instance.h"
 #include "mz/gpu/memory_plan.h"
@@ -165,6 +166,10 @@ int main() {
                       ? "Memoria de la GPU: la CPU escribe directo"
                       : "Memoria de la GPU: se copia desde un staging");
 
+    // Lo que se escribe en cada frame. Todavía nada: lo primero va a ser la cámara.
+    mz::gpu::frame_ring ring{gpu_memory.value().frame_memory(),
+                             gpu_memory.value().frame_alignment()};
+
     mz::gpu::swapchain output =
         mz::gpu::swapchain::create(vulkan.value(), gpu.value(), target, pixels_of(*main_window));
     // Se destruye primero: al destruirse espera a que la GPU termine (vkDeviceWaitIdle), y
@@ -207,7 +212,9 @@ int main() {
             output.recreate(size);
             continue;
         }
+        ring.begin_frame(current->m_slot);
         mz::gpu::record_clear(gpu.value(), *current, background);
+        ring.end_frame();
         if (frames.end(*current, output, mz::gpu::clear_waits_image_at) ==
             mz::gpu::present_result::recreate_swapchain) {
             output.recreate(size);

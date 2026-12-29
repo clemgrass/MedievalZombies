@@ -349,6 +349,70 @@ TEST_F(FrameLoopTest, SlotsTakeTurns) {
     }
 }
 
+// Empezar el frame N esperó la fence del N - 2: la GPU terminó todo hasta ahí, y nada más es
+// seguro.
+TEST_F(FrameLoopTest, KnowsWhichFramesTheGpuFinished) {
+    drawing_setup setup;
+    frame_loop frames = frame_loop::create(setup.m_gpu);
+    EXPECT_EQ(frames.started(), 0U);
+    EXPECT_EQ(frames.completed(), 0U);
+
+    for (std::uint64_t number = 1; number <= many_frames; ++number) {
+        std::optional<frame> current = frames.begin(setup.m_output);
+        if (!current) {
+            FAIL() << "No se pudo empezar el frame " << number << ".";
+        }
+        EXPECT_EQ(frames.started(), number);
+        EXPECT_EQ(frames.completed(), number < 2 ? 0U : number - 2);
+        mz::gpu::record_clear(setup.m_gpu, *current, background);
+        static_cast<void>(frames.end(*current, setup.m_output, mz::gpu::clear_waits_image_at));
+        // Enviarlo no lo termina.
+        EXPECT_EQ(frames.completed(), number < 2 ? 0U : number - 2);
+    }
+}
+
+// Un frame que no llegó a empezar no cuenta: no hay nada suyo en la GPU.
+TEST_F(FrameLoopTest, AFrameWithoutAnImageHasNoNumber) {
+    calls() = 0;
+    fake_loader::replace("vkAcquireNextImageKHR", &out_of_date_once);
+    drawing_setup setup;
+    frame_loop frames = frame_loop::create(setup.m_gpu);
+
+    EXPECT_FALSE(frames.begin(setup.m_output).has_value());
+    EXPECT_EQ(frames.started(), 0U);
+    EXPECT_EQ(frames.completed(), 0U);
+    setup.m_output.recreate(window_size);
+    EXPECT_FALSE(draw_one(setup, frames));
+    EXPECT_EQ(frames.started(), 1U);
+}
+
+// Al cerrar: nada queda en vuelo. Y después se puede seguir dibujando.
+TEST_F(FrameLoopTest, FinishingCompletesEveryFrame) {
+    drawing_setup setup;
+    frame_loop frames = frame_loop::create(setup.m_gpu);
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_FALSE(draw_one(setup, frames));
+    }
+    frames.finish();
+    EXPECT_EQ(frames.completed(), 3U);
+
+    // Lo terminado no se olvida: el frame 4 esperaría solo hasta el 2.
+    EXPECT_FALSE(draw_one(setup, frames));
+    EXPECT_EQ(frames.started(), 4U);
+    EXPECT_EQ(frames.completed(), 3U);
+}
+
+TEST_F(FrameLoopDeathTest, FinishingInTheMiddleOfAFrameAborts) {
+    EXPECT_DEATH(
+        {
+            drawing_setup setup;
+            frame_loop frames = frame_loop::create(setup.m_gpu);
+            static_cast<void>(frames.begin(setup.m_output));
+            frames.finish();
+        },
+        "el frame 1 sin enviar");
+}
+
 // El ejemplo del diagrama del frame mínimo (docs/graphics/diagramas/frame-minimo.d2): seis
 // frames, más que los frames en vuelo y que las imágenes, para que se vea cómo se turnan.
 TEST_F(FrameLoopTest, WritesTheDiagramExample) {

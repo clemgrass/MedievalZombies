@@ -4,9 +4,12 @@ mz_add_test_suite(gpu
         block_space_test.cpp
         device_test.cpp
         fake_loader.cpp
+        frame_memory_test.cpp
+        frame_ring_test.cpp
         frame_test.cpp
         instance_test.cpp
         memory_plan_test.cpp
+        release_queue_test.cpp
         requirements_test.cpp
         swapchain_choice_test.cpp
         uploader_test.cpp

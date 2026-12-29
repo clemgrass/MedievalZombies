@@ -65,18 +65,20 @@ std::optional<memory_plan> plan_memory(const VkPhysicalDeviceMemoryProperties &m
 
     if (request == route_request::automatic) {
         if (const std::optional<std::uint32_t> visible =
-                first_type(memory, needs.m_block_types, local | writable, main->m_heap)) {
-            return memory_plan{.m_route = upload_route::direct, .m_block_type = *visible};
+                first_type(memory, needs.m_block_types & needs.m_upload_types, local | writable,
+                           main->m_heap)) {
+            return memory_plan{.m_route = upload_route::direct,
+                               .m_block_type = *visible,
+                               .m_upload_type = *visible};
         }
     }
 
-    const std::optional<std::uint32_t> staging =
-        first_type(memory, needs.m_staging_types, writable);
-    if (!staging) {
+    const std::optional<std::uint32_t> upload = first_type(memory, needs.m_upload_types, writable);
+    if (!upload) {
         return std::nullopt;
     }
     return memory_plan{
-        .m_route = upload_route::staging, .m_block_type = main->m_type, .m_staging_type = *staging};
+        .m_route = upload_route::staging, .m_block_type = main->m_type, .m_upload_type = *upload};
 }
 
 } // namespace mz::gpu

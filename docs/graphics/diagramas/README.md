@@ -10,7 +10,9 @@ construidos. Las reglas y la leyenda están en
 Lo que hace cada vuelta del juego para pintar la ventana de un color: adquirir una imagen
 del swapchain, grabar el clear, enviarlo y presentarlo, con 2 frames en vuelo. Muestra
 también qué espera y qué señala cada paso: la fence de cada frame en vuelo, el semáforo de
-imagen adquirida (uno por frame en vuelo) y el de render terminado (uno por imagen).
+imagen adquirida (uno por frame en vuelo) y el de render terminado (uno por imagen). La
+memoria que se escribe en cada frame no aparece aquí: está en
+[la subida a la GPU](#la-subida-a-la-gpu-proceso).
 
 ![El frame mínimo, nivel de proceso](frame-minimo.svg)
 
@@ -43,25 +45,38 @@ ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
 ## La subida a la GPU (proceso)
 
 Cómo llegan los datos de una malla o de un pedazo a la memoria de la GPU: elegir la ruta y
-reservar los bloques al iniciar, repartir un bloque, escribir y, si hace falta, copiar.
+reservar los bloques al iniciar, y en cada frame, repartir un bloque, escribir y, si hace
+falta, copiar. Muestra también lo que vive un frame: el slot donde la CPU escribe, y los
+pedazos soltados que esperan a que la GPU termine con ellos.
 
 ![Subida a la GPU, nivel de proceso](subida.svg)
 
 Fuente: [`subida.d2`](subida.d2). El ejemplo, [`subida.ejemplo.d2`](subida.ejemplo.d2), lo
-escribe el test `UploaderTest.WritesTheDiagramExample` (`tests/gpu/uploader_test.cpp`) con
-lavapipe, por las dos rutas.
+escribe el test `FrameMemoryTest.WritesTheDiagramExample` (`tests/gpu/frame_memory_test.cpp`)
+con lavapipe, por las dos rutas y con frames de verdad.
 
 **Lo que se lee en el diagrama:**
 
 - **La ruta se decide una vez, al iniciar.** Después, cada `buffer_range` la lleva puesta: si
-  está mapeado, la CPU escribe en él; si no, `upload()` escribe en el staging y anota la
-  copia. Quien sube datos no pregunta cuál es.
-- **Las asignaciones no dependen de cuántos recursos hay:** 2 en la ruta directa y 3 en la de
+  está mapeado, la CPU escribe en él; si no, `upload()` escribe en el origen de las copias y
+  anota la copia. Quien sube datos no pregunta cuál es.
+- **Las asignaciones no dependen de cuántos recursos hay:** 3 en la ruta directa y 4 en la de
   staging. Todo lo demás es repartir esos bloques.
 - **Los pedazos comparten un `VkBuffer`,** así que cortar no llama al driver. El segundo
   empieza en 128 y no en 100: un offset tiene que ser múltiplo del tamaño de un vértice (32).
 - **La barrera de `record()`** hace que la GPU no lea los vértices antes de que la copia
   termine. En la ruta directa no hace falta: enviar comandos a la cola ya le muestra a la GPU
   lo que la CPU escribió antes.
-- **`recycle()` va después de esperar a la GPU:** antes, el staging todavía es el origen de
-  una copia en curso.
+- **Todo lo del frame parte de una sola espera,** la de la fence en `begin()`. Con ella, el
+  frame 3 sabe que la GPU terminó el 1: su slot se puede volver a escribir, y lo que se soltó
+  en el frame 1 se puede liberar.
+- **Los slots se turnan,** igual que los frames en vuelo: mientras la GPU lee uno, la CPU
+  escribe en el otro. Por eso el bloque mide el peor caso de un frame, por los frames en vuelo.
+- **`end_frame()` va antes de enviar el frame.** Después, la GPU puede estar leyendo el slot, y
+  en Debug, pedirle algo más al anillo aborta.
+- **`retire()` no libera nada.** El lugar del pedazo sigue ocupado hasta el `collect()` de dos
+  frames después. Si quedara libre antes, un pedazo nuevo se escribiría encima de uno que la GPU
+  todavía dibuja.
+- **`recycle()` recibe un tramo del slot de este frame,** así que no hay que esperar a que
+  terminen las copias del anterior: salieron del otro slot. Al iniciar, en cambio, recibe el
+  staging de `allocator`, y ahí sí hay que esperar a la GPU.

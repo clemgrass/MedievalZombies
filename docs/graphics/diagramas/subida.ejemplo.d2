@@ -1,5 +1,7 @@
-# Generado por UploaderTest.WritesTheDiagramExample (tests/gpu/uploader_test.cpp),
-# con lavapipe. No se edita a mano.
-example_memory_plan: "directa: 2 vkAllocateMemory\nstaging: 3 vkAllocateMemory" {class: example}
+# Generado por FrameMemoryTest.WritesTheDiagramExample (tests/gpu/frame_memory_test.cpp),
+# con lavapipe y la ventana offscreen. No se edita a mano.
+example_memory_plan: "directa: 3 vkAllocateMemory\nstaging: 4 vkAllocateMemory" {class: example}
 example_buffer_range: "malla: 256 bytes desde 0, en su VkBuffer\npedazo 1: 100 bytes desde 0\npedazo 2: 96 bytes desde 128" {class: example}
-example_pending_copy: "directa: 0 bytes en staging, 0 copias\nstaging: 352 bytes en staging, 2 copias" {class: example}
+example_pending_copy: "directa: 0 bytes en el origen, 0 copias\nstaging: 352 bytes en el origen, 2 copias" {class: example}
+example_frame_memory: "slots de 16 KiB\nframe 1: slot 0, desde el byte 0\nframe 2: slot 1, desde el byte 16384\nframe 3: slot 0, desde el byte 0\nframe 4: slot 1, desde el byte 16384\nframe 5: slot 0, desde el byte 0" {class: example}
+example_release_queue: "frame 1: la GPU terminó hasta el 0, libera 0, suelta 1\nframe 2: la GPU terminó hasta el 0, libera 0, suelta 1\nframe 3: la GPU terminó hasta el 1, libera 1, suelta 1\nframe 4: la GPU terminó hasta el 2, libera 1, suelta 1\nframe 5: la GPU terminó hasta el 3, libera 1, suelta 1" {class: example}

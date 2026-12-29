@@ -7,6 +7,7 @@
 #include "mz/core/offset_allocator.h"
 #include "mz/gpu/block_space.h"
 #include "mz/gpu/device.h"
+#include "mz/gpu/frame_loop.h"
 #include "mz/gpu/functions.h"
 #include "mz/gpu/init_error.h"
 #include "mz/gpu/instance.h"
@@ -25,11 +26,19 @@
 namespace mz::gpu {
 namespace {
 
-VkDeviceSize granularity_of(const instance &owner, const device &gpu) {
+VkPhysicalDeviceLimits limits_of(const instance &owner, const device &gpu) {
     // NOLINTNEXTLINE(bugprone-invalid-enum-default-initialization): la llamada la llena entera.
     VkPhysicalDeviceProperties properties{};
     owner.functions().vkGetPhysicalDeviceProperties(gpu.physical(), &properties);
-    return properties.limits.bufferImageGranularity;
+    return properties.limits;
+}
+
+// Una sola para todo lo del frame: la GPU pide una para los uniformes y otra para los arreglos, y
+// las dos son potencias de 2, así que la mayor sirve para ambas. Al menos 16, lo que mide un vec4:
+// una GPU puede no pedir nada, y la CPU igual escribe floats e índices ahí.
+VkDeviceSize frame_alignment_of(const VkPhysicalDeviceLimits &limits) {
+    return std::max({limits.minUniformBufferOffsetAlignment, limits.minStorageBufferOffsetAlignment,
+                     VkDeviceSize{16}});
 }
 
 VkBufferCreateInfo describe_buffer(VkDeviceSize size, VkBufferUsageFlags usage) {
@@ -86,15 +95,16 @@ VkMemoryRequirements needs_of(const device &gpu, const VkImageCreateInfo &info) 
 allocator::allocator(const instance &owner, const device &gpu, core::arena &bookkeeping,
                      const allocator_sizes &sizes)
     : m_device(gpu.handle()), m_functions(gpu.functions()),
+      m_frame_alignment(frame_alignment_of(limits_of(owner, gpu))),
       m_permanent(bookkeeping,
                   {.m_name = "permanente",
                    .m_size = sizes.m_permanent,
                    .m_max_resources = sizes.m_max_permanent},
-                  granularity_of(owner, gpu)),
+                  limits_of(owner, gpu).bufferImageGranularity),
       m_pieces(
           bookkeeping,
           {.m_name = "pedazos", .m_size = sizes.m_pieces, .m_max_resources = sizes.m_max_pieces},
-          granularity_of(owner, gpu)) {}
+          limits_of(owner, gpu).bufferImageGranularity) {}
 
 std::optional<init_error> allocator::build(const instance &owner, const device &gpu,
                                            const allocator_sizes &sizes, route_request request) {
@@ -106,6 +116,9 @@ std::optional<init_error> allocator::build(const instance &owner, const device &
         needs_of(gpu, describe_buffer(sizes.m_permanent, block_buffer_usage));
     const VkMemoryRequirements pieces =
         needs_of(gpu, describe_buffer(sizes.m_pieces, block_buffer_usage));
+    const VkDeviceSize frame_size = VkDeviceSize{sizes.m_frame} * frames_in_flight;
+    const VkMemoryRequirements frames =
+        needs_of(gpu, describe_buffer(frame_size, frame_buffer_usage));
     const VkMemoryRequirements staging =
         needs_of(gpu, describe_buffer(sizes.m_staging, VK_BUFFER_USAGE_TRANSFER_SRC_BIT));
     constexpr VkExtent2D any_extent{.width = 64, .height = 64};
@@ -123,7 +136,7 @@ std::optional<init_error> allocator::build(const instance &owner, const device &
     const std::optional<memory_plan> plan = plan_memory(
         memory,
         {.m_block_types = permanent.memoryTypeBits & color.memoryTypeBits & depth.memoryTypeBits,
-         .m_staging_types = staging.memoryTypeBits},
+         .m_upload_types = frames.memoryTypeBits & staging.memoryTypeBits},
         request);
     if (!plan) {
         init_error error{.m_failure = init_failure::no_suitable_gpu,
@@ -144,18 +157,18 @@ std::optional<init_error> allocator::build(const instance &owner, const device &
         return failed;
     }
     m_pieces_buffer = whole_buffer(m_pieces_block, sizes.m_pieces, block_buffer_usage);
+    if (const auto failed = reserve(m_frame_block, frames.size, m_plan.m_upload_type, true)) {
+        return failed;
+    }
+    m_frame = mapped_range(m_frame_block, frame_size, frame_buffer_usage);
 
     if (is_direct) {
         return std::nullopt;
     }
-    if (const auto failed = reserve(m_staging_block, staging.size, m_plan.m_staging_type, true)) {
+    if (const auto failed = reserve(m_staging_block, staging.size, m_plan.m_upload_type, true)) {
         return failed;
     }
-    m_staging = {.m_handle = whole_buffer(m_staging_block, sizes.m_staging,
-                                          VK_BUFFER_USAGE_TRANSFER_SRC_BIT),
-                 .m_offset = 0,
-                 .m_size = sizes.m_staging,
-                 .m_mapped = m_staging_block.m_mapped};
+    m_staging = mapped_range(m_staging_block, sizes.m_staging, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
     touch_on_gpu(gpu, sizes);
     return std::nullopt;
 }
@@ -198,6 +211,14 @@ VkBuffer allocator::whole_buffer(const block &target, VkDeviceSize size,
     detail::check_call(m_functions.vkBindBufferMemory(m_device, made, target.m_memory, 0),
                        "vkBindBufferMemory");
     return made;
+}
+
+buffer_range allocator::mapped_range(const block &target, VkDeviceSize size,
+                                     VkBufferUsageFlags usage) const {
+    return {.m_handle = whole_buffer(target, size, usage),
+            .m_offset = 0,
+            .m_size = size,
+            .m_mapped = target.m_mapped};
 }
 
 void allocator::touch_on_gpu(const device &gpu, const allocator_sizes &sizes) const {
@@ -249,8 +270,10 @@ allocator::allocator(allocator &&other) noexcept
     : m_device(std::exchange(other.m_device, VK_NULL_HANDLE)), m_functions(other.m_functions),
       m_plan(other.m_plan), m_permanent_block(std::exchange(other.m_permanent_block, {})),
       m_pieces_block(std::exchange(other.m_pieces_block, {})),
+      m_frame_block(std::exchange(other.m_frame_block, {})),
       m_staging_block(std::exchange(other.m_staging_block, {})),
       m_pieces_buffer(std::exchange(other.m_pieces_buffer, VK_NULL_HANDLE)),
+      m_frame(std::exchange(other.m_frame, {})), m_frame_alignment(other.m_frame_alignment),
       m_staging(std::exchange(other.m_staging, {})), m_permanent(std::move(other.m_permanent)),
       m_pieces(std::move(other.m_pieces)) {}
 
@@ -264,8 +287,10 @@ allocator::~allocator() {
     // Destruir un handle nulo no hace nada: sirve también si la creación quedó a medias. Liberar
     // la memoria la desmapea.
     m_functions.vkDestroyBuffer(m_device, m_staging.m_handle, nullptr);
+    m_functions.vkDestroyBuffer(m_device, m_frame.m_handle, nullptr);
     m_functions.vkDestroyBuffer(m_device, m_pieces_buffer, nullptr);
     m_functions.vkFreeMemory(m_device, m_staging_block.m_memory, nullptr);
+    m_functions.vkFreeMemory(m_device, m_frame_block.m_memory, nullptr);
     m_functions.vkFreeMemory(m_device, m_pieces_block.m_memory, nullptr);
     m_functions.vkFreeMemory(m_device, m_permanent_block.m_memory, nullptr);
 }

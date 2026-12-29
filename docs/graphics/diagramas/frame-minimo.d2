@@ -1,5 +1,6 @@
 # El frame mínimo de engine/gpu, nivel de proceso: adquirir, grabar, enviar y presentar.
-# Lo que hace cada vuelta del juego para pintar la ventana de un color. Las funciones son
+# Lo que hace cada vuelta del juego para pintar la ventana de un color, y nada más: la memoria
+# de cada frame (frame_ring, release_queue) está en subida.d2. Las funciones son
 # las de mz/gpu/frame_loop.h, mz/gpu/clear.h y mz/gpu/swapchain.h (recreate); el ejemplo
 # lo escribe FrameLoopTest.WritesTheDiagramExample (tests/gpu/frame_test.cpp).
 ...@../../diagramas/leyenda

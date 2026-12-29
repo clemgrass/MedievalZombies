@@ -31,6 +31,15 @@
 // cuándo terminó de esperarlo. Solo se sabe que lo hizo cuando su imagen vuelve a salir de
 // vkAcquireNextImageKHR.
 //
+// Los frames van numerados desde 1, para saber cuáles ya terminó la GPU. No hace falta
+// preguntárselo: empezar el frame N espera la fence del N - 2, que es el anterior de su slot, y
+// esa fence cubre también todo lo que se envió antes. Con ese número, release_queue libera lo que
+// la GPU ya no usa.
+//
+//   begin() del frame   1   2   3   4   5
+//   started()           1   2   3   4   5
+//   completed()         0   0   1   2   3
+//
 // Solo se mueve, nunca se copia. Al destruirse espera a que la GPU termine
 // (vkDeviceWaitIdle). Se destruye antes que el swapchain y el dispositivo.
 
@@ -94,6 +103,16 @@ public:
     [[nodiscard]] present_result end(const frame &current, const swapchain &output,
                                      VkPipelineStageFlags2 image_wait_stage);
 
+    // El último frame que empezó. Lo que se suelta ahora lo usó, como mucho, ese.
+    [[nodiscard]] std::uint64_t started() const { return m_started; }
+    // La GPU terminó este frame y todos los anteriores. Cambia en begin() y en finish().
+    [[nodiscard]] std::uint64_t completed() const { return m_completed; }
+
+    // Espera a que la GPU termine todos los frames, para soltar lo que queda al cerrar. Es una
+    // pausa: no va en el frame. En Debug, aborta con un frame a medias, porque nadie lo va a
+    // enviar.
+    void finish();
+
 private:
     // Lo de un frame en vuelo.
     struct slot {
@@ -111,6 +130,10 @@ private:
     std::array<slot, frames_in_flight> m_slots{};
     // El frame en vuelo que toca: 0, 1, 0, 1...
     std::uint32_t m_current = 0;
+    std::uint64_t m_started = 0;
+    std::uint64_t m_completed = 0;
+    // Entre begin() y end().
+    bool m_is_open = false;
     // La imagen del frame en curso llegó con SUBOPTIMAL: se dibuja y se presenta, y end()
     // pide recrear el swapchain.
     bool m_suboptimal = false;

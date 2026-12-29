@@ -23,4 +23,5 @@ add_subdirectory(game)
 # El cocinador va antes que todo lo que cocina assets (mz_cook_blend necesita el target).
 add_subdirectory(tools/third_party)
 add_subdirectory(tools/cooker)
+add_subdirectory(assets)
 add_subdirectory(tests)

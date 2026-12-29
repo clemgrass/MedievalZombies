@@ -91,6 +91,9 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
 - `engine/`: un módulo por carpeta (`platform`, `core`, `gpu` y los sistemas), cada uno
   un target de CMake con su capa (ADR-0012);
 - `game/`: el ejecutable del juego;
+- `assets/`: los modelos del juego, solo la fuente (`.blend`, ADR-0017). El build los cocina a
+  la misma ruta dentro del build. Hoy, los dos de M3 en `models/`: `training_post.blend` (lo
+  que se corta) y `room.blend` (la sala);
 - `tests/`: las pruebas (ADR-0011): un ejecutable de GoogleTest por módulo
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
   generador de los tests de propiedades y el chequeo de los ejemplos de los diagramas),
@@ -124,7 +127,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   `.clang-format`, `.clang-tidy` y `.editorconfig` (ADR-0013). `tools/sanitizers/` tiene
   la lista de supresiones de LSan para fugas de terceros, que va compilada dentro de cada
   ejecutable de `debug` (guía: `docs/process/testing.md`). `tools/blender/` tiene los
-  scripts que corren dentro de Blender, como `export_glb.py`. `tools/cooker/` es el
+  scripts que corren dentro de Blender: `export_glb.py`, que usa el build, y
+  `make_m3_assets.py`, que generó los modelos de M3 y el build no corre. `tools/cooker/` es el
   cocinador de assets (capa `tool`): la biblioteca `tools_cooker` (lee el glTF con
   cgltf, lo valida, pasa los ejes a los del engine, calcula el índice soldado y las
   cáscaras para el corte, falla si alguna no es cerrada y *manifold*, y escribe el asset de

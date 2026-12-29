@@ -5,6 +5,7 @@ mz_add_test_suite(slicing
         classify_test.cpp
         contours_test.cpp
         diagram_test.cpp
+        pieces_test.cpp
         section_test.cpp
         slicing_property_test.cpp
         split_test.cpp

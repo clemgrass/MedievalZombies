@@ -187,7 +187,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | PH4 | cuerpos rígidos: impulsos secuenciales, fricción, dormir | 0016 | PH1 | — | — |
 | PH7 | detección del tajo: sector de anillo contra cápsulas | 0016 | PH1 | estricto | — |
 | CT4 | des-deformar y mezclar, recortar y cuantizar pesos | 0007, 0015 | CT1, AN1 | estricto | — |
-| CT11 | tapa: agujeros dentro de la misma cáscara | 0007 | CT3 | estricto | — |
+| CT11 | tapa: agujeros dentro de la misma cáscara; los pedazos se unen también por la tapa | 0007 | CT3, CT5 | estricto | — |
 | R2 | texturas nearest con mipmaps y bindless | 0022 | R1, AS6 | — | — |
 | R3 | skinning en el vertex shader | 0022, 0015 | R1, AN1, AS3 | — | — |
 | R11 | ImGui y dibujo de depuración en sus pasadas | 0022, 0021 | R1, D5 | — | — |

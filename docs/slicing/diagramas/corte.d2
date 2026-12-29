@@ -1,8 +1,8 @@
 # El corte de una malla estática, nivel de proceso: clasificar los vértices, encontrar la sección,
-# encadenar los contornos, partir los triángulos y tapar cada lado. Las funciones son las de
-# mz/slicing/classify.h, mz/slicing/section.h, mz/slicing/contours.h, mz/slicing/split.h y
-# mz/slicing/cap.h; el ejemplo lo escribe SlicingDiagramTest.WritesTheDiagramExample
-# (tests/slicing/diagram_test.cpp).
+# encadenar los contornos, partir los triángulos, tapar cada lado y armar los pedazos. Las
+# funciones son las de mz/slicing/classify.h, mz/slicing/section.h, mz/slicing/contours.h,
+# mz/slicing/split.h, mz/slicing/cap.h y mz/slicing/pieces.h; el ejemplo lo escribe
+# SlicingDiagramTest.WritesTheDiagramExample (tests/slicing/diagram_test.cpp).
 ...@../../diagramas/leyenda
 ...@"corte.ejemplo.d2"
 
@@ -11,7 +11,8 @@ direction: down
 title: |md
   # Corte de una malla estática, nivel de proceso
 
-  Clasificar → encontrar la sección → encadenar los contornos → partir → tapar.
+  Clasificar → encontrar la sección → encadenar los contornos → partir → tapar →
+  armar los pedazos.
 | {near: top-center; width: 640}
 
 sliceable_mesh: "sliceable_mesh\nvértices, índices, índice soldado\ny cáscaras (del cocinador; no cambia)" {class: data}
@@ -21,6 +22,7 @@ mesh_section: "mesh_section\npuntos de corte numerados\ny segmentos que los nomb
 section_contours: "section_contours\nlos mismos segmentos, en vueltas cerradas,\ncada una con su cáscara" {class: data}
 split_mesh: "split_mesh\nvértices nuevos y triángulos partidos,\ncada uno con su lado" {class: data}
 section_caps: "section_caps\nlas dos tapas: vértices y triángulos,\ncada uno con su lado y su contorno" {class: data}
+mesh_pieces: "mesh_pieces\npor pedazo: índices sobre el modelo,\ny un buffer chico con vértices propios" {class: data}
 
 classify_vertices: "1. classify_vertices()\n\nmide una vez cada vértice soldado;\nuna distancia de 0 cuenta como positiva" {
   class: func
@@ -35,6 +37,9 @@ split_triangles: "4. split_triangles()\n\ncada triángulo cruzado se parte en tr
   class: func
 }
 cap_contours: "5. cap_contours()\n\nlleva cada contorno a 2D\ny lo triangula una vez, cortando orejas;\nel lado positivo recibe los mismos\ntriángulos, girados al revés" {
+  class: func
+}
+build_pieces: "6. build_pieces()\n\nune los vértices de cada arista sin cruzar:\nlos que quedan unidos son un pedazo;\ndespués le reparte los triángulos\n(si uno no cabe en 16 bits,\nda el error oversized_piece)" {
   class: func
 }
 
@@ -60,6 +65,13 @@ mesh_section -> cap_contours: {class: flow}
 section_contours -> cap_contours: {class: flow}
 cap_contours -> section_caps: {class: flow}
 
+sliceable_mesh -> build_pieces: {class: flow}
+signed_distances -> build_pieces: {class: flow}
+mesh_section -> build_pieces: {class: flow}
+split_mesh -> build_pieces: {class: flow}
+section_caps -> build_pieces: {class: flow}
+build_pieces -> mesh_pieces: {class: flow}
+
 sliceable_mesh -- example_sliceable_mesh: {class: note}
 plane -- example_plane: {class: note}
 signed_distances -- example_signed_distances: {class: note}
@@ -67,3 +79,4 @@ mesh_section -- example_mesh_section: {class: note}
 section_contours -- example_section_contours: {class: note}
 split_mesh -- example_split_mesh: {class: note}
 section_caps -- example_section_caps: {class: note}
+mesh_pieces -- example_mesh_pieces: {class: note}

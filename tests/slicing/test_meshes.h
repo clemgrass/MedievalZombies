@@ -152,6 +152,44 @@ inline test_mesh cube() {
     return mesh;
 }
 
+// La superficie de un grupo de cubos de 1 m, cada uno en la celda que dicen sus tres números: el
+// de {0, 0, 0} va de 0 a 1 en cada eje. Las caras entre dos cubos vecinos no están, así que es una
+// sola cáscara. Dos cubos que se tocan solo por una arista no sirven: en esa arista habría cuatro
+// caras.
+inline test_mesh blocks(const std::vector<std::array<int, 3>> &cells) {
+    const test_mesh unit = cube();
+    test_mesh mesh;
+    for (const auto &[x, y, z] : cells) {
+        for (std::size_t face = 0; face < 6; ++face) {
+            const core::vec3 normal = unit.m_vertices[4 * face].m_normal;
+            const std::array neighbor{x + static_cast<int>(normal.m_x),
+                                      y + static_cast<int>(normal.m_y),
+                                      z + static_cast<int>(normal.m_z)};
+            if (std::ranges::find(cells, neighbor) != cells.end()) {
+                continue;
+            }
+            const auto first = static_cast<std::uint32_t>(mesh.m_vertices.size());
+            const core::vec3 center{static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F,
+                                    static_cast<float>(z) + 0.5F};
+            for (std::size_t corner = 0; corner < 4; ++corner) {
+                core::mesh_vertex vertex = unit.m_vertices[4 * face + corner];
+                vertex.m_position = center + vertex.m_position * 0.5F;
+                mesh.m_vertices.push_back(vertex);
+            }
+            for (const std::uint32_t corner : {0U, 1U, 2U, 0U, 2U, 3U}) {
+                mesh.m_indices.push_back(first + corner);
+            }
+        }
+    }
+    cook(mesh);
+    return mesh;
+}
+
+// Una "U" de 3 m de ancho: una base de 1 m de alto y dos patas que llegan hasta los 3 m.
+inline test_mesh letter_u() {
+    return blocks({{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {0, 1, 0}, {0, 2, 0}, {2, 1, 0}, {2, 2, 0}});
+}
+
 // Una dona acostada en el plano XZ: cerrada, curva y no convexa, así que un plano la puede
 // cortar en dos contornos. La primera y la última fila de vértices están en el mismo lugar con
 // otra UV, una costura de textura en cada sentido.
@@ -193,15 +231,17 @@ inline test_mesh torus(std::uint32_t around, std::uint32_t across) {
 
 // La arena donde el corte deja su resultado y las scratch para sus temporales.
 struct slicing_memory {
-    slicing_memory()
-        : m_out(make("salida del corte")), m_scratch(make("scratch 1"), make("scratch 2")) {}
+    // `bytes` es el tamaño de cada una de las tres.
+    explicit slicing_memory(std::size_t bytes = std::size_t{1} << 20U)
+        : m_out(make("salida del corte", bytes)),
+          m_scratch(make("scratch 1", bytes), make("scratch 2", bytes)) {}
 
     core::arena m_out;
     core::scratch_arenas m_scratch;
 
 private:
-    static core::region make(std::string_view name) {
-        auto created = core::region::create(name, std::size_t{1} << 20U);
+    static core::region make(std::string_view name, std::size_t bytes) {
+        auto created = core::region::create(name, bytes);
         MZ_CHECK(created.has_value(), "el test no pudo crear la región \"{}\"", name);
         return std::move(created).value();
     }

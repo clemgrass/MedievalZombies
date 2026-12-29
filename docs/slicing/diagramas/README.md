@@ -8,8 +8,7 @@ Los diagramas de `engine/slicing`, tal como está construido. Las reglas y la le
 ## El corte de una malla estática (proceso)
 
 Los pasos que parten una malla con un plano: clasificar los vértices, encontrar la sección,
-encadenar los contornos, partir los triángulos y tapar cada lado. Faltan los pedazos, que se
-suman a este mismo diagrama cuando existan.
+encadenar los contornos, partir los triángulos, tapar cada lado y armar los pedazos.
 
 ![El corte de una malla estática, nivel de proceso](corte.svg)
 
@@ -20,8 +19,8 @@ compara con el de esta carpeta (cómo funciona, en
 
 **Lo que se lee en el diagrama:**
 
-- **Las distancias se miden una sola vez.** Los pasos 2 y 4 leen `signed_distances`, y ninguno
-  vuelve a preguntarle al plano. Por eso dos triángulos vecinos nunca se contradicen sobre un
+- **Las distancias se miden una sola vez.** Los pasos 2, 4 y 6 leen `signed_distances`, y
+  ninguno vuelve a preguntarle al plano. Por eso dos triángulos vecinos nunca se contradicen sobre un
   vértice que comparten.
 - **Los contornos se conocen antes de partir nada.** Los pasos 2 y 3 no tocan la malla. Si la
   línea queda abierta, el corte se detiene ahí, con un error y sin nada a medio partir.
@@ -36,6 +35,15 @@ compara con el de esta carpeta (cómo funciona, en
   arriba. El positivo la recibe girada, (0, 7, 1), y mira hacia abajo.
 - **8 puntos dan 6 triángulos.** Un contorno de n puntos da siempre n − 2 por lado. Los 4 puntos
   de la mitad de los lados del cuadrado no se quitan: la piel los usa.
+- **Los pedazos salen de las aristas, no del lado.** El paso 6 une los dos vértices de cada
+  arista que el plano no cruza, y cada grupo que queda unido es un pedazo. Por eso una "U"
+  cortada a través de las dos patas da 3: las patas están del mismo lado, pero nada las une.
+- **Un pedazo se dibuja en dos partes.** En el ejemplo, cada mitad del cubo tiene 2 triángulos que
+  el plano no tocó, que son solo índices sobre los 24 vértices del modelo, y 18 sobre 28 vértices
+  propios: 8 copias de los originales del borde, 12 nuevos y 8 de la tapa.
+- **El origen dice qué vértices son el mismo lugar.** Los del modelo van del 0 al 23, y desde el 24
+  siguen los puntos de corte: el origen 24 es el punto 0. La piel y la tapa tienen vértices
+  distintos con el mismo origen, y así se comprueba que el pedazo está cerrado.
 - **Un punto de corte no es un vértice nuevo.** El punto es uno por arista *soldada*. El vértice
   es uno por arista *de la malla*: en una costura hay dos, en la misma posición y con otra
   normal u otra UV. En el ejemplo, los 8 puntos del cubo son 12 vértices nuevos: las 4 aristas

@@ -2,6 +2,7 @@ mz_add_test_suite(slicing
     SOURCES
         allocation_test.cpp
         classify_test.cpp
+        contours_test.cpp
         diagram_test.cpp
         section_test.cpp
         slicing_property_test.cpp

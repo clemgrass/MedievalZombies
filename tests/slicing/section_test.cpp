@@ -156,7 +156,7 @@ TEST(FindSectionTest, NeighborsAcrossASeamShareTheirPoint) {
     mesh.m_vertices.push_back(mz::test::at({0.0F, -1.0F, 0.0F}));
     mesh.m_vertices.push_back(mz::test::at({2.0F, -1.0F, 0.0F}));
     mesh.m_indices.insert(mesh.m_indices.end(), {3, 4, 5});
-    mz::test::weld(mesh);
+    mz::test::cook(mesh);
 
     const mesh_section section = section_of(mesh, plane{up, 0.0F}, memory);
 

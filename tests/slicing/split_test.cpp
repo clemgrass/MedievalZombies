@@ -58,7 +58,7 @@ test_mesh two_neighbors() {
     // El primero queda horario con ese orden: se escribe 0, 2, 1.
     mesh.m_vertices.push_back(mz::test::at({-2.0F, 1.0F, 0.0F}));
     mesh.m_indices = {0, 2, 1, 0, 3, 2};
-    mz::test::weld(mesh);
+    mz::test::cook(mesh);
     return mesh;
 }
 
@@ -126,7 +126,7 @@ TEST(SplitTrianglesTest, EachTriangleKnowsWhereItCameFrom) {
         mesh.m_vertices.push_back(mz::test::at(corner));
     }
     mesh.m_indices = {3, 4, 5, 0, 1, 2};
-    mz::test::weld(mesh);
+    mz::test::cook(mesh);
 
     const split_mesh result = split(mesh, plane{up, 0.0F}, memory);
 
@@ -209,7 +209,7 @@ TEST(SplitTrianglesTest, ASeamGivesOneNewVertexPerSideOnTheSamePoint) {
     mesh.m_vertices.push_back(bottom);
     mesh.m_vertices.push_back(top);
     mesh.m_indices = {0, 2, 1, 5, 3, 4};
-    mz::test::weld(mesh);
+    mz::test::cook(mesh);
 
     const split_mesh result = split(mesh, plane{up, 0.5F}, memory);
 

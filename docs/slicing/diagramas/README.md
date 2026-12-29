@@ -7,9 +7,9 @@ Los diagramas de `engine/slicing`, tal como está construido. Las reglas y la le
 
 ## El corte de una malla estática (proceso)
 
-Los pasos que parten una malla con un plano: clasificar los vértices, encontrar la sección y
-partir los triángulos. Faltan los contornos, la tapa y los pedazos, que se suman a este mismo
-diagrama cuando existan.
+Los pasos que parten una malla con un plano: clasificar los vértices, encontrar la sección,
+encadenar los contornos y partir los triángulos. Faltan la tapa y los pedazos, que se suman a
+este mismo diagrama cuando existan.
 
 ![El corte de una malla estática, nivel de proceso](corte.svg)
 
@@ -20,11 +20,15 @@ compara con el de esta carpeta (cómo funciona, en
 
 **Lo que se lee en el diagrama:**
 
-- **Las distancias se miden una sola vez.** Los pasos 2 y 3 leen `signed_distances`, y ninguno
+- **Las distancias se miden una sola vez.** Los pasos 2 y 4 leen `signed_distances`, y ninguno
   vuelve a preguntarle al plano. Por eso dos triángulos vecinos nunca se contradicen sobre un
   vértice que comparten.
-- **La sección no parte nada.** `find_section()` solo recorre los triángulos cruzados. Los
-  contornos se pueden armar entre el paso 2 y el 3, antes de tocar la malla.
+- **Los contornos se conocen antes de partir nada.** Los pasos 2 y 3 no tocan la malla. Si la
+  línea queda abierta, el corte se detiene ahí, con un error y sin nada a medio partir.
+- **El contorno se arma siguiendo números.** Los segmentos nombran sus puntos por número, y
+  `chain_contours()` no recibe las distancias ni mira una posición. En el ejemplo, la vuelta
+  pasa por los 8 puntos y vuelve al 0.
+- **Nadie lee `section_contours` todavía.** Es la entrada de la tapa, el paso que sigue.
 - **Un punto de corte no es un vértice nuevo.** El punto es uno por arista *soldada*. El vértice
   es uno por arista *de la malla*: en una costura hay dos, en la misma posición y con otra
   normal u otra UV. En el ejemplo, los 8 puntos del cubo son 12 vértices nuevos: las 4 aristas

@@ -1,6 +1,6 @@
 #pragma once
 
-// El tercer paso del corte: partir los triángulos que cruza el plano.
+// El cuarto paso del corte: partir los triángulos que cruza el plano.
 //
 // Un triángulo cruzado da siempre tres. El vértice que quedó solo de su lado se queda con un
 // triángulo; del otro lado queda un cuadrilátero, que se parte en dos por una diagonal:

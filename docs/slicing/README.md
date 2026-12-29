@@ -11,7 +11,9 @@ Investigación:
 [`research/prototipo-del-corte.md`](research/prototipo-del-corte.md).
 
 **Código:** `engine/slicing`. Hoy clasifica los vértices, encuentra la sección, encadena
-los contornos y parte los triángulos de una malla estática. Faltan la tapa y los pedazos.
+los contornos, parte los triángulos y tapa cada lado de una malla estática. Faltan los
+pedazos, y los agujeros de la tapa (un contorno dentro de otro), que por ahora quedan
+tapados.
 
 - [`diagramas/`](diagramas/README.md): el diagrama del corte, tal como está construido.
 - [`adr/`](adr/): ADRs del área.

@@ -8,8 +8,8 @@ Los diagramas de `engine/slicing`, tal como está construido. Las reglas y la le
 ## El corte de una malla estática (proceso)
 
 Los pasos que parten una malla con un plano: clasificar los vértices, encontrar la sección,
-encadenar los contornos y partir los triángulos. Faltan la tapa y los pedazos, que se suman a
-este mismo diagrama cuando existan.
+encadenar los contornos, partir los triángulos y tapar cada lado. Faltan los pedazos, que se
+suman a este mismo diagrama cuando existan.
 
 ![El corte de una malla estática, nivel de proceso](corte.svg)
 
@@ -28,7 +28,14 @@ compara con el de esta carpeta (cómo funciona, en
 - **El contorno se arma siguiendo números.** Los segmentos nombran sus puntos por número, y
   `chain_contours()` no recibe las distancias ni mira una posición. En el ejemplo, la vuelta
   pasa por los 8 puntos y vuelve al 0.
-- **Nadie lee `section_contours` todavía.** Es la entrada de la tapa, el paso que sigue.
+- **La tapa no necesita los triángulos partidos.** El paso 5 lee los puntos y los contornos, no
+  `split_mesh`. La piel y la tapa se juntan porque las dos copian la posición del mismo punto de
+  corte, bit a bit.
+- **Se triangula una vez y salen dos tapas.** En el ejemplo, la primera oreja une los puntos 0, 1
+  y 7. El lado negativo la recibe como (0, 1, 7), con los índices corridos en 8, y mira hacia
+  arriba. El positivo la recibe girada, (0, 7, 1), y mira hacia abajo.
+- **8 puntos dan 6 triángulos.** Un contorno de n puntos da siempre n − 2 por lado. Los 4 puntos
+  de la mitad de los lados del cuadrado no se quitan: la piel los usa.
 - **Un punto de corte no es un vértice nuevo.** El punto es uno por arista *soldada*. El vértice
   es uno por arista *de la malla*: en una costura hay dos, en la misma posición y con otra
   normal u otra UV. En el ejemplo, los 8 puntos del cubo son 12 vértices nuevos: las 4 aristas

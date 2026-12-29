@@ -96,7 +96,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   que se corta) y `room.blend` (la sala);
 - `tests/`: las pruebas (ADR-0011): un ejecutable de GoogleTest por módulo
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
-  generador de los tests de propiedades y el chequeo de los ejemplos de los diagramas),
+  generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas y la
+  lectura de los assets cocinados),
   `regression/` (los bugs, flujo *xfail*),
   `toolchain/` (los *sanitizers* y los *death tests*), `tools/` (el cocinador de assets:
   su biblioteca sobre los `.gltf` chicos de `fixtures/`, que genera `make_gltf.py`, y la

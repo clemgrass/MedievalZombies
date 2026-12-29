@@ -3,12 +3,17 @@
 
 #include "test_meshes.h"
 
+#include "mz/core/asset_format.h"
+#include "mz/core/mesh_format.h"
 #include "mz/core/plane.h"
 #include "mz/core/vec.h"
+#include "mz/slicing/cap.h"
 #include "mz/slicing/classify.h"
 #include "mz/slicing/contours.h"
 #include "mz/slicing/section.h"
 #include "mz/slicing/split.h"
+#include "mz/test/assets.h"
+#include "mz/test/files.h"
 #include "mz/test/property.h"
 
 #include <gtest/gtest.h>
@@ -16,17 +21,23 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
 namespace {
 
+using mz::core::mesh_vertex;
 using mz::core::plane;
+using mz::core::section_kind;
 using mz::core::vec3;
+using mz::slicing::cap_contours;
+using mz::slicing::cap_triangle;
 using mz::slicing::chain_contours;
 using mz::slicing::classify_vertices;
 using mz::slicing::contour;
@@ -36,6 +47,7 @@ using mz::slicing::cut_vertex;
 using mz::slicing::find_section;
 using mz::slicing::mesh_section;
 using mz::slicing::plane_side;
+using mz::slicing::section_caps;
 using mz::slicing::section_contours;
 using mz::slicing::side_of;
 using mz::slicing::signed_distances;
@@ -44,6 +56,7 @@ using mz::slicing::split_triangle;
 using mz::slicing::split_triangles;
 using mz::test::property_rng;
 using mz::test::same_position;
+using mz::test::section_as;
 using mz::test::slicing_memory;
 using mz::test::test_mesh;
 
@@ -76,10 +89,27 @@ plane random_plane(property_rng &rng, const test_mesh &mesh, int turn) {
     return plane::through_point(normal, point);
 }
 
+// El poste de M3 (assets/models/training_post.blend), tal como lo lee el juego: dos cáscaras
+// convexas, con el índice soldado y las cáscaras del cocinador de verdad, y no los de cook().
+test_mesh training_post() {
+    const std::vector<std::byte> bytes =
+        mz::test::read_file(std::string{MZ_COOKED_MODELS} + "/training_post.mzasset");
+    const auto asset = mz::core::read_asset(bytes);
+    if (!asset.has_value()) {
+        ADD_FAILURE() << "el build no cocinó el poste";
+        return {};
+    }
+    return {.m_vertices = section_as<mesh_vertex>(asset.value(), section_kind::mesh_vertices),
+            .m_indices = section_as<std::uint32_t>(asset.value(), section_kind::mesh_indices),
+            .m_weld = section_as<std::uint32_t>(asset.value(), section_kind::mesh_weld),
+            .m_shells = section_as<std::uint32_t>(asset.value(), section_kind::mesh_shells)};
+}
+
 struct slice {
     signed_distances m_distances;
     mesh_section m_section;
     section_contours m_contours;
+    section_caps m_caps;
     split_mesh m_split;
 };
 
@@ -89,11 +119,13 @@ slice cut(const test_mesh &mesh, const plane &by, slicing_memory &memory) {
     // Las mallas de este archivo son cerradas: si un contorno queda abierto, value() aborta.
     section_contours contours =
         chain_contours(mesh.view(), section, memory.m_out, memory.m_scratch).value();
+    section_caps caps = cap_contours(by, section, contours, memory.m_out, memory.m_scratch);
     split_mesh split =
         split_triangles(mesh.view(), distances, section, memory.m_out, memory.m_scratch);
     return {.m_distances = std::move(distances),
             .m_section = std::move(section),
             .m_contours = std::move(contours),
+            .m_caps = std::move(caps),
             .m_split = std::move(split)};
 }
 
@@ -106,8 +138,9 @@ void for_random_cuts(
     int crossed = 0;
     // La última son dos cáscaras encimadas, como las de un personaje.
     for (const test_mesh &mesh :
-         {mz::test::cube(), mz::test::torus(20, 10),
+         {mz::test::cube(), training_post(), mz::test::torus(20, 10),
           mz::test::joined(mz::test::cube(), mz::test::torus(12, 6), {0.5F, 0.25F, 0.0F})}) {
+        ASSERT_FALSE(mesh.m_indices.empty());
         for (int i = 0; i < planes_per_mesh; ++i) {
             memory.m_out.reset();
             const plane by = random_plane(rng, mesh, i);
@@ -251,6 +284,102 @@ TEST(SlicingProperty, EachSegmentIsInOneClosedContour) {
     });
 }
 
+// Cada lado, con su tapa, es una superficie cerrada: cada arista está en dos triángulos, uno en
+// cada sentido. Vale para cualquier contorno, también para uno dentro de otro (la dona acostada):
+// que un hueco quede tapado no abre la superficie.
+TEST(SlicingProperty, EachSideIsClosedByItsCap) {
+    for_random_cuts([](const test_mesh &mesh, const plane & /*by*/, const slice &result) {
+        for (const plane_side side : {plane_side::positive, plane_side::negative}) {
+            std::vector<edge> edges;
+            const auto add = [&edges](std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+                edges.insert(edges.end(), {{a, b}, {b, c}, {c, a}});
+            };
+            // Los vértices de la malla, soldados; después de ellos, los puntos de corte. La piel y
+            // la tapa nombran igual el punto que comparten.
+            const auto originals = static_cast<std::uint32_t>(mesh.m_vertices.size());
+            const auto points = static_cast<std::uint32_t>(result.m_section.m_points.size());
+            const auto welded = [&](std::uint32_t index) {
+                return index < originals
+                           ? mesh.m_weld[index]
+                           : originals + result.m_split.m_vertices[index - originals].m_point;
+            };
+
+            std::set<std::uint32_t> crossed;
+            for (const split_triangle &triangle : result.m_split.m_triangles) {
+                crossed.insert(triangle.m_source);
+                if (triangle.m_side == side) {
+                    const auto [a, b, c] = triangle.m_indices;
+                    add(welded(a), welded(b), welded(c));
+                }
+            }
+            for (std::uint32_t i = 0; i < mesh.m_indices.size(); i += 3) {
+                const std::uint32_t first = mesh.m_indices[i];
+                if (!crossed.contains(i / 3) &&
+                    side_of(result.m_distances.m_values[first]) == side) {
+                    add(welded(first), welded(mesh.m_indices[i + 1]),
+                        welded(mesh.m_indices[i + 2]));
+                }
+            }
+            for (const cap_triangle &triangle : result.m_caps.m_triangles) {
+                if (triangle.m_side == side) {
+                    const auto [a, b, c] = triangle.m_indices;
+                    add(originals + a % points, originals + b % points, originals + c % points);
+                }
+            }
+
+            std::ranges::sort(edges);
+            const auto repeated = std::ranges::adjacent_find(edges);
+            EXPECT_EQ(repeated, edges.end())
+                << "repetida: " << repeated->first << " → " << repeated->second;
+            for (const auto &[from, to] : edges) {
+                EXPECT_TRUE(std::ranges::binary_search(edges, edge{to, from}))
+                    << "falta la vuelta de " << from << " → " << to;
+            }
+        }
+    });
+}
+
+// En cada lado, los triángulos de un contorno suman su área mirando hacia afuera, y ninguno está
+// encima de otro: la suma sin signo es la misma. Uno invertido mira entero hacia adentro.
+TEST(SlicingProperty, EachCapFillsItsContourFacingOutward) {
+    for_random_cuts([](const test_mesh & /*mesh*/, const plane &by, const slice &result) {
+        const auto &contours = result.m_contours.m_contours;
+        for (const plane_side side : {plane_side::positive, plane_side::negative}) {
+            const vec3 outward = side == plane_side::positive ? -by.normal() : by.normal();
+            std::vector<float> signed_sums(contours.size(), 0.0F);
+            std::vector<float> absolute_sums(contours.size(), 0.0F);
+            for (const cap_triangle &triangle : result.m_caps.m_triangles) {
+                if (triangle.m_side != side) {
+                    continue;
+                }
+                const mesh_vertex &a = result.m_caps.m_vertices[triangle.m_indices[0]];
+                const mesh_vertex &b = result.m_caps.m_vertices[triangle.m_indices[1]];
+                const mesh_vertex &c = result.m_caps.m_vertices[triangle.m_indices[2]];
+                EXPECT_TRUE(same_position(a.m_normal, outward));
+                const float area =
+                    0.5F * dot(area_vector(a.m_position, b.m_position, c.m_position), outward);
+                signed_sums[triangle.m_contour] += area;
+                absolute_sums[triangle.m_contour] += std::fabs(area);
+            }
+            for (std::size_t i = 0; i < contours.size(); ++i) {
+                // El área del contorno, con la fórmula del cordón en 3D: no usa los triángulos.
+                vec3 loop;
+                const vec3 origin = result.m_section.m_points[0].m_position;
+                for (std::uint32_t k = 0; k < contours[i].m_count; ++k) {
+                    const cut_segment &segment =
+                        result.m_contours.m_segments[contours[i].m_first + k];
+                    loop =
+                        loop + cross(result.m_section.m_points[segment.m_from].m_position - origin,
+                                     result.m_section.m_points[segment.m_to].m_position - origin);
+                }
+                const float area = 0.5F * dot(loop, by.normal());
+                EXPECT_NEAR(signed_sums[i], area, 1e-5F);
+                EXPECT_NEAR(absolute_sums[i], std::fabs(area), 1e-5F);
+            }
+        }
+    });
+}
+
 // Cada punto está sobre el plano, salvo el redondeo, y todos sus vértices nuevos están justo en
 // él: entre los dos lados de una costura no queda una grieta.
 TEST(SlicingProperty, TheNewVerticesAreExactlyOnTheirPointAndNearThePlane) {
@@ -297,8 +426,17 @@ TEST(SlicingProperty, TheSameCutGivesTheSameResult) {
         EXPECT_TRUE(std::ranges::equal(result.m_contours.m_contours, again.m_contours.m_contours,
                                        same_bits{}));
         EXPECT_TRUE(
+            std::ranges::equal(result.m_caps.m_vertices, again.m_caps.m_vertices, same_bits{}));
+        EXPECT_EQ(result.m_caps.m_forced_ears, again.m_caps.m_forced_ears);
+        EXPECT_TRUE(
             std::ranges::equal(result.m_split.m_vertices, again.m_split.m_vertices, same_bits{}));
         // El lado ocupa un byte y deja relleno: estos se comparan campo por campo.
+        EXPECT_TRUE(std::ranges::equal(result.m_caps.m_triangles, again.m_caps.m_triangles,
+                                       [](const cap_triangle &a, const cap_triangle &b) {
+                                           return a.m_indices == b.m_indices &&
+                                                  a.m_contour == b.m_contour &&
+                                                  a.m_side == b.m_side;
+                                       }));
         EXPECT_TRUE(std::ranges::equal(result.m_split.m_triangles, again.m_split.m_triangles,
                                        [](const split_triangle &a, const split_triangle &b) {
                                            return a.m_indices == b.m_indices &&

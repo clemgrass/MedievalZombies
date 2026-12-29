@@ -5,7 +5,8 @@
 #include "mz/core/mesh_format.h"
 #include "mz/core/scalar.h"
 #include "mz/core/vec.h"
-#include "test_assets.h"
+#include "mz/test/assets.h"
+#include "mz/test/files.h"
 #include "test_files.h"
 
 #include <gtest/gtest.h>

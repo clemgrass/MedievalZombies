@@ -5,6 +5,7 @@ mz_add_module(engine_gpu LAYER gpu
         src/clear.cpp
         src/device.cpp
         src/frame_loop.cpp
+        src/frame_ring.cpp
         src/init_error.cpp
         src/instance.cpp
         src/load.cpp

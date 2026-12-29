@@ -7,6 +7,7 @@
 
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/device.h"
+#include "mz/gpu/frame_loop.h"
 #include "mz/gpu/init_error.h"
 #include "mz/gpu/instance.h"
 #include "mz/gpu/memory_plan.h"
@@ -64,27 +65,73 @@ init_error failure_of_allocator(route_request request = route_request::automatic
 // --- Los bloques ---
 
 // El criterio del ticket: cuántas asignaciones hay no depende de cuántos recursos se creen.
-TEST_F(AllocatorTest, TheDirectRouteMakesTwoAllocations) {
+TEST_F(AllocatorTest, TheDirectRouteMakesThreeAllocations) {
     memory_setup setup;
     EXPECT_EQ(setup.m_memory.route(), upload_route::direct);
 
     const buffer mesh = setup.m_memory.create_buffer(1024, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
     const image target = setup.m_memory.create_image(color_target);
     const piece cut = setup.m_memory.allocate_piece(320, 32);
-    EXPECT_EQ(calls_made().m_memories.size(), 2U);
+    EXPECT_EQ(calls_made().m_memories.size(), 3U);
 
     setup.m_memory.free_piece(cut);
     setup.m_memory.destroy(target);
     setup.m_memory.destroy(mesh);
 }
 
-TEST_F(AllocatorTest, TheStagingRouteMakesThreeAllocations) {
+TEST_F(AllocatorTest, TheStagingRouteMakesFourAllocations) {
     memory_setup setup{route_request::force_staging};
     EXPECT_EQ(setup.m_memory.route(), upload_route::staging);
 
     const buffer mesh = setup.m_memory.create_buffer(1024, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-    EXPECT_EQ(calls_made().m_memories.size(), 3U);
+    EXPECT_EQ(calls_made().m_memories.size(), 4U);
     setup.m_memory.destroy(mesh);
+}
+
+// La CPU escribe lo de cada frame por las dos rutas: siempre está mapeado, y tocado entero.
+TEST_F(AllocatorTest, TheFrameMemoryIsMappedInBothRoutes) {
+    for (const route_request request : both_routes) {
+        const memory_setup setup{request};
+        const mz::gpu::buffer_range &memory = setup.m_memory.frame_memory();
+        EXPECT_NE(memory.m_handle, VK_NULL_HANDLE);
+        EXPECT_EQ(memory.m_offset, 0U);
+        // Un tramo por frame en vuelo.
+        EXPECT_EQ(memory.m_size, small_sizes.m_frame * mz::gpu::frames_in_flight);
+        if (memory.m_mapped == nullptr) {
+            FAIL() << "La CPU tiene que poder escribir lo de cada frame.";
+        }
+        EXPECT_TRUE(std::ranges::all_of(std::span{memory.m_mapped, memory.m_size}, is_zero));
+    }
+}
+
+// Una GPU que pide alinear los datos sueltos (storage) más que los uniformes.
+VKAPI_ATTR void VKAPI_CALL storage_aligned_to_128(VkPhysicalDevice gpu,
+                                                  VkPhysicalDeviceProperties *properties) {
+    fake_loader::real<PFN_vkGetPhysicalDeviceProperties>("vkGetPhysicalDeviceProperties")(
+        gpu, properties);
+    properties->limits.minUniformBufferOffsetAlignment = 64;
+    properties->limits.minStorageBufferOffsetAlignment = 128;
+}
+
+// Una GPU que no pide nada: los datos igual tienen que quedar alineados para la CPU.
+VKAPI_ATTR void VKAPI_CALL nothing_aligned(VkPhysicalDevice gpu,
+                                           VkPhysicalDeviceProperties *properties) {
+    fake_loader::real<PFN_vkGetPhysicalDeviceProperties>("vkGetPhysicalDeviceProperties")(
+        gpu, properties);
+    properties->limits.minUniformBufferOffsetAlignment = 1;
+    properties->limits.minStorageBufferOffsetAlignment = 1;
+}
+
+TEST_F(AllocatorTest, TheFrameAlignmentIsTheLargestTheGpuAsksFor) {
+    fake_loader::replace("vkGetPhysicalDeviceProperties", &storage_aligned_to_128);
+    const memory_setup setup;
+    EXPECT_EQ(setup.m_memory.frame_alignment(), 128U);
+}
+
+TEST_F(AllocatorTest, TheFrameAlignmentFitsAVec4EvenIfTheGpuAsksForNothing) {
+    fake_loader::replace("vkGetPhysicalDeviceProperties", &nothing_aligned);
+    const memory_setup setup;
+    EXPECT_EQ(setup.m_memory.frame_alignment(), 16U);
 }
 
 // Con los tamaños del juego, que son los que vienen por defecto.
@@ -103,6 +150,8 @@ TEST_F(AllocatorTest, TheSizesOfTheGameFitInItsBookkeeping) {
     }
     EXPECT_EQ(memory.value().permanent().capacity(), 16U * 1024U * kib);
     EXPECT_EQ(memory.value().pieces().capacity(), 32U * 1024U * kib);
+    EXPECT_EQ(memory.value().frame_memory().m_size,
+              std::size_t{8} * 1024U * kib * mz::gpu::frames_in_flight);
 }
 
 // En la ruta directa los toca la CPU; en la otra no los ve, y los llena la GPU.
@@ -240,7 +289,7 @@ TEST_F(AllocatorTest, WithoutASharedMemoryTypeSaysWhatIsMissing) {
 // Falla cada bloque por turno. Lo que ya se había creado se libera: si no, la validación
 // abortaría al destruir el dispositivo.
 TEST_F(AllocatorTest, WithoutMemoryNamesTheCallThatFailed) {
-    for (const std::uint32_t failing : {1U, 2U, 3U}) {
+    for (const std::uint32_t failing : {1U, 2U, 3U, 4U}) {
         calls_made() = {};
         calls_made().m_failing_allocation = failing;
         const init_error error = failure_of_allocator(route_request::force_staging);

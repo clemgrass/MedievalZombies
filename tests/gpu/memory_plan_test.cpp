@@ -28,7 +28,7 @@ constexpr VkMemoryPropertyFlags visible =
 constexpr VkMemoryPropertyFlags cached = VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
 
 constexpr std::uint32_t every_type = 0xFFFF'FFFF;
-constexpr memory_needs no_limits{.m_block_types = every_type, .m_staging_types = every_type};
+constexpr memory_needs no_limits{.m_block_types = every_type, .m_upload_types = every_type};
 
 struct heap {
     VkDeviceSize m_size;
@@ -101,16 +101,18 @@ void expect_direct(const std::optional<memory_plan> &plan, std::uint32_t block_t
     }
     EXPECT_EQ(plan->m_route, upload_route::direct);
     EXPECT_EQ(plan->m_block_type, block_type);
+    // Lo de cada frame va en la misma memoria: la CPU la escribe, y es la rápida para la GPU.
+    EXPECT_EQ(plan->m_upload_type, block_type);
 }
 
 void expect_staging(const std::optional<memory_plan> &plan, std::uint32_t block_type,
-                    std::uint32_t staging_type) {
+                    std::uint32_t upload_type) {
     if (!plan) {
         FAIL() << "No hay un plan.";
     }
     EXPECT_EQ(plan->m_route, upload_route::staging);
     EXPECT_EQ(plan->m_block_type, block_type);
-    EXPECT_EQ(plan->m_staging_type, staging_type);
+    EXPECT_EQ(plan->m_upload_type, upload_type);
 }
 
 // El tipo 1 y no el 2: la CPU solo escribe en los bloques, así que no necesita la caché.
@@ -146,14 +148,20 @@ TEST(MemoryPlanTest, StagingCanBeForced) {
 
 // Las banderas no bastan: si los recursos no admiten los tipos 0 a 2, no se usan.
 TEST(MemoryPlanTest, SkipsTheTypesTheResourcesDoNotAllow) {
-    const memory_needs last_three{.m_block_types = 0b111000, .m_staging_types = every_type};
+    const memory_needs last_three{.m_block_types = 0b111000, .m_upload_types = every_type};
     expect_direct(plan_memory(uhd_620(), last_three, route_request::automatic), 4);
 }
 
 // ReBAR, pero la profundidad no puede ir en el tipo visible: hay que copiar.
 TEST(MemoryPlanTest, UsesStagingIfTheResourcesDoNotAllowTheVisibleType) {
-    const memory_needs only_local{.m_block_types = 0b0001, .m_staging_types = every_type};
+    const memory_needs only_local{.m_block_types = 0b0001, .m_upload_types = every_type};
     expect_staging(plan_memory(dedicated_with_rebar(), only_local, route_request::automatic), 0, 1);
+}
+
+// Lo mismo si el que no puede ir en el tipo visible es el buffer que la CPU escribe cada frame.
+TEST(MemoryPlanTest, UsesStagingIfTheFrameMemoryDoesNotAllowTheVisibleType) {
+    const memory_needs only_ram{.m_block_types = every_type, .m_upload_types = 0b1010};
+    expect_staging(plan_memory(dedicated_with_rebar(), only_ram, route_request::automatic), 0, 1);
 }
 
 // El orden de los heaps no dice nada: aquí la ventana de 256 MiB va antes que la VRAM.
@@ -169,22 +177,22 @@ TEST(MemoryPlanTest, TheWindowIsNotTheMainMemoryEvenIfItComesFirst) {
 // El heap principal se elige entre los que sirven: si la VRAM grande no admite los recursos,
 // queda la ventana.
 TEST(MemoryPlanTest, TheMainHeapIsTheLargestUsableOne) {
-    const memory_needs only_window{.m_block_types = 0b0100, .m_staging_types = every_type};
+    const memory_needs only_window{.m_block_types = 0b0100, .m_upload_types = every_type};
     expect_direct(plan_memory(dedicated(), only_window, route_request::automatic), 2);
 }
 
 TEST(MemoryPlanTest, TheStagingTypeIsOneItsBufferAllows) {
-    const memory_needs cached_staging{.m_block_types = every_type, .m_staging_types = 0b1000};
+    const memory_needs cached_staging{.m_block_types = every_type, .m_upload_types = 0b1000};
     expect_staging(plan_memory(dedicated(), cached_staging, route_request::automatic), 0, 3);
 }
 
 TEST(MemoryPlanTest, WithoutALocalTypeForTheResourcesThereIsNoPlan) {
-    const memory_needs only_ram{.m_block_types = 0b1010, .m_staging_types = every_type};
+    const memory_needs only_ram{.m_block_types = 0b1010, .m_upload_types = every_type};
     EXPECT_FALSE(plan_memory(dedicated(), only_ram, route_request::automatic).has_value());
 }
 
 TEST(MemoryPlanTest, WithoutAVisibleTypeForTheStagingThereIsNoPlan) {
-    const memory_needs no_staging{.m_block_types = every_type, .m_staging_types = 0b0001};
+    const memory_needs no_staging{.m_block_types = every_type, .m_upload_types = 0b0001};
     EXPECT_FALSE(plan_memory(dedicated(), no_staging, route_request::automatic).has_value());
 }
 

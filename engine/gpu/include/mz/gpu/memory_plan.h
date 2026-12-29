@@ -39,16 +39,19 @@ enum class route_request : std::uint8_t { automatic, force_staging };
 struct memory_needs {
     // Los que admiten todo lo que va a vivir en los bloques: buffers, color y profundidad.
     std::uint32_t m_block_types = 0;
-    // Los que admite el buffer de staging.
-    std::uint32_t m_staging_types = 0;
+    // Los que admiten los buffers que la CPU escribe por las dos rutas: el de lo que vive un
+    // frame, y el de staging.
+    std::uint32_t m_upload_types = 0;
 };
 
 struct memory_plan {
     upload_route m_route = upload_route::direct;
     // La posición del tipo en VkPhysicalDeviceMemoryProperties::memoryTypes.
     std::uint32_t m_block_type = 0;
-    // Solo vale con la ruta de staging.
-    std::uint32_t m_staging_type = 0;
+    // El de los buffers que la CPU escribe siempre. En la ruta directa es el mismo; en la de
+    // staging es RAM, y la GPU la lee a través del bus: alcanza para lo que cambia cada frame,
+    // que es poco y se lee una vez.
+    std::uint32_t m_upload_type = 0;
 };
 
 // Vacío si ningún tipo sirve: la GPU no puede correr el juego.

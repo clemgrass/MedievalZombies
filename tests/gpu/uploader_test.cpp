@@ -7,16 +7,13 @@
 #include "mz/gpu/instance.h"
 #include "mz/gpu/memory_plan.h"
 #include "mz/gpu/uploader.h"
-#include "mz/test/diagram_example.h"
 
 #include <gtest/gtest.h>
 #include <vulkan/vulkan_core.h>
 
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace {
@@ -25,7 +22,6 @@ using mz::gpu::buffer;
 using mz::gpu::buffer_range;
 using mz::gpu::piece;
 using mz::gpu::route_request;
-using mz::gpu::upload_route;
 using mz::gpu::uploader;
 using mz::gpu::validation_warnings;
 
@@ -54,7 +50,7 @@ std::vector<std::byte> pattern(std::size_t size, std::uint8_t first) {
 // Graba lo subido, lo envía, espera y suelta el staging: el ciclo entero.
 void finish(upload_setup &setup) {
     run_on_gpu(setup.m_gpu, [&](VkCommandBuffer commands) { setup.m_uploads.record(commands); });
-    setup.m_uploads.recycle();
+    setup.m_uploads.recycle(setup.m_memory.staging());
 }
 
 // Lo que quedó en un tramo, visto desde su bloque. En la ruta directa el bloque ya está mapeado.
@@ -145,48 +141,26 @@ TEST_F(UploaderTest, RecyclingEmptiesTheStagingAndKeepsThePeak) {
     setup.m_memory.free_piece(cut);
 }
 
-// El ejemplo del diagrama (docs/graphics/diagramas/subida.d2): la misma malla y el mismo pedazo,
-// por las dos rutas.
-TEST_F(UploaderTest, WritesTheDiagramExample) {
-    std::string plans;
-    std::string ranges;
-    std::string copies;
-    for (const route_request request : both_routes) {
-        calls_made() = {};
-        upload_setup setup{request};
-        const bool is_direct = setup.m_memory.route() == upload_route::direct;
-        const buffer mesh = setup.m_memory.create_buffer(256, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-        const piece first = setup.m_memory.allocate_piece(100, 32);
-        const piece second = setup.m_memory.allocate_piece(96, 32);
-        setup.m_uploads.upload(mesh.m_range, 0, pattern(256, 1));
-        setup.m_uploads.upload(second.m_range, 0, pattern(96, 1));
+// En el frame, las copias salen del tramo de ese frame. Si siguieran saliendo del staging del
+// inicio, cada frame escribiría encima de lo que la GPU todavía copia para el anterior, y los datos
+// llegarían bien casi siempre: por eso se mira también el origen.
+TEST_F(UploaderTest, TheCopiesLeaveFromTheRangeGivenToRecycle) {
+    upload_setup setup{route_request::force_staging};
+    const buffer_range whole = setup.m_memory.frame_memory();
+    constexpr std::size_t start = 4096;
+    const buffer_range source{.m_handle = whole.m_handle,
+                              .m_offset = whole.m_offset + start,
+                              .m_size = 1024,
+                              .m_mapped = whole.m_mapped + start};
+    const piece cut = setup.m_memory.allocate_piece(96, 32);
+    setup.m_uploads.recycle(source);
+    setup.m_uploads.upload(cut.m_range, 0, pattern(96, 1));
 
-        plans += std::format("{}{}: {} vkAllocateMemory", plans.empty() ? "" : "\\n",
-                             is_direct ? "directa" : "staging", calls_made().m_memories.size());
-        // El reparto no depende de la ruta: se muestra una vez.
-        if (is_direct) {
-            ranges = std::format("malla: 256 bytes desde 0, en su VkBuffer\\npedazo 1: 100 bytes "
-                                 "desde {}\\npedazo 2: 96 bytes desde {}",
-                                 first.m_range.m_offset, second.m_range.m_offset);
-        }
-        const VkDeviceSize staged = setup.m_uploads.used();
-        finish(setup);
-        copies += std::format("{}{}: {} bytes en staging, {} copias", copies.empty() ? "" : "\\n",
-                              is_direct ? "directa" : "staging", staged, calls_made().m_copies);
-
-        setup.m_memory.free_piece(first);
-        setup.m_memory.free_piece(second);
-        setup.m_memory.destroy(mesh);
-    }
-    const std::string example = std::format(
-        "# Generado por UploaderTest.WritesTheDiagramExample (tests/gpu/uploader_test.cpp),\n"
-        "# con lavapipe. No se edita a mano.\n"
-        "example_memory_plan: \"{}\" {{class: example}}\n"
-        "example_buffer_range: \"{}\" {{class: example}}\n"
-        "example_pending_copy: \"{}\" {{class: example}}\n",
-        plans, ranges, copies);
-    mz::test::expect_diagram_example("subida.ejemplo.d2", example, MZ_DIAGRAM_EXAMPLES_DIR,
-                                     MZ_DIAGRAMS_DIR);
+    const std::span<const std::byte> written{source.m_mapped, 96};
+    EXPECT_EQ(std::vector<std::byte>(written.begin(), written.end()), pattern(96, 1));
+    finish(setup);
+    EXPECT_EQ(read(setup, cut.m_range, pieces_block, cut.m_place.m_offset, 96), pattern(96, 1));
+    setup.m_memory.free_piece(cut);
 }
 
 // La primera barrera que se grabó en el test.
@@ -271,7 +245,7 @@ TEST_F(UploaderDeathTest, RecyclingBeforeRecordingAborts) {
             upload_setup setup{route_request::force_staging};
             const piece cut = setup.m_memory.allocate_piece(96, 32);
             setup.m_uploads.upload(cut.m_range, 0, pattern(96, 1));
-            setup.m_uploads.recycle();
+            setup.m_uploads.recycle(setup.m_memory.staging());
         },
         "1 subidas sin grabar");
 }

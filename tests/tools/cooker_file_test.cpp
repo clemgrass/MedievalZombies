@@ -1,5 +1,6 @@
 #include "mz/cooker/error.h"
 #include "mz/cooker/file.h"
+#include "mz/test/files.h"
 #include "test_files.h"
 
 #include <gtest/gtest.h>

@@ -1,14 +1,21 @@
 mz_add_test_suite(slicing
     SOURCES
         allocation_test.cpp
+        cap_test.cpp
         classify_test.cpp
         contours_test.cpp
         diagram_test.cpp
         section_test.cpp
         slicing_property_test.cpp
         split_test.cpp
+        triangulate_test.cpp
     DEPS engine_slicing
 )
+
+# Las pruebas de propiedades también cortan el poste de M3, cocinado por el build.
+target_compile_definitions(tests_slicing PRIVATE
+    MZ_COOKED_MODELS="${PROJECT_BINARY_DIR}/assets/models")
+add_dependencies(tests_slicing assets)
 
 # El ejemplo del diagrama del corte: el test lo escribe en el build y lo compara con la copia
 # del repo, que solo lee (docs/diagramas/README.md).

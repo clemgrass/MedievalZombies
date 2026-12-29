@@ -5,6 +5,7 @@
 
 #include "mz/core/plane.h"
 #include "mz/core/vec.h"
+#include "mz/slicing/cap.h"
 #include "mz/slicing/classify.h"
 #include "mz/slicing/contours.h"
 #include "mz/slicing/section.h"
@@ -22,13 +23,17 @@
 namespace {
 
 using mz::core::vec3;
+using mz::slicing::cap_triangle;
 using mz::slicing::cut_point;
 using mz::slicing::cut_segment;
 using mz::slicing::plane_side;
 using mz::slicing::side_of;
 using mz::slicing::split_triangle;
 
-std::string describe(vec3 v) { return std::format("({}, {}, {})", v.m_x, v.m_y, v.m_z); }
+// Sumar 0 deja el −0 en 0: la normal (0, 1, 0) cambiada de signo se lee (0, -1, 0).
+std::string describe(vec3 v) {
+    return std::format("({}, {}, {})", v.m_x + 0.0F, v.m_y + 0.0F, v.m_z + 0.0F);
+}
 
 TEST(SlicingDiagramTest, WritesTheDiagramExample) {
     mz::test::slicing_memory memory;
@@ -47,6 +52,9 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
     ASSERT_TRUE(chained.has_value());
     const auto &contours = chained.value();
     ASSERT_EQ(contours.m_contours.size(), 1U);
+    const auto caps =
+        mz::slicing::cap_contours(by, section, contours, memory.m_out, memory.m_scratch);
+    ASSERT_GE(caps.m_triangles.size(), 2U);
 
     std::size_t welded = 0;
     for (std::size_t vertex = 0; vertex < mesh.m_weld.size(); ++vertex) {
@@ -72,6 +80,15 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
     for (const cut_segment &step : contours.m_segments) {
         loop += std::format(" → {}", step.m_to);
     }
+    // La primera oreja, en las dos tapas.
+    std::string first_ear;
+    for (std::size_t i = 0; i < 2; ++i) {
+        const cap_triangle &triangle = caps.m_triangles[i];
+        const auto [d, e, f] = triangle.m_indices;
+        first_ear += std::format("\\n({}, {}, {}), lado {}, normal {}", d, e, f,
+                                 triangle.m_side == plane_side::positive ? "positivo" : "negativo",
+                                 describe(caps.m_vertices[d].m_normal));
+    }
     std::string pieces;
     for (std::size_t i = 0; i < 3; ++i) {
         const split_triangle &piece = split.m_triangles[i];
@@ -93,6 +110,8 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
         "el triángulo 0 aporta el segmento {} → {}{}\" {{class: example}}\n"
         "example_section_contours: \"{} contorno de {} segmentos, de la cáscara {}\\n"
         "{}\" {{class: example}}\n"
+        "example_section_caps: \"{} vértices, 2 por punto; {} triángulos, {} por lado\\n"
+        "{} orejas forzadas; la primera oreja da:{}\" {{class: example}}\n"
         "example_split_mesh: \"{} vértices nuevos (del {} al {}), {} triángulos\\n"
         "el triángulo 0 se parte en:{}\" {{class: example}}\n",
         mesh.m_vertices.size(), welded, mesh.m_indices.size() / 3, a, b, c, describe(by.normal()),
@@ -100,7 +119,8 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
         distances.m_values[a], distances.m_values[b], distances.m_values[c],
         section.m_points.size(), section.m_segments.size(), segment.m_from, segment.m_to, points,
         contours.m_contours.size(), contours.m_contours[0].m_count, contours.m_contours[0].m_shell,
-        loop, split.m_vertices.size(), mesh.m_vertices.size(),
+        loop, caps.m_vertices.size(), caps.m_triangles.size(), caps.m_triangles.size() / 2,
+        caps.m_forced_ears, first_ear, split.m_vertices.size(), mesh.m_vertices.size(),
         mesh.m_vertices.size() + split.m_vertices.size() - 1, split.m_triangles.size(), pieces);
 
     mz::test::expect_diagram_example("corte.ejemplo.d2", example, MZ_DIAGRAM_EXAMPLES_DIR,

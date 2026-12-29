@@ -205,7 +205,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | C3 | contenido: clips de la caballera (quieta, caminar, postura de carga, paso del tajo) | 0017, 0015, 0019 | AS5 | — | — |
 | AN4 | interpolación de la pose en el render | 0015 | AN2, GL1 | — | — |
 | AN6 | el tajo: arco en el plano, IK de los brazos, torso, clip del paso, valores como CVars | 0015 | AN5, AN2, D2, C3, C4 | — | — |
-| CT6 | corte completo de punta a punta: pedazos al ECS con máscara, cápsulas e índice extendido | 0007, 0016, 0015 | CT5B, CT11, SK1, EC2.1, PH8, C2 | estricto | — |
+| CT6 | corte completo de punta a punta: pedazos al ECS con máscara, cápsulas e índice extendido; mide la fragmentación del allocator de offsets con cortes reales | 0007, 0016, 0015, 0010 | CT5B, CT11, SK1, EC2.1, PH8, C2 | estricto | — |
 | CB2 | plano por el pecho y punto apuntado | 0018 | CB1, PH2, CA3 | — | — |
 | AN7 | guía de la espada antes de soltar (sigue un objetivo, con peso) | 0015 | AN6, IN5 | — | — |
 | PH9 | cuerpos compuestos de los pedazos | 0016, 0007 | PH4, CT6 | — | — |
@@ -362,3 +362,5 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | 2026-11-10 | La auditoría de F2 (#92) encontró que ninguna fila recogía el resto de las verificaciones del ADR-0009: F2 cubre `std::shared_ptr` y las corrutinas, pero no la STL por zonas ni `virtual` solo en las fronteras. Entran como CI9 en M4, después de GL1 y EC1, cuando el código de cada frame (ADR-0012) ya existe |
 | 2026-11-16 | La auditoría de F5.3 (#101) encontró que el ADR-0008 y el ADR-0014 dan modos distintos para la matemática. Se anota en "Cómo se lee" que manda el ADR-0014, dueño de la regla de los modos: F5.1, F5.2 y F5.3 van en modo propuesto |
 | 2026-11-24 | En G1.2 (#104), el autor decidió qué pasa al minimizar la ventana: el juego se pausa, como con Esc, y no dibuja mientras está minimizada. `platform` suma los eventos `minimized` y `restored`, y la fila UI6 anota que el evento abre la pausa |
+| 2026-12-29 | CT5 (#151) arma los pedazos uniendo los triángulos por sus vértices soldados. Con agujeros en la tapa, dos partes pueden tocarse solo a través de ella, así que CT11 también une los pedazos por la tapa y pasa a depender de CT5 |
+| 2026-12-29 | F8 (#111) deja listo el allocator de offsets. CT6 suma medir su fragmentación con cortes reales, el punto que el ADR-0010 dejó abierto |

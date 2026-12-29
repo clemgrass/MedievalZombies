@@ -35,3 +35,9 @@ SPDX-License-Identifier = "MIT"
 path = "assets/**"
 SPDX-FileCopyrightText = "2026 Clemente Grass"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# El build de los assets es código, no un asset.
+[[annotations]]
+path = "assets/CMakeLists.txt"
+SPDX-FileCopyrightText = "2026 Clemente Grass"
+SPDX-License-Identifier = "MIT"

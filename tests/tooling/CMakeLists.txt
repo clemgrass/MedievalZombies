@@ -134,6 +134,8 @@ mz_changes_test(tooling.changes.cpp_elsewhere tools/otra/a.cpp "code=true")
 mz_changes_test(tooling.changes.lsan_suppressions tools/sanitizers/lsan.supp "code=true")
 # El script que exporta los .blend corre dentro del build.
 mz_changes_test(tooling.changes.blender_script tools/blender/export_glb.py "code=true")
+# Un .blend no es código, pero el build lo exporta y lo cocina, y uno roto lo hace fallar.
+mz_changes_test(tooling.changes.asset assets/models/a.blend "code=true")
 # Sin base (un push a main), todo cuenta como cambiado.
 mz_tooling_test(tooling.changes.no_base
     COMMAND bash ${tools_dir}/changes.sh

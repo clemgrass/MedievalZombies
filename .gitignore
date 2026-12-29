@@ -1,1 +1,3 @@
 /build/
+# La copia de respaldo que Blender deja al guardar un .blend a mano.
+*.blend1

@@ -14,7 +14,8 @@
 #          compilado dentro de cada ejecutable de debug), los scripts de Blender de
 #          tools/blender/ (el build exporta los .blend con ellos), el cocinador de
 #          tools/cooker/ y sus dependencias de tools/third_party/ (el build cocina los
-#          assets con ellos), los workflows, y cualquier .cpp, .h o .hpp, esté donde esté.
+#          assets con ellos), los assets de assets/ (uno roto hace fallar el build), los
+#          workflows, y cualquier .cpp, .h o .hpp, esté donde esté.
 #
 # Compara <head> con su ancestro común con <base> (git diff base...head): solo cuenta lo
 # que cambió el PR, no lo que entró a main mientras tanto. Sin <base> (un push a main),
@@ -24,7 +25,7 @@ set -euo pipefail
 base="${1:-}"
 head="${2:-HEAD}"
 
-code_pattern='^(engine|game|tests|cmake|tools/ci|tools/sanitizers|tools/blender|tools/cooker'
+code_pattern='^(engine|game|tests|assets|cmake|tools/ci|tools/sanitizers|tools/blender|tools/cooker'
 code_pattern+='|tools/third_party|\.github/workflows)/'
 code_pattern+='|^(CMakeLists\.txt|CMakePresets\.json|\.clang-format|\.clang-format-ignore|\.clang-tidy)$'
 code_pattern+='|\.(cpp|h|hpp)$'

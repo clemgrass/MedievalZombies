@@ -2,7 +2,8 @@
 #
 #   - tests_tools (GoogleTest): la biblioteca del cocinador (tools/cooker), sobre los .gltf
 #     chicos de fixtures/ (los genera fixtures/make_gltf.py) y sobre el cubo que cocina el
-#     build.
+#     build. También los modelos del juego (assets/models/): sus medidas y que cada cáscara sea
+#     convexa.
 #   - tools.export.* y tools.cook.*: la cadena del build (cmake/mz_blender.cmake,
 #     cmake/mz_cook.cmake, tools/blender/export_glb.py) y el ejecutable mz_cook, con
 #     run_export_case.cmake. Corren con el mismo Blender que el build
@@ -22,6 +23,7 @@ mz_add_test_suite(tools
         cooker_manifold_test.cpp
         cooker_mesh_test.cpp
         cooker_slicing_test.cpp
+        m3_assets_test.cpp
     DEPS tools_cooker
 )
 set(output_dir ${CMAKE_CURRENT_BINARY_DIR}/cooker_output)
@@ -30,9 +32,11 @@ target_compile_definitions(tests_tools PRIVATE
     MZ_COOKER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
     MZ_COOKER_BUILT_FIXTURES="${CMAKE_CURRENT_BINARY_DIR}/fixtures"
     MZ_COOKER_OUTPUT="${output_dir}"
+    MZ_COOKED_MODELS="${PROJECT_BINARY_DIR}/assets/models"
 )
-# Los tests leen el cubo cocinado: se cocina antes de compilarlos.
-add_dependencies(tests_tools tools_fixtures)
+# Los tests leen el cubo y los modelos del juego (assets/) cocinados: se cocinan antes de
+# compilarlos.
+add_dependencies(tests_tools tools_fixtures assets)
 
 function(mz_asset_case group mode)
     add_test(NAME tools.${group}.${mode}

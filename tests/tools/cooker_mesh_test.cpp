@@ -5,6 +5,7 @@
 #include "mz/core/mesh_format.h"
 #include "mz/core/scalar.h"
 #include "mz/core/vec.h"
+#include "test_assets.h"
 #include "test_files.h"
 
 #include <gtest/gtest.h>
@@ -15,8 +16,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
-#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -36,7 +35,6 @@ using mz::cooker::mesh_data;
 using mz::cooker::read_gltf_mesh;
 using mz::cooker::slicing_data;
 using mz::core::asset_kind;
-using mz::core::asset_view;
 using mz::core::mesh_submesh;
 using mz::core::mesh_vertex;
 using mz::core::read_asset;
@@ -47,6 +45,7 @@ using mz::test::built_fixture_path;
 using mz::test::fixture_path;
 using mz::test::output_path;
 using mz::test::read_file;
+using mz::test::section_as;
 
 // Los valores de los tests salen de cambiar signos o de copiar floats: son exactos.
 void expect_exactly(vec3 actual, vec3 expected) {
@@ -353,22 +352,6 @@ TEST(CookMeshTest, AMeshThatCannotBeSlicedIsNotCooked) {
 }
 
 // --- El asset cocinado ---------------------------------------------------------------------
-
-std::span<const std::byte> section_bytes(const asset_view &asset, section_kind kind) {
-    const auto found = asset.find(kind);
-    return found.has_value() ? found->m_bytes : std::span<const std::byte>{};
-}
-
-// Las secciones, copiadas a vectores de sus structs (memcpy: los bytes no son objetos).
-template <typename T> std::vector<T> section_as(const asset_view &asset, section_kind kind) {
-    const std::span<const std::byte> bytes = section_bytes(asset, kind);
-    EXPECT_EQ(bytes.size() % sizeof(T), 0U);
-    std::vector<T> values(bytes.size() / sizeof(T));
-    if (!values.empty()) {
-        std::memcpy(values.data(), bytes.data(), values.size() * sizeof(T));
-    }
-    return values;
-}
 
 TEST(MeshAssetTest, WritesTheFiveSections) {
     const mesh_data mesh = read_valid("dos_primitivas.gltf");

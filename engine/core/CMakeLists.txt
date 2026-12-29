@@ -4,6 +4,7 @@ mz_add_module(engine_core LAYER core
         src/assert.cpp
         src/core.cpp
         src/mat.cpp
+        src/offset_allocator.cpp
         src/projection.cpp
         src/quat.cpp
         src/region.cpp

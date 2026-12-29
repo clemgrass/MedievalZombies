@@ -18,6 +18,9 @@ struct sliceable_mesh {
     // que apunta a sí mismo es un vértice soldado; los que apuntan a otro son sus copias, las
     // que glTF crea en cada costura de normal o de UV.
     std::span<const std::uint32_t> m_weld;
+    // La cáscara de cada vértice. Los tres vértices de un triángulo son de la misma, y también
+    // todas las copias de un vértice soldado.
+    std::span<const std::uint32_t> m_shells;
 };
 
 } // namespace mz::slicing

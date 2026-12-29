@@ -11,7 +11,7 @@ abajo:
 - [`graphics/diagramas/`](../graphics/diagramas/README.md): el frame mínimo de
   `engine/gpu` (adquirir, grabar, enviar y presentar).
 - [`slicing/diagramas/`](../slicing/diagramas/README.md): el corte de una malla estática en
-  `engine/slicing` (clasificar, encontrar la sección y partir).
+  `engine/slicing` (clasificar, encontrar la sección, encadenar los contornos y partir).
 
 El piloto de la investigación quedó como historial en
 [`research/diagramas-piloto/`](../research/diagramas-piloto/README.md).

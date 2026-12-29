@@ -12,6 +12,7 @@
 #include "mz/core/vec.h"
 #include "mz/slicing/mesh.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -26,10 +27,15 @@ namespace mz::test {
 struct test_mesh {
     std::vector<core::mesh_vertex> m_vertices;
     std::vector<std::uint32_t> m_indices;
+    // Los dos los llena cook().
     std::vector<std::uint32_t> m_weld;
+    std::vector<std::uint32_t> m_shells;
 
     [[nodiscard]] slicing::sliceable_mesh view() const {
-        return {.m_vertices = m_vertices, .m_indices = m_indices, .m_weld = m_weld};
+        return {.m_vertices = m_vertices,
+                .m_indices = m_indices,
+                .m_weld = m_weld,
+                .m_shells = m_shells};
     }
 };
 
@@ -38,9 +44,11 @@ inline bool same_position(core::vec3 a, core::vec3 b) {
            core::exactly_equal(a.m_z, b.m_z);
 }
 
-// El índice soldado, comparando todos contra todos: lento y a la vista, para no depender del
-// cocinador.
-inline void weld(test_mesh &mesh) {
+// Lo que agrega el cocinador, el índice soldado y las cáscaras, de la forma más lenta y a la
+// vista, para no depender de él. Hay que volver a llamarla si cambian los vértices o los
+// triángulos.
+inline void cook(test_mesh &mesh) {
+    // Soldar: comparar todos contra todos.
     mesh.m_weld.clear();
     for (const core::mesh_vertex &vertex : mesh.m_vertices) {
         std::uint32_t first = 0;
@@ -48,6 +56,35 @@ inline void weld(test_mesh &mesh) {
             ++first;
         }
         mesh.m_weld.push_back(first);
+    }
+
+    // Las cáscaras: cada triángulo les pasa a sus tres vértices soldados el menor de sus números,
+    // hasta que ninguno cambia. Los que quedan con el mismo son una cáscara.
+    std::vector<std::uint32_t> lowest = mesh.m_weld;
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (std::size_t i = 0; i < mesh.m_indices.size(); i += 3) {
+            const std::array corners{mesh.m_weld[mesh.m_indices[i]],
+                                     mesh.m_weld[mesh.m_indices[i + 1]],
+                                     mesh.m_weld[mesh.m_indices[i + 2]]};
+            const std::uint32_t least =
+                std::min({lowest[corners[0]], lowest[corners[1]], lowest[corners[2]]});
+            for (const std::uint32_t corner : corners) {
+                changed = changed || lowest[corner] != least;
+                lowest[corner] = least;
+            }
+        }
+    }
+    // Numeradas desde 0, en el orden de los triángulos.
+    mesh.m_shells.assign(mesh.m_vertices.size(), 0);
+    std::vector<std::uint32_t> found;
+    for (const std::uint32_t index : mesh.m_indices) {
+        const std::uint32_t shell = lowest[mesh.m_weld[index]];
+        const auto place = std::ranges::find(found, shell);
+        mesh.m_shells[index] = static_cast<std::uint32_t>(place - found.begin());
+        if (place == found.end()) {
+            found.push_back(shell);
+        }
     }
 }
 
@@ -58,8 +95,24 @@ inline core::mesh_vertex at(core::vec3 position) {
 // Un solo triángulo, abierto. El corte no necesita que la malla sea cerrada hasta que encadena
 // los contornos.
 inline test_mesh triangle(core::vec3 a, core::vec3 b, core::vec3 c) {
-    test_mesh mesh{.m_vertices = {at(a), at(b), at(c)}, .m_indices = {0, 1, 2}, .m_weld = {}};
-    weld(mesh);
+    test_mesh mesh{
+        .m_vertices = {at(a), at(b), at(c)}, .m_indices = {0, 1, 2}, .m_weld = {}, .m_shells = {}};
+    cook(mesh);
+    return mesh;
+}
+
+// Las dos mallas en una, con `second` corrida por `offset`. Los triángulos de `first` van antes.
+inline test_mesh joined(const test_mesh &first, const test_mesh &second, core::vec3 offset) {
+    test_mesh mesh = first;
+    const auto added = static_cast<std::uint32_t>(first.m_vertices.size());
+    for (core::mesh_vertex vertex : second.m_vertices) {
+        vertex.m_position = vertex.m_position + offset;
+        mesh.m_vertices.push_back(vertex);
+    }
+    for (const std::uint32_t index : second.m_indices) {
+        mesh.m_indices.push_back(added + index);
+    }
+    cook(mesh);
     return mesh;
 }
 
@@ -95,7 +148,7 @@ inline test_mesh cube() {
             mesh.m_indices.push_back(first + corner);
         }
     }
-    weld(mesh);
+    cook(mesh);
     return mesh;
 }
 
@@ -134,7 +187,7 @@ inline test_mesh torus(std::uint32_t around, std::uint32_t across) {
             }
         }
     }
-    weld(mesh);
+    cook(mesh);
     return mesh;
 }
 

@@ -1,7 +1,7 @@
-# El corte de una malla estática, nivel de proceso: clasificar los vértices, encontrar la sección
-# y partir los triángulos. Las funciones son las de mz/slicing/classify.h, mz/slicing/section.h
-# y mz/slicing/split.h; el ejemplo lo escribe SlicingDiagramTest.WritesTheDiagramExample
-# (tests/slicing/diagram_test.cpp).
+# El corte de una malla estática, nivel de proceso: clasificar los vértices, encontrar la sección,
+# encadenar los contornos y partir los triángulos. Las funciones son las de
+# mz/slicing/classify.h, mz/slicing/section.h, mz/slicing/contours.h y mz/slicing/split.h; el
+# ejemplo lo escribe SlicingDiagramTest.WritesTheDiagramExample (tests/slicing/diagram_test.cpp).
 ...@../../diagramas/leyenda
 ...@"corte.ejemplo.d2"
 
@@ -10,13 +10,14 @@ direction: down
 title: |md
   # Corte de una malla estática, nivel de proceso
 
-  Clasificar → encontrar la sección → partir.
+  Clasificar → encontrar la sección → encadenar los contornos → partir.
 | {near: top-center; width: 640}
 
-sliceable_mesh: "sliceable_mesh\nvértices, índices e índice soldado\n(del cocinador; no cambia)" {class: data}
+sliceable_mesh: "sliceable_mesh\nvértices, índices, índice soldado\ny cáscaras (del cocinador; no cambia)" {class: data}
 plane: "plane\nel plano del tajo" {class: data}
 signed_distances: "signed_distances\nuna distancia por vértice,\nla misma en las copias de una costura" {class: data}
 mesh_section: "mesh_section\npuntos de corte numerados\ny segmentos que los nombran" {class: data}
+section_contours: "section_contours\nlos mismos segmentos, en vueltas cerradas,\ncada una con su cáscara" {class: data}
 split_mesh: "split_mesh\nvértices nuevos y triángulos partidos,\ncada uno con su lado" {class: data}
 
 classify_vertices: "1. classify_vertices()\n\nmide una vez cada vértice soldado;\nuna distancia de 0 cuenta como positiva" {
@@ -25,7 +26,10 @@ classify_vertices: "1. classify_vertices()\n\nmide una vez cada vértice soldado
 find_section: "2. find_section()\n\nun punto por arista soldada cruzada,\nmedido desde el extremo de menor índice;\nun segmento por triángulo cruzado" {
   class: func
 }
-split_triangles: "3. split_triangles()\n\ncada triángulo cruzado se parte en tres:\nuno de un lado y dos del otro;\nun vértice nuevo por arista sin soldar" {
+chain_contours: "3. chain_contours()\n\nprimero comprueba que en cada punto\nempiece y termine un solo segmento\n(si no, da el error open_contour);\ndespués sigue los segmentos hasta volver" {
+  class: func
+}
+split_triangles: "4. split_triangles()\n\ncada triángulo cruzado se parte en tres:\nuno de un lado y dos del otro;\nun vértice nuevo por arista sin soldar" {
   class: func
 }
 
@@ -37,6 +41,10 @@ sliceable_mesh -> find_section: {class: flow}
 signed_distances -> find_section: {class: flow}
 find_section -> mesh_section: {class: flow}
 
+sliceable_mesh -> chain_contours: {class: flow}
+mesh_section -> chain_contours: {class: flow}
+chain_contours -> section_contours: {class: flow}
+
 sliceable_mesh -> split_triangles: {class: flow}
 signed_distances -> split_triangles: {class: flow}
 mesh_section -> split_triangles: {class: flow}
@@ -46,4 +54,5 @@ sliceable_mesh -- example_sliceable_mesh: {class: note}
 plane -- example_plane: {class: note}
 signed_distances -- example_signed_distances: {class: note}
 mesh_section -- example_mesh_section: {class: note}
+section_contours -- example_section_contours: {class: note}
 split_mesh -- example_split_mesh: {class: note}

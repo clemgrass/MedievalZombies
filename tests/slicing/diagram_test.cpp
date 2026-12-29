@@ -6,6 +6,7 @@
 #include "mz/core/plane.h"
 #include "mz/core/vec.h"
 #include "mz/slicing/classify.h"
+#include "mz/slicing/contours.h"
 #include "mz/slicing/section.h"
 #include "mz/slicing/split.h"
 #include "mz/test/diagram_example.h"
@@ -37,10 +38,15 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
     const auto distances = mz::slicing::classify_vertices(mesh.view(), by, memory.m_out);
     const auto section =
         mz::slicing::find_section(mesh.view(), distances, memory.m_out, memory.m_scratch);
+    const auto chained =
+        mz::slicing::chain_contours(mesh.view(), section, memory.m_out, memory.m_scratch);
     const auto split = mz::slicing::split_triangles(mesh.view(), distances, section, memory.m_out,
                                                     memory.m_scratch);
     ASSERT_FALSE(section.m_segments.empty());
     ASSERT_EQ(section.m_segments[0].m_triangle, 0U);
+    ASSERT_TRUE(chained.has_value());
+    const auto &contours = chained.value();
+    ASSERT_EQ(contours.m_contours.size(), 1U);
 
     std::size_t welded = 0;
     for (std::size_t vertex = 0; vertex < mesh.m_weld.size(); ++vertex) {
@@ -61,6 +67,11 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
         points += std::format("\\npunto {}: arista {}–{}, t = {}, en {}", number, point.m_low,
                               point.m_high, point.m_t, describe(point.m_position));
     }
+    // La vuelta entera, por los números de sus puntos, hasta volver al primero.
+    std::string loop = std::format("{}", contours.m_segments[0].m_from);
+    for (const cut_segment &step : contours.m_segments) {
+        loop += std::format(" → {}", step.m_to);
+    }
     std::string pieces;
     for (std::size_t i = 0; i < 3; ++i) {
         const split_triangle &piece = split.m_triangles[i];
@@ -80,13 +91,16 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
         "los del triángulo 0: {}, {}, {}\" {{class: example}}\n"
         "example_mesh_section: \"{} puntos, {} segmentos\\n"
         "el triángulo 0 aporta el segmento {} → {}{}\" {{class: example}}\n"
+        "example_section_contours: \"{} contorno de {} segmentos, de la cáscara {}\\n"
+        "{}\" {{class: example}}\n"
         "example_split_mesh: \"{} vértices nuevos (del {} al {}), {} triángulos\\n"
         "el triángulo 0 se parte en:{}\" {{class: example}}\n",
         mesh.m_vertices.size(), welded, mesh.m_indices.size() / 3, a, b, c, describe(by.normal()),
         by.distance(), positive, distances.m_values.size() - static_cast<std::size_t>(positive),
         distances.m_values[a], distances.m_values[b], distances.m_values[c],
         section.m_points.size(), section.m_segments.size(), segment.m_from, segment.m_to, points,
-        split.m_vertices.size(), mesh.m_vertices.size(),
+        contours.m_contours.size(), contours.m_contours[0].m_count, contours.m_contours[0].m_shell,
+        loop, split.m_vertices.size(), mesh.m_vertices.size(),
         mesh.m_vertices.size() + split.m_vertices.size() - 1, split.m_triangles.size(), pieces);
 
     mz::test::expect_diagram_example("corte.ejemplo.d2", example, MZ_DIAGRAM_EXAMPLES_DIR,

@@ -6,6 +6,7 @@
 #include "mz/core/plane.h"
 #include "mz/core/vec.h"
 #include "mz/slicing/classify.h"
+#include "mz/slicing/contours.h"
 #include "mz/slicing/section.h"
 #include "mz/slicing/split.h"
 #include "mz/test/property.h"
@@ -26,13 +27,16 @@ namespace {
 
 using mz::core::plane;
 using mz::core::vec3;
+using mz::slicing::chain_contours;
 using mz::slicing::classify_vertices;
+using mz::slicing::contour;
 using mz::slicing::cut_point;
 using mz::slicing::cut_segment;
 using mz::slicing::cut_vertex;
 using mz::slicing::find_section;
 using mz::slicing::mesh_section;
 using mz::slicing::plane_side;
+using mz::slicing::section_contours;
 using mz::slicing::side_of;
 using mz::slicing::signed_distances;
 using mz::slicing::split_mesh;
@@ -75,16 +79,21 @@ plane random_plane(property_rng &rng, const test_mesh &mesh, int turn) {
 struct slice {
     signed_distances m_distances;
     mesh_section m_section;
+    section_contours m_contours;
     split_mesh m_split;
 };
 
 slice cut(const test_mesh &mesh, const plane &by, slicing_memory &memory) {
     signed_distances distances = classify_vertices(mesh.view(), by, memory.m_out);
     mesh_section section = find_section(mesh.view(), distances, memory.m_out, memory.m_scratch);
+    // Las mallas de este archivo son cerradas: si un contorno queda abierto, value() aborta.
+    section_contours contours =
+        chain_contours(mesh.view(), section, memory.m_out, memory.m_scratch).value();
     split_mesh split =
         split_triangles(mesh.view(), distances, section, memory.m_out, memory.m_scratch);
     return {.m_distances = std::move(distances),
             .m_section = std::move(section),
+            .m_contours = std::move(contours),
             .m_split = std::move(split)};
 }
 
@@ -93,12 +102,17 @@ void for_random_cuts(
     const std::function<void(const test_mesh &, const plane &, const slice &)> &check) {
     property_rng rng;
     slicing_memory memory;
+    int cuts = 0;
     int crossed = 0;
-    for (const test_mesh &mesh : {mz::test::cube(), mz::test::torus(20, 10)}) {
+    // La última son dos cáscaras encimadas, como las de un personaje.
+    for (const test_mesh &mesh :
+         {mz::test::cube(), mz::test::torus(20, 10),
+          mz::test::joined(mz::test::cube(), mz::test::torus(12, 6), {0.5F, 0.25F, 0.0F})}) {
         for (int i = 0; i < planes_per_mesh; ++i) {
             memory.m_out.reset();
             const plane by = random_plane(rng, mesh, i);
             const slice result = cut(mesh, by, memory);
+            ++cuts;
             crossed += result.m_section.m_segments.empty() ? 0 : 1;
             check(mesh, by, result);
             if (::testing::Test::HasFailure()) {
@@ -108,7 +122,7 @@ void for_random_cuts(
     }
     // Una propiedad sobre cortes que no cortan nada se cumple siempre: la mayoría tiene que
     // cruzar la malla.
-    EXPECT_GT(crossed, planes_per_mesh);
+    EXPECT_GT(2 * crossed, cuts);
 }
 
 vec3 position_of(const test_mesh &mesh, const split_mesh &split, std::uint32_t index) {
@@ -198,6 +212,45 @@ TEST(SlicingProperty, EachCrossedWeldedEdgeHasOnePoint) {
     });
 }
 
+// Los contornos se reparten los segmentos de la sección, sin que falte ni sobre ninguno, y cada
+// uno es una vuelta cerrada dentro de una sola cáscara.
+TEST(SlicingProperty, EachSegmentIsInOneClosedContour) {
+    for_random_cuts([](const test_mesh &mesh, const plane & /*by*/, const slice &result) {
+        const auto &segments = result.m_contours.m_segments;
+        std::uint32_t next_first = 0;
+        std::uint32_t last_start = 0;
+        for (const contour &loop : result.m_contours.m_contours) {
+            EXPECT_EQ(loop.m_first, next_first);
+            next_first += loop.m_count;
+            ASSERT_GE(loop.m_count, 3U);
+            ASSERT_LE(next_first, segments.size());
+
+            // Numerados por su primer triángulo, que es el menor de los suyos.
+            const std::uint32_t start = segments[loop.m_first].m_triangle;
+            EXPECT_TRUE(loop.m_first == 0 || start > last_start);
+            last_start = start;
+            std::uint32_t end_of_previous = segments[next_first - 1].m_to;
+            for (std::uint32_t i = loop.m_first; i < next_first; ++i) {
+                EXPECT_EQ(segments[i].m_from, end_of_previous);
+                end_of_previous = segments[i].m_to;
+                EXPECT_GE(segments[i].m_triangle, start);
+                const std::size_t corner = 3 * std::size_t{segments[i].m_triangle};
+                EXPECT_EQ(mesh.m_shells[mesh.m_indices[corner]], loop.m_shell);
+            }
+        }
+        EXPECT_EQ(next_first, segments.size());
+
+        // Los mismos segmentos, sin cambiar: de vuelta en el orden de los triángulos, son los de
+        // la sección.
+        std::vector<cut_segment> sorted(segments.begin(), segments.end());
+        std::ranges::sort(sorted, {}, &cut_segment::m_triangle);
+        EXPECT_TRUE(std::ranges::equal(
+            sorted, result.m_section.m_segments, [](const cut_segment &a, const cut_segment &b) {
+                return a.m_from == b.m_from && a.m_to == b.m_to && a.m_triangle == b.m_triangle;
+            }));
+    });
+}
+
 // Cada punto está sobre el plano, salvo el redondeo, y todos sus vértices nuevos están justo en
 // él: entre los dos lados de una costura no queda una grieta.
 TEST(SlicingProperty, TheNewVerticesAreExactlyOnTheirPointAndNearThePlane) {
@@ -238,6 +291,10 @@ TEST(SlicingProperty, TheSameCutGivesTheSameResult) {
         EXPECT_TRUE(
             std::ranges::equal(result.m_section.m_points, again.m_section.m_points, same_bits{}));
         EXPECT_TRUE(std::ranges::equal(result.m_section.m_segments, again.m_section.m_segments,
+                                       same_bits{}));
+        EXPECT_TRUE(std::ranges::equal(result.m_contours.m_segments, again.m_contours.m_segments,
+                                       same_bits{}));
+        EXPECT_TRUE(std::ranges::equal(result.m_contours.m_contours, again.m_contours.m_contours,
                                        same_bits{}));
         EXPECT_TRUE(
             std::ranges::equal(result.m_split.m_vertices, again.m_split.m_vertices, same_bits{}));

@@ -6,6 +6,7 @@
 
 #include "mz/core/plane.h"
 #include "mz/slicing/classify.h"
+#include "mz/slicing/contours.h"
 #include "mz/slicing/section.h"
 #include "mz/slicing/split.h"
 
@@ -64,10 +65,14 @@ TEST(SlicingAllocationTest, ACutTakesAllItsMemoryFromTheArenas) {
     const auto distances = mz::slicing::classify_vertices(mesh.view(), by, memory.m_out);
     const auto section =
         mz::slicing::find_section(mesh.view(), distances, memory.m_out, memory.m_scratch);
+    const auto contours =
+        mz::slicing::chain_contours(mesh.view(), section, memory.m_out, memory.m_scratch);
     const auto split = mz::slicing::split_triangles(mesh.view(), distances, section, memory.m_out,
                                                     memory.m_scratch);
     const std::size_t after = allocations;
 
+    ASSERT_TRUE(contours.has_value());
+    EXPECT_FALSE(contours.value().m_contours.empty());
     EXPECT_FALSE(split.m_triangles.empty());
     EXPECT_EQ(after, before);
 }

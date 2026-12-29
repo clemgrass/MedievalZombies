@@ -33,6 +33,7 @@
     X(vkDestroyInstance)                                                                           \
     X(vkEnumeratePhysicalDevices)                                                                  \
     X(vkGetPhysicalDeviceProperties)                                                               \
+    X(vkGetPhysicalDeviceMemoryProperties)                                                         \
     X(vkGetPhysicalDeviceFeatures2)                                                                \
     X(vkGetPhysicalDeviceQueueFamilyProperties)                                                    \
     X(vkEnumerateDeviceExtensionProperties)                                                        \
@@ -55,6 +56,19 @@
     X(vkDestroyDevice)                                                                             \
     X(vkGetDeviceQueue)                                                                            \
     X(vkDeviceWaitIdle)                                                                            \
+    X(vkAllocateMemory)                                                                            \
+    X(vkFreeMemory)                                                                                \
+    X(vkMapMemory)                                                                                 \
+    X(vkGetDeviceBufferMemoryRequirements)                                                         \
+    X(vkGetDeviceImageMemoryRequirements)                                                          \
+    X(vkCreateBuffer)                                                                              \
+    X(vkDestroyBuffer)                                                                             \
+    X(vkGetBufferMemoryRequirements)                                                               \
+    X(vkBindBufferMemory)                                                                          \
+    X(vkCreateImage)                                                                               \
+    X(vkDestroyImage)                                                                              \
+    X(vkGetImageMemoryRequirements)                                                                \
+    X(vkBindImageMemory)                                                                           \
     X(vkCreateSwapchainKHR)                                                                        \
     X(vkDestroySwapchainKHR)                                                                       \
     X(vkGetSwapchainImagesKHR)                                                                     \
@@ -76,6 +90,8 @@
     X(vkEndCommandBuffer)                                                                          \
     X(vkQueueSubmit2)                                                                              \
     X(vkCmdPipelineBarrier2)                                                                       \
+    X(vkCmdCopyBuffer)                                                                             \
+    X(vkCmdFillBuffer)                                                                             \
     X(vkCmdBeginRendering)                                                                         \
     X(vkCmdEndRendering)
 

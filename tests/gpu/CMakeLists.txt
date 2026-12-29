@@ -1,11 +1,15 @@
 mz_add_test_suite(gpu
     SOURCES
+        allocator_test.cpp
+        block_space_test.cpp
         device_test.cpp
         fake_loader.cpp
         frame_test.cpp
         instance_test.cpp
+        memory_plan_test.cpp
         requirements_test.cpp
         swapchain_choice_test.cpp
+        uploader_test.cpp
     # platform, como en el juego: carga el loader y abre la ventana offscreen.
     DEPS engine_gpu engine_platform
 )

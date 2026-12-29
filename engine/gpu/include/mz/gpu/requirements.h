@@ -38,6 +38,11 @@ inline constexpr std::string_view srgb_format_requirement =
     "un formato sRGB para mostrar en la ventana";
 inline constexpr std::string_view opaque_requirement = "VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR";
 
+// Lo que pide allocator (allocator.h): sus bloques guardan de todo, así que un mismo tipo de
+// memoria tiene que admitir buffers, imágenes de color y de profundidad.
+inline constexpr std::string_view shared_memory_requirement =
+    "un tipo de memoria que sirva a la vez para mallas e imágenes";
+
 // Una feature, por su nombre, el miembro que la guarda en su estructura de Vulkan y para
 // qué la usa el juego (va en el mensaje si falta).
 template <typename Features> struct required_feature {

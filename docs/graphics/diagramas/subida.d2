@@ -1,0 +1,73 @@
+# La memoria de la GPU y la subida de datos en engine/gpu, nivel de proceso: elegir la ruta,
+# reservar, repartir, escribir y copiar. Las funciones son las de mz/gpu/memory_plan.h,
+# mz/gpu/allocator.h y mz/gpu/uploader.h; el ejemplo lo escribe
+# UploaderTest.WritesTheDiagramExample (tests/gpu/uploader_test.cpp).
+...@../../diagramas/leyenda
+...@"subida.ejemplo.d2"
+
+direction: down
+
+title: |md
+  # Subida a la GPU, nivel de proceso
+
+  Elegir la ruta y reservar (al iniciar) → repartir → escribir → copiar.
+| {near: top-center; width: 700}
+
+memory_needs: "memory_needs\nlos tipos de memoria que admiten\nbuffers, color y profundidad" {class: data}
+memory_plan: "memory_plan\nla ruta y los tipos elegidos" {class: data}
+allocator: "allocator\ndueño de los bloques:\npermanente, pedazos y, si hace falta, staging" {class: data}
+buffer: "buffer\nuna malla, con su propio VkBuffer;\nm_range lo cubre entero" {class: data}
+piece: "piece\nun pedazo: m_range es un tramo\ndel VkBuffer de los pedazos" {class: data}
+pending_copy: "pending_copy (interno del uploader)\nuna copia anotada, sin grabar" {class: data}
+
+create: "1. allocator::create()\n\npregunta qué memoria piden los recursos" {
+  class: func
+}
+plan_memory: "2. plan_memory()\n\n¿el heap local más grande\ntiene un tipo que la CPU ve?\nsí: directa; no: staging" {
+  class: func
+}
+reserve: "3. reserve() / touch_on_gpu()\n\nun vkAllocateMemory por bloque,\ny cada bloque se toca entero:\ncon memset, o con vkCmdFillBuffer\nsi la CPU no lo ve" {
+  class: func
+}
+place: "4. create_buffer() / allocate_piece()\n\nbusca lugar en el bloque;\nun pedazo no llama al driver" {
+  class: func
+}
+upload: "5. uploader::upload()\n\nmemcpy: al tramo si está mapeado,\nsi no, al staging" {
+  class: func
+}
+record: "6. uploader::record()\n\nvkCmdCopyBuffer por cada copia\nbarrera: COPY → VERTEX_INPUT" {
+  class: func
+}
+recycle: "7. uploader::recycle()\n\ncuando la GPU terminó:\nel staging queda libre" {
+  class: func
+}
+
+permanent: "bloque permanente\nmallas e imágenes,\ncada una con su VkBuffer o VkImage" {class: gpu}
+pieces: "bloque de los pedazos\nun solo VkBuffer" {class: gpu}
+staging: "bloque de staging\nsolo en la ruta staging" {class: gpu}
+
+create -> memory_needs: "lo arma\npor dentro" {class: flow}
+memory_needs -> plan_memory: {class: flow}
+plan_memory -> memory_plan: {class: flow}
+memory_plan -> reserve: "el tipo de\ncada bloque" {class: flow}
+reserve -> allocator: "lo devuelve\ncreate()" {class: flow}
+allocator -> place: {class: flow}
+place -> buffer: {class: flow}
+place -> piece: {class: flow}
+buffer -> upload: "m_range" {class: flow}
+piece -> upload: "m_range" {class: flow}
+
+upload -> permanent: "directa:\nmemcpy" {class: flow}
+upload -> pieces: "directa:\nmemcpy" {class: flow}
+upload -> staging: "staging:\nmemcpy" {class: flow}
+upload -> pending_copy: "staging:\nla anota" {class: flow}
+pending_copy -> record: {class: flow}
+staging -> record: "el origen\nde las copias" {class: flow}
+record -> permanent: "la GPU copia" {class: flow}
+record -> pieces: "la GPU copia" {class: flow}
+record -> recycle: "después de enviar\ny esperar" {class: flow}
+
+memory_plan -- example_memory_plan: {class: note}
+buffer -- example_buffer_range: {class: note}
+piece -- example_buffer_range: {class: note}
+pending_copy -- example_pending_copy: {class: note}

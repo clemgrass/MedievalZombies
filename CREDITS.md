@@ -34,3 +34,5 @@ para saber de dónde vino cada archivo.
 | [Vulkan-Loader](https://github.com/KhronosGroup/Vulkan-Loader) | Apache-2.0 | Carga el driver de Vulkan en los tests; no se distribuye: el juego usa el loader del sistema del jugador, que SDL3 carga en runtime (ADR-0035) |
 | [Blender](https://www.blender.org) | GPL-3.0-or-later | Herramienta: exporta los `.blend` a glTF en el build, con la versión fijada; se baja aparte (tarball oficial con su `sha256`) y no se distribuye (ADR-0017) |
 | [Vulkan-ValidationLayers](https://github.com/KhronosGroup/Vulkan-ValidationLayers) | Apache-2.0 | Revisa cada llamada a Vulkan en los builds de desarrollo (`debug`) y en sus tests; no se distribuye (ADR-0005) |
+| [shaderc](https://github.com/google/shaderc) | Apache-2.0 | Herramienta: `glslc` compila los shaders a SPIR-V en el build; no se distribuye (ADR-0006) |
+| [SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) | Apache-2.0 | Herramienta: `spirv-val` valida los shaders compilados en los builds de `debug`; no se distribuye (ADR-0006) |

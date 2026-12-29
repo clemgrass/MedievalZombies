@@ -134,10 +134,12 @@ about 0.2 to 0.3 ms.
 ## Building
 
 On Linux, with CMake 3.29 or newer, Ninja, Clang and `lld`, plus SDL3, GoogleTest and the
-Vulkan headers. The game doesn't link the Vulkan loader: it loads it at startup, and the
-GPU driver provides it. The window and Vulkan tests run without a display, on Mesa's
-software Vulkan driver, lavapipe, and in `debug` with the validation layers (on Arch:
-`sdl3 gtest vulkan-headers vulkan-icd-loader vulkan-swrast vulkan-validation-layers`):
+Vulkan headers. The build compiles the shaders with `glslc`, and in `debug` `spirv-val`
+checks them. The game doesn't link the Vulkan loader: it loads it at startup, and the GPU
+driver provides it. The window and Vulkan tests run without a display, on Mesa's software
+Vulkan driver, lavapipe, and in `debug` with the validation layers (on Arch: `sdl3 gtest
+vulkan-headers shaderc spirv-tools vulkan-icd-loader vulkan-swrast
+vulkan-validation-layers`):
 
 ```bash
 cmake --preset debug
@@ -186,8 +188,8 @@ The folders listed in `tests/CMakeLists.txt` have a 100% line and branch coverag
 target: if anything is left uncovered, the command fails and `summary.txt` lists every
 missing line and branch.
 
-Warnings in the project's own code are errors. To experiment without them stopping the
-build: `cmake --preset debug --compile-no-warning-as-error`.
+Warnings in the project's own code are errors. To experiment without the C++ ones stopping
+the build: `cmake --preset debug --compile-no-warning-as-error`.
 
 ## License
 

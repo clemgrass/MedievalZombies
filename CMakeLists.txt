@@ -12,6 +12,7 @@ include(mz_module)
 include(mz_sdl3)
 include(mz_vulkan)
 include(mz_cook)
+include(mz_shaders)
 
 enable_testing()
 
@@ -24,4 +25,5 @@ add_subdirectory(game)
 add_subdirectory(tools/third_party)
 add_subdirectory(tools/cooker)
 add_subdirectory(assets)
+add_subdirectory(shaders)
 add_subdirectory(tests)

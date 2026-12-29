@@ -94,6 +94,9 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
 - `assets/`: los modelos del juego, solo la fuente (`.blend`, ADR-0017). El build los cocina a
   la misma ruta dentro del build. Hoy, los dos de M3 en `models/`: `training_post.blend` (lo
   que se corta) y `room.blend` (la sala);
+- `shaders/`: los shaders en GLSL (ADR-0006). El build los compila a `.spv` en la misma ruta
+  dentro del build. Hoy, `fullscreen.vert` (un triángulo que cubre la imagen) y
+  `checkerboard.frag` (el patrón para revisar el escalado);
 - `tests/`: las pruebas (ADR-0011): un ejecutable de GoogleTest por módulo
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
   generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas y la
@@ -106,9 +109,10 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
 - `cmake/`, `CMakeLists.txt` y `CMakePresets.json`: el build (ADR-0006), con
   `mz_add_module` y la regla de capas (más la capa `tool`, fuera de la pila: una
   herramienta enlaza solo `core`, y nada del engine ni del juego enlaza una herramienta),
-  y `mz_cook_blend` (`cmake/mz_cook.cmake`), que exporta cada `.blend` a `.glb` con el
+  `mz_cook_blend` (`cmake/mz_cook.cmake`), que exporta cada `.blend` a `.glb` con el
   Blender fijado (`cmake/mz_blender.cmake`, que lo verifica al configurar) y lo cocina a
-  `.mzasset` con `mz_cook` (ADR-0017);
+  `.mzasset` con `mz_cook` (ADR-0017), y `mz_compile_shaders` (`cmake/mz_shaders.cmake`),
+  que compila cada shader con `glslc` y en `debug` lo valida con `spirv-val`;
 - `docs/`: ADRs, investigación, specs, planes, guías y diagramas técnicos (ADR-0030);
 - `.github/`: formularios de issue, plantilla de PR y el workflow de la CI
   (`workflows/ci.yml`, con el agregador `ci-ok`);

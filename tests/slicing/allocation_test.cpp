@@ -8,6 +8,7 @@
 #include "mz/slicing/cap.h"
 #include "mz/slicing/classify.h"
 #include "mz/slicing/contours.h"
+#include "mz/slicing/pieces.h"
 #include "mz/slicing/section.h"
 #include "mz/slicing/split.h"
 
@@ -73,11 +74,15 @@ TEST(SlicingAllocationTest, ACutTakesAllItsMemoryFromTheArenas) {
         mz::slicing::cap_contours(by, section, contours.value(), memory.m_out, memory.m_scratch);
     const auto split = mz::slicing::split_triangles(mesh.view(), distances, section, memory.m_out,
                                                     memory.m_scratch);
+    const auto pieces = mz::slicing::build_pieces(mesh.view(), distances, section, caps, split,
+                                                  memory.m_out, memory.m_scratch);
     const std::size_t after = allocations;
 
     EXPECT_FALSE(contours.value().m_contours.empty());
     EXPECT_FALSE(caps.m_triangles.empty());
     EXPECT_FALSE(split.m_triangles.empty());
+    ASSERT_TRUE(pieces.has_value());
+    EXPECT_FALSE(pieces.value().m_pieces.empty());
     EXPECT_EQ(after, before);
 }
 

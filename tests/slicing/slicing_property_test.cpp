@@ -1,6 +1,7 @@
 // Lo que tiene que valer para cualquier plano, sobre mallas cerradas. La mitad de los planos
 // pasa justo por un vértice, que es donde un corte suele fallar.
 
+#include "piece_surface.h"
 #include "test_meshes.h"
 
 #include "mz/core/asset_format.h"
@@ -10,6 +11,7 @@
 #include "mz/slicing/cap.h"
 #include "mz/slicing/classify.h"
 #include "mz/slicing/contours.h"
+#include "mz/slicing/pieces.h"
 #include "mz/slicing/section.h"
 #include "mz/slicing/split.h"
 #include "mz/test/assets.h"
@@ -36,6 +38,7 @@ using mz::core::mesh_vertex;
 using mz::core::plane;
 using mz::core::section_kind;
 using mz::core::vec3;
+using mz::slicing::build_pieces;
 using mz::slicing::cap_contours;
 using mz::slicing::cap_triangle;
 using mz::slicing::chain_contours;
@@ -45,7 +48,9 @@ using mz::slicing::cut_point;
 using mz::slicing::cut_segment;
 using mz::slicing::cut_vertex;
 using mz::slicing::find_section;
+using mz::slicing::mesh_pieces;
 using mz::slicing::mesh_section;
+using mz::slicing::piece;
 using mz::slicing::plane_side;
 using mz::slicing::section_caps;
 using mz::slicing::section_contours;
@@ -54,11 +59,14 @@ using mz::slicing::signed_distances;
 using mz::slicing::split_mesh;
 using mz::slicing::split_triangle;
 using mz::slicing::split_triangles;
+using mz::test::is_closed;
 using mz::test::property_rng;
 using mz::test::same_position;
 using mz::test::section_as;
 using mz::test::slicing_memory;
+using mz::test::surface_of;
 using mz::test::test_mesh;
+using mz::test::volume_of;
 
 using edge = std::pair<std::uint32_t, std::uint32_t>;
 
@@ -129,6 +137,15 @@ slice cut(const test_mesh &mesh, const plane &by, slicing_memory &memory) {
             .m_split = std::move(split)};
 }
 
+// El último paso, aparte: solo lo pagan las propiedades que miran los pedazos. Ocupan `memory`
+// hasta la próxima llamada.
+mesh_pieces pieces_of(const test_mesh &mesh, const slice &result, slicing_memory &memory) {
+    memory.m_out.reset();
+    return build_pieces(mesh.view(), result.m_distances, result.m_section, result.m_caps,
+                        result.m_split, memory.m_out, memory.m_scratch)
+        .value();
+}
+
 // Corta cada malla con muchos planos y le pasa cada resultado a `check`.
 void for_random_cuts(
     const std::function<void(const test_mesh &, const plane &, const slice &)> &check) {
@@ -138,7 +155,7 @@ void for_random_cuts(
     int crossed = 0;
     // La última son dos cáscaras encimadas, como las de un personaje.
     for (const test_mesh &mesh :
-         {mz::test::cube(), training_post(), mz::test::torus(20, 10),
+         {mz::test::cube(), training_post(), mz::test::letter_u(), mz::test::torus(20, 10),
           mz::test::joined(mz::test::cube(), mz::test::torus(12, 6), {0.5F, 0.25F, 0.0F})}) {
         ASSERT_FALSE(mesh.m_indices.empty());
         for (int i = 0; i < planes_per_mesh; ++i) {
@@ -380,6 +397,66 @@ TEST(SlicingProperty, EachCapFillsItsContourFacingOutward) {
     });
 }
 
+// Cada pedazo es una superficie cerrada, y juntos tienen el volumen de la malla. La suma sola no
+// alcanza: las dos tapas de un contorno se cancelan, así que daría bien aunque un triángulo
+// estuviera en el pedazo equivocado. Por eso cada pedazo se mira también por separado: cerrado, y
+// con un volumen que no es negativo. Uno negativo sería una superficie dada vuelta, como el piso de
+// un hueco separado de su pared.
+TEST(SlicingProperty, EachPieceIsClosedAndTheirVolumesAddUp) {
+    slicing_memory memory;
+    for_random_cuts([&memory](const test_mesh &mesh, const plane & /*by*/, const slice &result) {
+        const mesh_pieces pieces = pieces_of(mesh, result, memory);
+        if (pieces.m_pieces.empty()) {
+            EXPECT_TRUE(result.m_section.m_segments.empty());
+            return;
+        }
+        float whole = 0.0F;
+        for (std::size_t i = 0; i < mesh.m_indices.size(); i += 3) {
+            whole += dot(mesh.m_vertices[mesh.m_indices[i]].m_position,
+                         cross(mesh.m_vertices[mesh.m_indices[i + 1]].m_position,
+                               mesh.m_vertices[mesh.m_indices[i + 2]].m_position)) /
+                     6.0F;
+        }
+        float total = 0.0F;
+        for (const piece &one : pieces.m_pieces) {
+            const auto surface = surface_of(mesh, pieces, one);
+            EXPECT_TRUE(is_closed(surface));
+            const float volume = volume_of(surface);
+            EXPECT_GE(volume, -1e-5F);
+            total += volume;
+        }
+        EXPECT_NEAR(total, whole, 1e-4F);
+    });
+}
+
+// Los pedazos se reparten los triángulos sin que falte ni sobre ninguno, y nada de un pedazo está
+// del otro lado del plano.
+TEST(SlicingProperty, EachTriangleIsInOnePieceOfItsSide) {
+    slicing_memory memory;
+    for_random_cuts([&memory](const test_mesh &mesh, const plane & /*by*/, const slice &result) {
+        const mesh_pieces pieces = pieces_of(mesh, result, memory);
+        if (pieces.m_pieces.empty()) {
+            return;
+        }
+        // El plano cruza un triángulo por segmento.
+        const std::size_t crossed = 3 * result.m_section.m_segments.size();
+        EXPECT_EQ(pieces.m_model_indices.size(), mesh.m_indices.size() - crossed);
+        EXPECT_EQ(pieces.m_indices.size(),
+                  3 * (result.m_split.m_triangles.size() + result.m_caps.m_triangles.size()));
+
+        const auto originals = static_cast<std::uint32_t>(mesh.m_vertices.size());
+        for (const piece &one : pieces.m_pieces) {
+            for (const auto &triangle : surface_of(mesh, pieces, one)) {
+                for (const auto &corner : triangle) {
+                    if (corner.m_place < originals) {
+                        EXPECT_EQ(side_of(result.m_distances.m_values[corner.m_place]), one.m_side);
+                    }
+                }
+            }
+        }
+    });
+}
+
 // Cada punto está sobre el plano, salvo el redondeo, y todos sus vértices nuevos están justo en
 // él: entre los dos lados de una costura no queda una grieta.
 TEST(SlicingProperty, TheNewVerticesAreExactlyOnTheirPointAndNearThePlane) {
@@ -412,9 +489,13 @@ struct same_bits {
 // memoria tenga basura de la primera.
 TEST(SlicingProperty, TheSameCutGivesTheSameResult) {
     slicing_memory other;
-    for_random_cuts([&other](const test_mesh &mesh, const plane &by, const slice &result) {
+    slicing_memory for_pieces;
+    slicing_memory for_other_pieces;
+    for_random_cuts([&](const test_mesh &mesh, const plane &by, const slice &result) {
         other.m_out.reset();
         const slice again = cut(mesh, by, other);
+        const mesh_pieces pieces = pieces_of(mesh, result, for_pieces);
+        const mesh_pieces other_pieces = pieces_of(mesh, again, for_other_pieces);
         EXPECT_TRUE(std::ranges::equal(result.m_distances.m_values, again.m_distances.m_values,
                                        same_bits{}));
         EXPECT_TRUE(
@@ -430,7 +511,20 @@ TEST(SlicingProperty, TheSameCutGivesTheSameResult) {
         EXPECT_EQ(result.m_caps.m_forced_ears, again.m_caps.m_forced_ears);
         EXPECT_TRUE(
             std::ranges::equal(result.m_split.m_vertices, again.m_split.m_vertices, same_bits{}));
+        EXPECT_TRUE(std::ranges::equal(pieces.m_model_indices, other_pieces.m_model_indices));
+        EXPECT_TRUE(std::ranges::equal(pieces.m_vertices, other_pieces.m_vertices, same_bits{}));
+        EXPECT_TRUE(std::ranges::equal(pieces.m_origins, other_pieces.m_origins));
+        EXPECT_TRUE(std::ranges::equal(pieces.m_indices, other_pieces.m_indices));
         // El lado ocupa un byte y deja relleno: estos se comparan campo por campo.
+        EXPECT_TRUE(std::ranges::equal(
+            pieces.m_pieces, other_pieces.m_pieces, [](const piece &a, const piece &b) {
+                return a.m_side == b.m_side && a.m_first_model_index == b.m_first_model_index &&
+                       a.m_model_index_count == b.m_model_index_count &&
+                       a.m_first_vertex == b.m_first_vertex &&
+                       a.m_vertex_count == b.m_vertex_count && a.m_first_index == b.m_first_index &&
+                       a.m_skin_index_count == b.m_skin_index_count &&
+                       a.m_cap_index_count == b.m_cap_index_count;
+            }));
         EXPECT_TRUE(std::ranges::equal(result.m_caps.m_triangles, again.m_caps.m_triangles,
                                        [](const cap_triangle &a, const cap_triangle &b) {
                                            return a.m_indices == b.m_indices &&

@@ -11,9 +11,10 @@ Investigación:
 [`research/prototipo-del-corte.md`](research/prototipo-del-corte.md).
 
 **Código:** `engine/slicing`. Hoy clasifica los vértices, encuentra la sección, encadena
-los contornos, parte los triángulos y tapa cada lado de una malla estática. Faltan los
-pedazos, y los agujeros de la tapa (un contorno dentro de otro), que por ahora quedan
-tapados.
+los contornos, parte los triángulos, tapa cada lado y arma los pedazos de una malla
+estática. Faltan la unión de los pedazos por huesos y los agujeros de la tapa (un contorno
+dentro de otro), que por ahora quedan tapados. Por eso, si el corte pasa por encima del
+fondo de un hueco, como el de un tazón, el piso del hueco sale como un pedazo aparte.
 
 - [`diagramas/`](diagramas/README.md): el diagrama del corte, tal como está construido.
 - [`adr/`](adr/): ADRs del área.

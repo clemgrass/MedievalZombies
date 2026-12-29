@@ -8,6 +8,7 @@
 #include "mz/slicing/cap.h"
 #include "mz/slicing/classify.h"
 #include "mz/slicing/contours.h"
+#include "mz/slicing/pieces.h"
 #include "mz/slicing/section.h"
 #include "mz/slicing/split.h"
 #include "mz/test/diagram_example.h"
@@ -55,6 +56,9 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
     const auto caps =
         mz::slicing::cap_contours(by, section, contours, memory.m_out, memory.m_scratch);
     ASSERT_GE(caps.m_triangles.size(), 2U);
+    const auto built = mz::slicing::build_pieces(mesh.view(), distances, section, caps, split,
+                                                 memory.m_out, memory.m_scratch);
+    ASSERT_TRUE(built.has_value());
 
     std::size_t welded = 0;
     for (std::size_t vertex = 0; vertex < mesh.m_weld.size(); ++vertex) {
@@ -97,6 +101,23 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
                               piece.m_side == plane_side::positive ? "positivo" : "negativo");
     }
 
+    // Cada pedazo, y el primer triángulo de su piel propia: los dos salen del triángulo 0.
+    std::string built_pieces;
+    for (const mz::slicing::piece &one : built.value().m_pieces) {
+        const std::size_t first = one.m_first_index;
+        const auto origin = [&](std::size_t corner) {
+            return built.value()
+                .m_origins[one.m_first_vertex + built.value().m_indices[first + corner]];
+        };
+        built_pieces += std::format(
+            "\\nlado {}: {} triángulos del modelo;\\n{} de piel y {} de tapa, sobre {} vértices "
+            "propios;\\nel primero es ({}, {}, {}), con orígenes ({}, {}, {})",
+            one.m_side == plane_side::positive ? "positivo" : "negativo",
+            one.m_model_index_count / 3, one.m_skin_index_count / 3, one.m_cap_index_count / 3,
+            one.m_vertex_count, built.value().m_indices[first], built.value().m_indices[first + 1],
+            built.value().m_indices[first + 2], origin(0), origin(1), origin(2));
+    }
+
     const std::string example = std::format(
         "# Generado por SlicingDiagramTest.WritesTheDiagramExample\n"
         "# (tests/slicing/diagram_test.cpp). No se edita a mano.\n"
@@ -113,7 +134,8 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
         "example_section_caps: \"{} vértices, 2 por punto; {} triángulos, {} por lado\\n"
         "{} orejas forzadas; la primera oreja da:{}\" {{class: example}}\n"
         "example_split_mesh: \"{} vértices nuevos (del {} al {}), {} triángulos\\n"
-        "el triángulo 0 se parte en:{}\" {{class: example}}\n",
+        "el triángulo 0 se parte en:{}\" {{class: example}}\n"
+        "example_mesh_pieces: \"{} pedazos{}\" {{class: example}}\n",
         mesh.m_vertices.size(), welded, mesh.m_indices.size() / 3, a, b, c, describe(by.normal()),
         by.distance(), positive, distances.m_values.size() - static_cast<std::size_t>(positive),
         distances.m_values[a], distances.m_values[b], distances.m_values[c],
@@ -121,7 +143,8 @@ TEST(SlicingDiagramTest, WritesTheDiagramExample) {
         contours.m_contours.size(), contours.m_contours[0].m_count, contours.m_contours[0].m_shell,
         loop, caps.m_vertices.size(), caps.m_triangles.size(), caps.m_triangles.size() / 2,
         caps.m_forced_ears, first_ear, split.m_vertices.size(), mesh.m_vertices.size(),
-        mesh.m_vertices.size() + split.m_vertices.size() - 1, split.m_triangles.size(), pieces);
+        mesh.m_vertices.size() + split.m_vertices.size() - 1, split.m_triangles.size(), pieces,
+        built.value().m_pieces.size(), built_pieces);
 
     mz::test::expect_diagram_example("corte.ejemplo.d2", example, MZ_DIAGRAM_EXAMPLES_DIR,
                                      MZ_DIAGRAMS_DIR);

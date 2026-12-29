@@ -177,6 +177,7 @@ TEST(PurposeOfTest, ExplainsEveryRequirement) {
     }
     EXPECT_FALSE(purpose_of(mz::gpu::required_api_name).empty());
     EXPECT_FALSE(purpose_of(mz::gpu::graphics_queue_requirement).empty());
+    EXPECT_FALSE(purpose_of(mz::gpu::shared_memory_requirement).empty());
 }
 
 TEST(PurposeOfTest, IsEmptyForSomethingThatIsNotARequirement) {

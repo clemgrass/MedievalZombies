@@ -39,3 +39,29 @@ ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
 - **La primera barrera parte de `COLOR_ATTACHMENT_OUTPUT`,** la misma etapa en la que el
   envío espera el semáforo de imagen adquirida. Así queda encadenada a esa espera, y la
   transición de layout no ocurre mientras la pantalla todavía lee la imagen.
+
+## La subida a la GPU (proceso)
+
+Cómo llegan los datos de una malla o de un pedazo a la memoria de la GPU: elegir la ruta y
+reservar los bloques al iniciar, repartir un bloque, escribir y, si hace falta, copiar.
+
+![Subida a la GPU, nivel de proceso](subida.svg)
+
+Fuente: [`subida.d2`](subida.d2). El ejemplo, [`subida.ejemplo.d2`](subida.ejemplo.d2), lo
+escribe el test `UploaderTest.WritesTheDiagramExample` (`tests/gpu/uploader_test.cpp`) con
+lavapipe, por las dos rutas.
+
+**Lo que se lee en el diagrama:**
+
+- **La ruta se decide una vez, al iniciar.** Después, cada `buffer_range` la lleva puesta: si
+  está mapeado, la CPU escribe en él; si no, `upload()` escribe en el staging y anota la
+  copia. Quien sube datos no pregunta cuál es.
+- **Las asignaciones no dependen de cuántos recursos hay:** 2 en la ruta directa y 3 en la de
+  staging. Todo lo demás es repartir esos bloques.
+- **Los pedazos comparten un `VkBuffer`,** así que cortar no llama al driver. El segundo
+  empieza en 128 y no en 100: un offset tiene que ser múltiplo del tamaño de un vértice (32).
+- **La barrera de `record()`** hace que la GPU no lea los vértices antes de que la copia
+  termine. En la ruta directa no hace falta: enviar comandos a la cola ya le muestra a la GPU
+  lo que la CPU escribió antes.
+- **`recycle()` va después de esperar a la GPU:** antes, el staging todavía es el origen de
+  una copia en curso.

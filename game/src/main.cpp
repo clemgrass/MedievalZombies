@@ -1,8 +1,12 @@
+#include "mz/core/arena.h"
+#include "mz/core/region.h"
+#include "mz/gpu/allocator.h"
 #include "mz/gpu/clear.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
 #include "mz/gpu/init_error.h"
 #include "mz/gpu/instance.h"
+#include "mz/gpu/memory_plan.h"
 #include "mz/gpu/surface.h"
 #include "mz/gpu/swapchain.h"
 #include "mz/platform/context.h"
@@ -143,6 +147,23 @@ int main() {
         print(stderr, warning);
         static_cast<void>(mz::platform::show_message(message_kind::warning, title, warning));
     }
+
+    // Toda la memoria de la GPU que usa el juego se pide aquí. Si no alcanza, falla al arrancar y
+    // no en medio de una partida.
+    auto bookkeeping_block =
+        mz::core::region::create("memoria de la GPU", mz::gpu::allocator::bookkeeping_size);
+    if (!bookkeeping_block) {
+        return fail("No hay memoria suficiente para iniciar el juego.");
+    }
+    mz::core::arena bookkeeping{std::move(bookkeeping_block).value()};
+    const auto gpu_memory = mz::gpu::allocator::create(vulkan.value(), gpu.value(), bookkeeping);
+    if (!gpu_memory) {
+        return fail(mz::gpu::describe(gpu_memory.error(), buffer));
+    }
+    // TODO(#122): al log, cuando exista.
+    print(stdout, gpu_memory.value().route() == mz::gpu::upload_route::direct
+                      ? "Memoria de la GPU: la CPU escribe directo"
+                      : "Memoria de la GPU: se copia desde un staging");
 
     mz::gpu::swapchain output =
         mz::gpu::swapchain::create(vulkan.value(), gpu.value(), target, pixels_of(*main_window));

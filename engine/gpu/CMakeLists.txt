@@ -2,7 +2,6 @@ mz_add_module(engine_gpu LAYER gpu
     SOURCES
         src/allocator.cpp
         src/block_space.cpp
-        src/clear.cpp
         src/device.cpp
         src/frame_loop.cpp
         src/frame_ring.cpp

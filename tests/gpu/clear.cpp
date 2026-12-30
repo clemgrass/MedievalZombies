@@ -1,11 +1,10 @@
-#include "mz/gpu/clear.h"
+#include "clear.h"
 
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
 
 #include <vulkan/vulkan_core.h>
 
-namespace mz::gpu {
 namespace {
 
 // Una barrera de synchronization2 sobre la imagen entera del swapchain: ordena los accesos
@@ -23,7 +22,7 @@ VkImageMemoryBarrier2 image_barrier(VkImage image) {
     return barrier;
 }
 
-void record_barrier(const device &gpu, VkCommandBuffer commands,
+void record_barrier(const mz::gpu::device &gpu, VkCommandBuffer commands,
                     const VkImageMemoryBarrier2 &barrier) {
     VkDependencyInfo dependency{};
     dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
@@ -34,7 +33,8 @@ void record_barrier(const device &gpu, VkCommandBuffer commands,
 
 } // namespace
 
-void record_clear(const device &gpu, const frame &current, VkClearColorValue color) {
+void record_clear(const mz::gpu::device &gpu, const mz::gpu::frame &current,
+                  VkClearColorValue color) {
     // Antes: de UNDEFINED, porque lo que tenía la imagen no importa (el clear la pinta
     // entera), y así también sirve la primera vez que se usa, cuando todavía no tiene
     // layout. El origen es la etapa en la que el envío espera la imagen adquirida
@@ -82,5 +82,3 @@ void record_clear(const device &gpu, const frame &current, VkClearColorValue col
     to_presentable.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
     record_barrier(gpu, current.m_commands, to_presentable);
 }
-
-} // namespace mz::gpu

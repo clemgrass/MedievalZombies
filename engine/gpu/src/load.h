@@ -2,6 +2,7 @@
 
 // La carga de las tablas de funciones (mz/gpu/functions.h) y las enumeraciones de Vulkan.
 
+#include "mz/gpu/check.h"
 #include "mz/gpu/functions.h"
 
 #include <vulkan/vulkan_core.h>
@@ -24,10 +25,7 @@ namespace mz::gpu::detail {
 // Las del dispositivo, pedidas a él. Si falta una, aborta con su nombre.
 [[nodiscard]] device_functions load_device(PFN_vkGetDeviceProcAddr get, VkDevice device);
 
-// Aborta con el nombre de la llamada si devolvió un error. Para las llamadas que solo fallan
-// si el sistema se quedó sin memoria o la GPU se perdió (VK_ERROR_DEVICE_LOST): las
-// enumeraciones, y las del swapchain y el frame, una vez verificados los requisitos.
-void check_call(VkResult result, const char *call);
+using gpu::check_call;
 
 // Las dos llamadas de una enumeración de Vulkan: la primera pide cuántos hay, la segunda
 // los llena. `call(count, items)` envuelve a la función de Vulkan. Es inicialización, fuera

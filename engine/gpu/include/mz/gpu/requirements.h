@@ -33,10 +33,13 @@ inline constexpr std::string_view graphics_queue_requirement =
     "una cola de gráficos que presente en la ventana";
 
 // Lo que la superficie de la ventana tiene que aceptar para el swapchain (swapchain.h): un
-// formato sRGB, y que el compositor ignore el alfa de la imagen.
+// formato sRGB, que el compositor ignore el alfa de la imagen, y que se pueda copiar a ella.
+// Vulkan solo garantiza que se pueda dibujar.
 inline constexpr std::string_view srgb_format_requirement =
     "un formato sRGB para mostrar en la ventana";
 inline constexpr std::string_view opaque_requirement = "VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR";
+inline constexpr std::string_view copy_to_window_requirement =
+    "permiso para copiar imágenes a la ventana (VK_IMAGE_USAGE_TRANSFER_DST_BIT)";
 
 // Lo que pide allocator (allocator.h): sus bloques guardan de todo, así que un mismo tipo de
 // memoria tiene que admitir buffers, imágenes de color y de profundidad.

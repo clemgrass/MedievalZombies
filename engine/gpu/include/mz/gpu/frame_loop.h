@@ -10,8 +10,8 @@
 //           output.recreate(tamaño);   // el swapchain ya no sirve
 //           continue;
 //       }
-//       record_clear(*gpu, *current, color);
-//       if (frames.end(*current, output, clear_waits_image_at) ==
+//       ...                           // grabar en current->m_commands
+//       if (frames.end(*current, output, blit_waits_image_at) ==
 //           present_result::recreate_swapchain) {
 //           output.recreate(tamaño);
 //       }
@@ -99,7 +99,7 @@ public:
 
     // Cierra el command buffer, lo envía y presenta la imagen. Pasa al siguiente frame en
     // vuelo. `image_wait_stage` es la etapa del primer comando que toca la imagen: ahí la
-    // GPU espera a que la presentación la suelte (el clear la da en clear_waits_image_at).
+    // GPU espera a que la presentación la suelte (en el juego, mz::renderer::blit_waits_image_at).
     [[nodiscard]] present_result end(const frame &current, const swapchain &output,
                                      VkPipelineStageFlags2 image_wait_stage);
 

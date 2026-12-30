@@ -5,6 +5,7 @@ add_subdirectory(platform)
 add_subdirectory(gpu)
 add_subdirectory(core)
 add_subdirectory(slicing)
+add_subdirectory(renderer)
 add_subdirectory(toolchain)
 add_subdirectory(regression)
 add_subdirectory(cmake)
@@ -18,6 +19,7 @@ mz_add_coverage_target(
         engine/core
         engine/gpu
         engine/platform
+        engine/renderer
         engine/slicing
         tools/cooker/include
         tools/cooker/src

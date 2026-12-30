@@ -17,6 +17,7 @@
 #   warning           un warning también lo hace fallar.
 #   invalid_spirv     en Debug, un .spv inválido hace fallar el build con el mensaje de
 #                     spirv-val, y no queda en la carpeta de los shaders.
+#   embedded          un .spv queda como un .cpp con sus mismas palabras de 32 bits.
 #   release           en Release no corre spirv-val, y el .spv no guarda la ruta del fuente.
 #   missing_glslc     sin glslc, la configuración falla y dice qué instalar.
 #   missing_validator en Debug, lo mismo sin spirv-val.
@@ -204,6 +205,43 @@ truncate -s 20 \"$2\"")
         message(FATAL_ERROR "Un .spv inválido quedó en la carpeta de los shaders.")
     endif()
     message("${output}")
+endif()
+
+if(MODE STREQUAL "embedded")
+    configure(Debug)
+    expect_configured()
+    build()
+    expect_built()
+    set(embedded ${WORK_DIR}/plain.vert.cpp)
+    execute_process(
+        COMMAND ${CMAKE_COMMAND}
+            -DINPUT=${plain}
+            -DOUTPUT=${embedded}
+            -DHEADER=shaders.h
+            -DFUNCTION=sample::plain_vert
+            -P ${MZ_CMAKE_DIR}/mz_embed_shader.cmake
+        COMMAND_ERROR_IS_FATAL ANY
+    )
+    file(READ ${embedded} code)
+    foreach(expected IN ITEMS
+            "#include \"shaders.h\"" "std::span<const std::uint32_t> sample::plain_vert()")
+        string(FIND "${code}" "${expected}" position)
+        if(position EQUAL -1)
+            message(FATAL_ERROR "El .cpp no tiene ${expected}:\n${code}")
+        endif()
+    endforeach()
+
+    # Los bytes de vuelta: cada palabra, dada vuelta, tiene que dar el .spv.
+    string(REGEX MATCHALL "0x[0-9a-f]+U" words "${code}")
+    if(NOT words MATCHES "^0x07230203U;0x00010600U;")
+        message(FATAL_ERROR "El .cpp no empieza como un SPIR-V 1.6:\n${code}")
+    endif()
+    list(TRANSFORM words REPLACE "^0x(..)(..)(..)(..)U$" "\\4\\3\\2\\1")
+    string(JOIN "" bytes ${words})
+    file(READ ${plain} original HEX)
+    if(NOT bytes STREQUAL original)
+        message(FATAL_ERROR "El .cpp no guarda los mismos bytes que ${plain}.")
+    endif()
 endif()
 
 if(MODE STREQUAL "release")

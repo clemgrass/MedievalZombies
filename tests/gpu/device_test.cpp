@@ -91,6 +91,15 @@ VKAPI_ATTR VkResult VKAPI_CALL no_opaque(VkPhysicalDevice gpu, VkSurfaceKHR surf
     return result;
 }
 
+// Una superficie cuyas imágenes solo se pueden dibujar: lo único que garantiza Vulkan.
+VKAPI_ATTR VkResult VKAPI_CALL no_copies(VkPhysicalDevice gpu, VkSurfaceKHR surface,
+                                         VkSurfaceCapabilitiesKHR *capabilities) {
+    const VkResult result = fake_loader::real<PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR>(
+        "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")(gpu, surface, capabilities);
+    capabilities->supportedUsageFlags = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    return result;
+}
+
 // La cadena que arma device_features: Features2 -> Vulkan12Features -> Vulkan13Features.
 VKAPI_ATTR void VKAPI_CALL no_synchronization2(VkPhysicalDevice gpu,
                                                VkPhysicalDeviceFeatures2 *features) {
@@ -252,6 +261,15 @@ TEST_F(DeviceTest, NeedsTheCompositorToIgnoreAlpha) {
     const mz::gpu::init_error error = failure_of_device();
     EXPECT_EQ(error.m_failure, init_failure::no_suitable_gpu);
     EXPECT_EQ(error.m_name, "VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR");
+    EXPECT_FALSE(mz::gpu::purpose_of(error.m_name).empty());
+}
+
+TEST_F(DeviceTest, NeedsToCopyIntoTheSwapchain) {
+    fake_loader::replace("vkGetPhysicalDeviceSurfaceCapabilitiesKHR", &no_copies);
+
+    const mz::gpu::init_error error = failure_of_device();
+    EXPECT_EQ(error.m_failure, init_failure::no_suitable_gpu);
+    EXPECT_EQ(error.m_name, mz::gpu::copy_to_window_requirement);
     EXPECT_FALSE(mz::gpu::purpose_of(error.m_name).empty());
 }
 

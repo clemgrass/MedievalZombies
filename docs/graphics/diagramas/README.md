@@ -7,8 +7,8 @@ construidos. Las reglas y la leyenda están en
 
 ## El frame mínimo (proceso)
 
-Lo que hace cada vuelta del juego para pintar la ventana de un color: adquirir una imagen
-del swapchain, grabar el clear, enviarlo y presentarlo, con 2 frames en vuelo. Muestra
+Lo que hace cada vuelta del juego: adquirir una imagen del swapchain, dibujar a 640×360,
+agrandar el resultado a la ventana, enviarlo y presentarlo, con 2 frames en vuelo. Muestra
 también qué espera y qué señala cada paso: la fence de cada frame en vuelo, el semáforo de
 imagen adquirida (uno por frame en vuelo) y el de render terminado (uno por imagen). La
 memoria que se escribe en cada frame no aparece aquí: está en
@@ -18,8 +18,8 @@ memoria que se escribe en cada frame no aparece aquí: está en
 
 Fuente: [`frame-minimo.d2`](frame-minimo.d2). El ejemplo,
 [`frame-minimo.ejemplo.d2`](frame-minimo.ejemplo.d2), lo escribe el test
-`FrameLoopTest.WritesTheDiagramExample` (`tests/gpu/frame_test.cpp`) con lavapipe y la
-ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
+`WindowBlitTest.WritesTheDiagramExample` (`tests/renderer/window_blit_test.cpp`) con lavapipe
+y la ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
 [`docs/diagramas/`](../../diagramas/README.md#el-ejemplo-de-un-diagrama-de-proceso)).
 
 **Lo que se lee en el diagrama:**
@@ -38,9 +38,16 @@ ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
   adquirir) y `present_result::recreate_swapchain` (`OUT_OF_DATE` o `SUBOPTIMAL` al
   presentar, o una imagen que llegó `SUBOPTIMAL`). El juego recrea también con el evento
   `resized`, porque en Wayland cambiar el tamaño no hace que la presentación avise.
-- **La primera barrera parte de `COLOR_ATTACHMENT_OUTPUT`,** la misma etapa en la que el
-  envío espera el semáforo de imagen adquirida. Así queda encadenada a esa espera, y la
-  transición de layout no ocurre mientras la pantalla todavía lee la imagen.
+- **Dibujar no espera a la pantalla.** El envío espera el semáforo de imagen adquirida recién
+  en `CLEAR` y `BLIT`, las primeras etapas que tocan la imagen de la ventana. Los pasos 2 a 4
+  usan solo la imagen de 640×360, y pueden correr antes.
+- **La primera barrera de `record_blit()` parte de esas mismas etapas.** Así queda encadenada a
+  la espera, y el cambio de layout no ocurre mientras la pantalla todavía lee la imagen.
+- **Hay un solo color y una sola profundidad,** no uno por frame en vuelo: los toca solo la GPU,
+  que corre los frames en orden. Las barreras de `frame_target::begin()` esperan al frame
+  anterior: a que el blit termine de leer el color, y a que termine de escribirse la profundidad.
+- **Los bordes se pintan solo si existen.** En el ejemplo, 1280×720 no cubre 1366×768. Con un
+  factor exacto (1920×1080) el blit escribe la ventana entera, y el clear sobraría.
 
 ## La subida a la GPU (proceso)
 

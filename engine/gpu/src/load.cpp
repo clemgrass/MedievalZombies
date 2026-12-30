@@ -1,6 +1,7 @@
 #include "load.h"
 
 #include "mz/core/assert.h"
+#include "mz/gpu/check.h"
 #include "mz/gpu/functions.h"
 #include "mz/gpu/instance.h"
 
@@ -58,9 +59,13 @@ device_functions load_device(PFN_vkGetDeviceProcAddr get, VkDevice device) {
     return table;
 }
 
+} // namespace mz::gpu::detail
+
+namespace mz::gpu {
+
 void check_call(VkResult result, const char *call) {
     // Los códigos de éxito de Vulkan son >= 0 (VK_SUCCESS, VK_INCOMPLETE); los errores, < 0.
     MZ_CHECK(result >= 0, "{} devolvió el error {}", call, static_cast<int>(result));
 }
 
-} // namespace mz::gpu::detail
+} // namespace mz::gpu

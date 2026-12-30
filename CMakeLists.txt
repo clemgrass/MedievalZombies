@@ -20,6 +20,7 @@ add_subdirectory(engine/platform)
 add_subdirectory(engine/core)
 add_subdirectory(engine/gpu)
 add_subdirectory(engine/slicing)
+add_subdirectory(engine/renderer)
 add_subdirectory(game)
 # El cocinador va antes que todo lo que cocina assets (mz_cook_blend necesita el target).
 add_subdirectory(tools/third_party)

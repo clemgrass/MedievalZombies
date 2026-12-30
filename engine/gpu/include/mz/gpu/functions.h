@@ -76,6 +76,12 @@
     X(vkQueuePresentKHR)                                                                           \
     X(vkCreateImageView)                                                                           \
     X(vkDestroyImageView)                                                                          \
+    X(vkCreateShaderModule)                                                                        \
+    X(vkDestroyShaderModule)                                                                       \
+    X(vkCreatePipelineLayout)                                                                      \
+    X(vkDestroyPipelineLayout)                                                                     \
+    X(vkCreateGraphicsPipelines)                                                                   \
+    X(vkDestroyPipeline)                                                                           \
     X(vkCreateSemaphore)                                                                           \
     X(vkDestroySemaphore)                                                                          \
     X(vkCreateFence)                                                                               \
@@ -92,8 +98,12 @@
     X(vkCmdPipelineBarrier2)                                                                       \
     X(vkCmdCopyBuffer)                                                                             \
     X(vkCmdFillBuffer)                                                                             \
+    X(vkCmdClearColorImage)                                                                        \
+    X(vkCmdBlitImage2)                                                                             \
     X(vkCmdBeginRendering)                                                                         \
-    X(vkCmdEndRendering)
+    X(vkCmdEndRendering)                                                                           \
+    X(vkCmdBindPipeline)                                                                           \
+    X(vkCmdDraw)
 
 namespace mz::gpu {
 

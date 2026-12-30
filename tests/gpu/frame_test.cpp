@@ -1,23 +1,20 @@
 // El swapchain y los frames en vuelo, con lavapipe y la ventana offscreen: su superficie no
 // tiene tamaño propio (VK_EXT_headless_surface), como la de Wayland.
 
+#include "clear.h"
 #include "fake_loader.h"
 #include "gpu_test.h"
 
-#include "mz/gpu/clear.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
 #include "mz/gpu/instance.h"
 #include "mz/gpu/swapchain.h"
-#include "mz/test/diagram_example.h"
 
 #include <gtest/gtest.h>
 #include <vulkan/vulkan_core.h>
 
 #include <cstdint>
-#include <format>
 #include <optional>
-#include <string>
 #include <utility>
 
 namespace {
@@ -55,8 +52,8 @@ bool draw_one(drawing_setup &setup, frame_loop &frames) {
         setup.m_output.recreate(window_size);
         return true;
     }
-    mz::gpu::record_clear(setup.m_gpu, *current, background);
-    if (frames.end(*current, setup.m_output, mz::gpu::clear_waits_image_at) ==
+    record_clear(setup.m_gpu, *current, background);
+    if (frames.end(*current, setup.m_output, clear_waits_image_at) ==
         present_result::recreate_swapchain) {
         setup.m_output.recreate(window_size);
         return true;
@@ -303,8 +300,8 @@ TEST_F(FrameLoopTest, SuboptimalOnAcquireDrawsTheFrameAndAsksToRecreate) {
     if (!current) {
         FAIL() << "SUBOPTIMAL entrega una imagen: el frame tiene que dibujarse.";
     }
-    mz::gpu::record_clear(setup.m_gpu, *current, background);
-    EXPECT_EQ(frames.end(*current, setup.m_output, mz::gpu::clear_waits_image_at),
+    record_clear(setup.m_gpu, *current, background);
+    EXPECT_EQ(frames.end(*current, setup.m_output, clear_waits_image_at),
               present_result::recreate_swapchain);
     setup.m_output.recreate(window_size);
     EXPECT_FALSE(draw_one(setup, frames));
@@ -343,8 +340,8 @@ TEST_F(FrameLoopTest, SlotsTakeTurns) {
         }
         EXPECT_EQ(current->m_slot, i % mz::gpu::frames_in_flight);
         EXPECT_EQ(current->m_image, setup.m_output.at(current->m_image_index).m_image);
-        mz::gpu::record_clear(setup.m_gpu, *current, background);
-        EXPECT_EQ(frames.end(*current, setup.m_output, mz::gpu::clear_waits_image_at),
+        record_clear(setup.m_gpu, *current, background);
+        EXPECT_EQ(frames.end(*current, setup.m_output, clear_waits_image_at),
                   present_result::presented);
     }
 }
@@ -364,8 +361,8 @@ TEST_F(FrameLoopTest, KnowsWhichFramesTheGpuFinished) {
         }
         EXPECT_EQ(frames.started(), number);
         EXPECT_EQ(frames.completed(), number < 2 ? 0U : number - 2);
-        mz::gpu::record_clear(setup.m_gpu, *current, background);
-        static_cast<void>(frames.end(*current, setup.m_output, mz::gpu::clear_waits_image_at));
+        record_clear(setup.m_gpu, *current, background);
+        static_cast<void>(frames.end(*current, setup.m_output, clear_waits_image_at));
         // Enviarlo no lo termina.
         EXPECT_EQ(frames.completed(), number < 2 ? 0U : number - 2);
     }
@@ -411,46 +408,6 @@ TEST_F(FrameLoopDeathTest, FinishingInTheMiddleOfAFrameAborts) {
             frames.finish();
         },
         "el frame 1 sin enviar");
-}
-
-// El ejemplo del diagrama del frame mínimo (docs/graphics/diagramas/frame-minimo.d2): seis
-// frames, más que los frames en vuelo y que las imágenes, para que se vea cómo se turnan.
-TEST_F(FrameLoopTest, WritesTheDiagramExample) {
-    drawing_setup setup;
-    frame_loop frames = frame_loop::create(setup.m_gpu);
-    const swapchain &output = setup.m_output;
-
-    std::string turns;
-    int presented = 0;
-    constexpr int frame_count = 6;
-    for (int i = 0; i < frame_count; ++i) {
-        std::optional<frame> current = frames.begin(output);
-        if (!current) {
-            FAIL() << "No se pudo empezar el frame " << i << ".";
-        }
-        turns += std::format("{}frame {}: slot {}, imagen {}", i == 0 ? "" : "\\n", i,
-                             current->m_slot, current->m_image_index);
-        mz::gpu::record_clear(setup.m_gpu, *current, background);
-        if (frames.end(*current, output, mz::gpu::clear_waits_image_at) ==
-            present_result::presented) {
-            ++presented;
-        }
-    }
-
-    const char *format_name =
-        output.format().format == VK_FORMAT_B8G8R8A8_SRGB ? "B8G8R8A8_SRGB" : "R8G8B8A8_SRGB";
-    const std::string example = std::format(
-        "# Generado por FrameLoopTest.WritesTheDiagramExample (tests/gpu/frame_test.cpp),\n"
-        "# con lavapipe y la ventana offscreen. No se edita a mano.\n"
-        "example_swapchain: \"{}×{}, {}\\n{} imágenes\" {{class: example}}\n"
-        "example_frame: \"{}\" {{class: example}}\n"
-        "example_present_result: \"presented en {} de {} frames\" {{class: example}}\n",
-        output.extent().width, output.extent().height, format_name, output.image_count(), turns,
-        presented, frame_count);
-
-    EXPECT_EQ(presented, frame_count);
-    mz::test::expect_diagram_example("frame-minimo.ejemplo.d2", example, MZ_DIAGRAM_EXAMPLES_DIR,
-                                     MZ_DIAGRAMS_DIR);
 }
 
 TEST_F(FrameLoopTest, MovingLeavesTheSourceEmpty) {
@@ -561,7 +518,7 @@ TEST_F(FrameLoopDeathTest, AHazardAbortsWithItsName) {
             to_presentable.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
             dependency.pImageMemoryBarriers = &to_presentable;
             setup.m_gpu.functions().vkCmdPipelineBarrier2(current->m_commands, &dependency);
-            static_cast<void>(frames.end(*current, setup.m_output, mz::gpu::clear_waits_image_at));
+            static_cast<void>(frames.end(*current, setup.m_output, clear_waits_image_at));
         },
         // La transición (escritura) contra la lectura de la presentación, que termina en
         // vkAcquireNextImageKHR.

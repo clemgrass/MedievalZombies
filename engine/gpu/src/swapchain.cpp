@@ -125,8 +125,10 @@ void swapchain::build(VkExtent2D window) {
         .imageColorSpace = m_format.colorSpace,
         .imageExtent = extent,
         .imageArrayLayers = 1,
-        // Solo se dibuja en ellas (el clear). Copiar a ellas (el blit) se suma con el blit.
-        .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+        // La imagen del juego se copia a ellas, agrandada (TRANSFER_DST), y también se puede
+        // dibujar encima. Que la superficie admita copias se verificó al elegir la GPU.
+        .imageUsage = VkImageUsageFlags{VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT} |
+                      VK_IMAGE_USAGE_TRANSFER_DST_BIT,
         // Una sola cola dibuja y presenta: las imágenes no se comparten entre familias.
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
         .queueFamilyIndexCount = 0,

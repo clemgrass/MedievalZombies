@@ -5,11 +5,11 @@
 // el anillo a un buffer que el test lee al final: si un frame pisara lo del anterior, la copia
 // traería el valor equivocado.
 
+#include "clear.h"
 #include "gpu_test.h"
 #include "memory_test.h"
 
 #include "mz/gpu/allocator.h"
-#include "mz/gpu/clear.h"
 #include "mz/gpu/frame_loop.h"
 #include "mz/gpu/frame_ring.h"
 #include "mz/gpu/instance.h"
@@ -74,8 +74,8 @@ void draw(frame_setup &setup, Collect collect, Write write) {
     setup.m_ring.begin_frame(current->m_slot);
     write(*current);
     setup.m_ring.end_frame();
-    mz::gpu::record_clear(setup.m_gpu, *current, background);
-    static_cast<void>(setup.m_frames.end(*current, setup.m_output, mz::gpu::clear_waits_image_at));
+    record_clear(setup.m_gpu, *current, background);
+    static_cast<void>(setup.m_frames.end(*current, setup.m_output, clear_waits_image_at));
 }
 
 // Un frame sin nada que liberar.

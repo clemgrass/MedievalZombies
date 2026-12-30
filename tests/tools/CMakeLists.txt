@@ -75,3 +75,8 @@ mz_asset_case(cook open_edge
     "cubo_sin_una_cara\\.gltf: CuboSinUnaCara: la malla tiene un agujero.*\\(hay 4; la primera, en la cáscara 0, va de \\(1, 1, -1\\) a \\(1, 1, 1\\) en los ejes de Blender\\)")
 mz_asset_case(cook usage
     "Uso: mz_cook <entrada\\.glb> <salida\\.mzasset>")
+# https://github.com/clemgrass/MedievalZombies/issues/210: dos cocinados en paralelo compartían
+# sus contadores, y a veces uno moría con SIGBUS. Solo con cobertura hay contadores.
+if(MZ_COVERAGE)
+    mz_asset_case(cook own_profile)
+endif()

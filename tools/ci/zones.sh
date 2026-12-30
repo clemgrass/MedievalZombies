@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Las macros de mz/core/zone.h en los binarios de los dos presets que no corren tests. Lee los
-# símbolos de un build ya compilado:
+# Las macros de mz/core/zone.h, y las CVars, en los binarios de los dos presets que no corren
+# tests. Lee los símbolos de un build ya compilado:
 #
 #   tools/ci/zones.sh <preset> [carpeta-de-build]
 #
-#   release          no queda nada: ni Tracy, ni una zona, ni la traza de debug
+#   release          no queda nada: ni Tracy, ni una zona, ni la traza de debug, ni el registro
+#                    de CVars
 #   relwithdebinfo   cada módulo del engine tiene exactamente una zona por cada MZ_ZONE de su
 #                    código. Así, ninguna MZ_TRACE_ONLY, la de las funciones que corren por
 #                    elemento, deja una
@@ -32,7 +33,7 @@ failed=false
 if [[ "$preset" == release ]]; then
     for binary in "$build_dir"/engine/*/libengine_*.a "$build_dir/game/game"; do
         symbols="$(symbols_of "$binary")"
-        if found="$(grep -iE 'tracy|mz_zone|trace_function' <<<"$symbols")"; then
+        if found="$(grep -iE 'tracy|mz_zone|trace_function|cvar' <<<"$symbols")"; then
             while IFS= read -r symbol; do
                 echo "${binary##*/}: no tendría que estar en release: $symbol"
             done <<<"$found"

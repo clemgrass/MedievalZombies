@@ -1,3 +1,4 @@
+#include "cvar_arguments.h"
 #include "embedded_shaders.h"
 #include "input_trace.h"
 #include "models.h"
@@ -5,6 +6,7 @@
 
 #include "mz/core/arena.h"
 #include "mz/core/axes.h"
+#include "mz/core/cvar.h"
 #include "mz/core/game_loop.h"
 #include "mz/core/mat.h"
 #include "mz/core/projection.h"
@@ -41,6 +43,7 @@
 #include <format>
 #include <numbers>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -73,11 +76,20 @@ constexpr std::size_t temporary_arena_size = std::size_t{4} << 20U;
 constexpr std::uint32_t max_entities = 4096;
 constexpr std::size_t world_size = std::size_t{1} << 20U;
 
+// Hasta 3,5 m: la pared está a 4 m del poste.
+MZ_CVAR mz::core::cvar<float> orbit_radius{
+    {.m_name = "game.orbit_radius",
+     .m_default = 3.0F,
+     .m_min = 1.0F,
+     .m_max = 3.5F,
+     .m_affects = mz::core::cvar_affects::presentation,
+     .m_description = "Distancia de la cámara al poste, en metros"}};
+
 // La cámara, mientras nadie la maneja: da una vuelta cada 20 s dentro de la sala, alrededor del
 // poste. No es parte de la simulación: sale del reloj, una vez por frame.
 mz::core::mat4 orbiting_camera(std::uint64_t now_ns) {
     constexpr std::uint64_t turn_ns = 20'000'000'000;
-    constexpr float radius = 3.0F;
+    const float radius = orbit_radius.get();
     constexpr float eye_height = 1.7F;
     constexpr mz::core::vec3 target{0.0F, 1.1F, 0.0F};
     constexpr float fov_y = std::numbers::pi_v<float> / 3.0F;
@@ -155,7 +167,13 @@ int fail_platform(std::string_view what) {
 
 } // namespace
 
-int main() {
+int main(int argc, char **argv) {
+    // Sin el primero, que es el nombre del programa. La lista puede llegar vacía.
+    const std::span<char *const> arguments{argv, static_cast<std::size_t>(argc)};
+    if (!mz::game::apply_cvars(arguments.subspan(arguments.empty() ? 0 : 1))) {
+        return 1;
+    }
+
     // Cada objeto se declara después de aquel del que depende: se destruyen en el orden
     // inverso, el dispositivo primero y el context al final.
     std::optional<mz::platform::context> platform = mz::platform::context::create();

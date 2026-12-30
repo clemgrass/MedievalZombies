@@ -123,7 +123,9 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   que compila cada shader con `glslc` y en `debug` lo valida con `spirv-val`, junto a
   `mz_embed_shaders`, que mete los compilados en el ejecutable, y `cmake/mz_tracy.cmake`, que
   baja el cliente de Tracy en `relwithdebinfo` (ADR-0021). Las funciones se anotan con
-  `MZ_ZONE` y `MZ_TRACE_ONLY`, de `mz/core/zone.h` (guía: `docs/process/profiling.md`);
+  `MZ_ZONE` y `MZ_TRACE_ONLY`, de `mz/core/zone.h` (guía: `docs/process/profiling.md`). Los
+  valores que se ajustan jugando son CVars (`MZ_CVAR`, de `mz/core/cvar.h`): se declaran en el
+  módulo que las usa, se cambian con `--cvar nombre=valor` y en `release` son constantes;
 - `docs/`: ADRs, investigación, specs, planes, guías y diagramas técnicos (ADR-0030);
 - `.github/`: formularios de issue, plantilla de PR y el workflow de la CI
   (`workflows/ci.yml`, con el agregador `ci-ok`);
@@ -133,7 +135,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   `build.sh <preset>` (la segunda etapa: los *workflow presets* `debug`, `debug-gcc`,
   `relwithdebinfo` y `release`), `coverage.sh` (la meta del 100 %, con las carpetas en
   `tests/CMakeLists.txt`), `blender.sh` (el Blender fijado corre y es su versión),
-  `zones.sh` (las zonas de Tracy en los binarios; lo corre `build.sh`), y `lint.sh`, que
+  `zones.sh` (las zonas de Tracy en los binarios, y que en `release` no queden ni ellas ni el
+  registro de CVars; lo corre `build.sh`), y `lint.sh`, que
   corre los tres primeros en la máquina. También el pin de Blender (`blender-version`:
   versión y `sha256`) y `install-blender.sh`, que lo instala desde el tarball oficial en la
   CI y en la máquina, con caché. También la fecha del snapshot del Arch Linux Archive

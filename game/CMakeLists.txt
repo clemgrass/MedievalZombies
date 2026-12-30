@@ -4,6 +4,7 @@ option(MZ_INPUT_TRACE "Compilar la traza del input, que se pide con MZ_INPUT_TRA
 
 mz_add_module(game LAYER game EXECUTABLE
     SOURCES
+        $<$<BOOL:${MZ_CVARS}>:src/cvar_arguments.cpp>
         $<$<BOOL:${MZ_INPUT_TRACE}>:src/input_trace.cpp>
         src/main.cpp
         src/models.cpp

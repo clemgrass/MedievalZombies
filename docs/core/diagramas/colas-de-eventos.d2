@@ -1,0 +1,51 @@
+# Las colas de eventos en engine/core, nivel de proceso: crear la cola en la arena del paso, emitir,
+# leer y vaciar la arena. Las funciones son las de mz/core/event_queue.h y mz/core/arena.h; el
+# ejemplo lo escribe EventQueueDiagramTest.WritesTheDiagramExample
+# (tests/core/event_queue_test.cpp).
+...@../../diagramas/leyenda
+...@"colas-de-eventos.ejemplo.d2"
+
+direction: down
+
+title: |md
+  # Colas de eventos, nivel de proceso
+
+  Dentro de un paso: crear la cola (1), emitir (2), leer (3) y vaciar la arena (4).
+| {near: top-center; width: 720}
+
+T: "T\nun evento: datos que se copian\nbyte a byte" {class: data}
+event_queue: "event_queue<T>\nlos eventos del paso,\nen orden de emisión" {class: queue}
+m_closed: "event_queue<T>::m_closed\nsi alguien ya leyó" {class: data}
+span: "std::span<const T>\nlos mismos eventos, para cada\nsistema que los lee" {class: data}
+m_step_memory: "game_loop::m_step_memory\nla arena del paso" {class: data}
+
+create: "1. event_queue()\n\npide a la arena lugar para\ntoda su capacidad" {
+  class: func
+}
+emit: "2. event_queue::emit()\n\nagrega el evento al final\n\nllena, aborta; si alguien ya leyó,\naborta en Debug" {
+  class: func
+}
+read: "3. event_queue::read()\n\ncierra la cola y muestra los eventos,\nsin consumirlos" {
+  class: func
+}
+reset: "4. arena::reset()\n\nal terminar el paso, la cola\ndesaparece con todo lo demás" {
+  class: func
+}
+
+create -> emit
+emit -> read: "cuando emitieron todos"
+read -> reset: "cuando leyeron todos"
+
+m_step_memory -> create: {class: flow}
+create -> event_queue: {class: flow}
+T -> emit: {class: flow}
+m_closed -> emit: "¿ya se leyó?" {class: flow}
+emit -> event_queue: {class: flow}
+event_queue -> read: {class: flow}
+read -> m_closed: "la cierra" {class: flow}
+read -> span: {class: flow}
+reset -> m_step_memory: "la vacía" {class: flow}
+
+T -- example_event: {class: note}
+span -- example_read: {class: note}
+m_step_memory -- example_memory: {class: note}

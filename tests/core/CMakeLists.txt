@@ -15,6 +15,7 @@ mz_add_test_suite(core
         arena_test.cpp
         scratch_test.cpp
         fixed_vector_test.cpp
+        event_queue_test.cpp
         pool_test.cpp
         entity_test.cpp
         component_table_test.cpp
@@ -37,8 +38,8 @@ mz_add_test_suite(core
 # El lado apagado de MZ_ASSERT, como en relwithdebinfo y release (ver el archivo).
 set_source_files_properties(assert_ndebug_test.cpp PROPERTIES COMPILE_DEFINITIONS NDEBUG)
 
-# El ejemplo del diagrama del ECS: el test lo escribe en el build y lo compara con la copia
-# del repo, que solo lee (docs/diagramas/README.md).
+# Los ejemplos de los diagramas del ECS y de las colas: el test los escribe en el build y los
+# compara con la copia del repo, que solo lee (docs/diagramas/README.md).
 target_compile_definitions(tests_core PRIVATE
     MZ_DIAGRAM_EXAMPLES_DIR="${CMAKE_CURRENT_BINARY_DIR}/diagramas"
     MZ_DIAGRAMS_DIR="${PROJECT_SOURCE_DIR}/docs/core/diagramas")

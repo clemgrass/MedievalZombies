@@ -7,18 +7,18 @@ construidos. Las reglas y la leyenda están en
 
 ## El frame mínimo (proceso)
 
-Lo que hace cada vuelta del juego: adquirir una imagen del swapchain, dibujar a 640×360,
-agrandar el resultado a la ventana, enviarlo y presentarlo, con 2 frames en vuelo. Muestra
-también qué espera y qué señala cada paso: la fence de cada frame en vuelo, el semáforo de
-imagen adquirida (uno por frame en vuelo) y el de render terminado (uno por imagen). La
-memoria que se escribe en cada frame no aparece aquí: está en
+Lo que hace cada vuelta del juego: adquirir una imagen del swapchain, dibujar las mallas a
+640×360, agrandar el resultado a la ventana, enviarlo y presentarlo, con 2 frames en vuelo.
+Muestra también qué espera y qué señala cada paso: la fence de cada frame en vuelo, el semáforo
+de imagen adquirida (uno por frame en vuelo) y el de render terminado (uno por imagen). Cómo se
+reparte la memoria que se escribe en cada frame está en
 [la subida a la GPU](#la-subida-a-la-gpu-proceso).
 
 ![El frame mínimo, nivel de proceso](frame-minimo.svg)
 
 Fuente: [`frame-minimo.d2`](frame-minimo.d2). El ejemplo,
 [`frame-minimo.ejemplo.d2`](frame-minimo.ejemplo.d2), lo escribe el test
-`WindowBlitTest.WritesTheDiagramExample` (`tests/renderer/window_blit_test.cpp`) con lavapipe
+`FrameDiagramTest.WritesTheDiagramExample` (`tests/renderer/frame_diagram_test.cpp`) con lavapipe
 y la ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
 [`docs/diagramas/`](../../diagramas/README.md#el-ejemplo-de-un-diagrama-de-proceso)).
 
@@ -38,9 +38,17 @@ y la ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
   adquirir) y `present_result::recreate_swapchain` (`OUT_OF_DATE` o `SUBOPTIMAL` al
   presentar, o una imagen que llegó `SUBOPTIMAL`). El juego recrea también con el evento
   `resized`, porque en Wayland cambiar el tamaño no hace que la presentación avise.
+- **Las mallas suben con el primer frame,** en el mismo envío que las dibuja. No hace falta otro
+  envío ni esperar a la GPU: la barrera de `uploader::record()` ordena la copia antes de la
+  lectura. Va antes de `frame_target::begin()` porque dentro de una pasada no se puede copiar.
+- **Qué objeto dibuja cada llamada** lo dice un número de 4 bytes en un push constant. Las matrices
+  están todas juntas en el slot del frame. El descriptor set es uno solo: cambia el offset con que
+  se liga, no lo que tiene escrito.
+- **La profundidad se limpia a 0 y gana la mayor** (reverse-Z): por eso no importa en qué orden se
+  dibujen los objetos.
 - **Dibujar no espera a la pantalla.** El envío espera el semáforo de imagen adquirida recién
-  en `CLEAR` y `BLIT`, las primeras etapas que tocan la imagen de la ventana. Los pasos 2 a 4
-  usan solo la imagen de 640×360, y pueden correr antes.
+  en `CLEAR` y `BLIT`, las primeras etapas que tocan la imagen de la ventana. Los pasos 2 a 5
+  no la usan, y pueden correr antes.
 - **La primera barrera de `record_blit()` parte de esas mismas etapas.** Así queda encadenada a
   la espera, y el cambio de layout no ocurre mientras la pantalla todavía lee la imagen.
 - **Hay un solo color y una sola profundidad,** no uno por frame en vuelo: los toca solo la GPU,

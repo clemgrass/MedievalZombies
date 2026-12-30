@@ -97,4 +97,4 @@ fragmento `<diagrama>.ejemplo.d2`. El diagrama lo importa con
   SVG.
 
 El primero es el del [frame mínimo](../graphics/diagramas/README.md), que escribe
-`WindowBlitTest.WritesTheDiagramExample`.
+`FrameDiagramTest.WritesTheDiagramExample`.

@@ -9,9 +9,9 @@
 
 namespace mz::game {
 
-// shaders/fullscreen.vert
-[[nodiscard]] std::span<const std::uint32_t> fullscreen_vert();
-// shaders/checkerboard.frag
-[[nodiscard]] std::span<const std::uint32_t> checkerboard_frag();
+// shaders/mesh.vert
+[[nodiscard]] std::span<const std::uint32_t> mesh_vert();
+// shaders/mesh.frag
+[[nodiscard]] std::span<const std::uint32_t> mesh_frag();
 
 } // namespace mz::game

@@ -1,7 +1,12 @@
 #include "embedded_shaders.h"
+#include "models.h"
 
 #include "mz/core/arena.h"
+#include "mz/core/axes.h"
+#include "mz/core/mat.h"
+#include "mz/core/projection.h"
 #include "mz/core/region.h"
+#include "mz/core/vec.h"
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
@@ -11,21 +16,26 @@
 #include "mz/gpu/memory_plan.h"
 #include "mz/gpu/surface.h"
 #include "mz/gpu/swapchain.h"
+#include "mz/gpu/uploader.h"
 #include "mz/platform/context.h"
 #include "mz/platform/event.h"
 #include "mz/platform/message_box.h"
 #include "mz/platform/vulkan.h"
 #include "mz/platform/window.h"
 #include "mz/renderer/frame_target.h"
-#include "mz/renderer/test_pattern.h"
+#include "mz/renderer/mesh_pass.h"
+#include "mz/renderer/static_mesh.h"
 #include "mz/renderer/window_blit.h"
 
 #include <vulkan/vulkan_core.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <format>
+#include <numbers>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -46,6 +56,33 @@ constexpr int idle_frame_ms = 16;
 // El fondo: un gris azulado oscuro, el ambiente frío de la noche. En lineal: la GPU lo
 // convierte a sRGB al escribirlo.
 constexpr VkClearColorValue background{{0.02F, 0.03F, 0.05F, 1.0F}};
+
+// Los datos de los modelos en la CPU, con lugar de sobra: los dos de hoy pesan 14 KB.
+constexpr std::size_t models_size = std::size_t{1} << 20U;
+// Cuántas subidas a la GPU caben en un frame: dos por malla.
+constexpr std::uint32_t max_uploads = 8;
+
+// La cámara, mientras nadie la maneja: gira dentro de la sala, alrededor del poste. La vuelta se
+// cuenta en frames dibujados, así que dura 20 s a 60 fps.
+// TODO(#121): que avance con el tiempo, cuando exista el game loop.
+mz::core::mat4 orbiting_camera(std::uint64_t frame) {
+    constexpr std::uint64_t frames_per_turn = 1200;
+    constexpr float radius = 3.0F;
+    constexpr float eye_height = 1.7F;
+    constexpr mz::core::vec3 target{0.0F, 1.1F, 0.0F};
+    constexpr float fov_y = std::numbers::pi_v<float> / 3.0F;
+    constexpr float aspect = static_cast<float>(mz::renderer::internal_size.width) /
+                             static_cast<float>(mz::renderer::internal_size.height);
+    constexpr float near_plane = 0.1F;
+
+    // El resto antes de pasar a float: con el número entero del frame, después de unas horas el
+    // ángulo perdería precisión y la cámara avanzaría a saltos.
+    const float turn = static_cast<float>(frame % frames_per_turn) / float{frames_per_turn};
+    const float angle = turn * 2.0F * std::numbers::pi_v<float>;
+    const mz::core::vec3 eye{radius * std::sin(angle), eye_height, -radius * std::cos(angle)};
+    return mz::core::perspective_infinite_reverse_z(fov_y, aspect, near_plane) *
+           mz::core::look_at(eye, target, mz::core::world_up);
+}
 
 // Lo que dicen los eventos del frame.
 struct window_state {
@@ -170,16 +207,38 @@ int main() {
                       ? "Memoria de la GPU: la CPU escribe directo"
                       : "Memoria de la GPU: se copia desde un staging");
 
-    // Lo que se escribe en cada frame. Todavía nada: lo primero va a ser la cámara.
+    // Los modelos se leen y se validan antes del primer frame, y quedan en la CPU todo el programa.
+    auto models_block = mz::core::region::create("modelos", models_size);
+    if (!models_block) {
+        return fail("No hay memoria suficiente para iniciar el juego.");
+    }
+    mz::core::arena models_memory{std::move(models_block).value()};
+    const auto models = mz::game::load_models(models_memory, buffer);
+    if (!models) {
+        return fail(models.error());
+    }
+
+    // Lo que se escribe en cada frame: la cámara y la posición de cada objeto.
     mz::gpu::frame_ring ring{gpu_memory.value().frame_memory(),
                              gpu_memory.value().frame_alignment()};
 
-    // La imagen de 640×360 donde se dibuja el juego, y lo que se dibuja en ella. Todavía no hay
-    // nada que mostrar: el tablero deja ver cómo se agranda la imagen.
+    // La imagen de 640×360 donde se dibuja el juego, y lo que dibuja en ella.
     const mz::renderer::frame_target scene =
         mz::renderer::frame_target::create(gpu.value(), gpu_memory.value());
-    const mz::renderer::test_pattern pattern = mz::renderer::test_pattern::create(
-        gpu.value(), mz::game::fullscreen_vert(), mz::game::checkerboard_frag());
+    const mz::renderer::mesh_pass meshes = mz::renderer::mesh_pass::create(
+        gpu.value(), gpu_memory.value(), mz::game::mesh_vert(), mz::game::mesh_frag());
+
+    // Aquí las mallas quedan escritas, o anotadas para copiar: el primer frame graba esas copias
+    // antes de dibujar. Desde aquí nada puede hacer fallar el arranque.
+    mz::gpu::uploader uploads{gpu.value(), bookkeeping, gpu_memory.value().staging(), max_uploads};
+    const mz::renderer::static_mesh room =
+        mz::renderer::upload_mesh(gpu_memory.value(), uploads, models.value().m_room);
+    const mz::renderer::static_mesh training_post =
+        mz::renderer::upload_mesh(gpu_memory.value(), uploads, models.value().m_training_post);
+    // Los dos, en el origen: el poste está parado en el centro de la sala.
+    const std::array objects{
+        mz::renderer::mesh_instance{.m_mesh = &room, .m_transform = {}},
+        mz::renderer::mesh_instance{.m_mesh = &training_post, .m_transform = {}}};
 
     mz::gpu::swapchain output =
         mz::gpu::swapchain::create(vulkan.value(), gpu.value(), target, pixels_of(*main_window));
@@ -203,7 +262,7 @@ int main() {
             apply(*received, state);
         }
         if (state.m_quit) {
-            return 0;
+            break;
         }
 
         // Tamaño 0: en Windows, la ventana minimizada. Un swapchain no puede medir 0.
@@ -224,8 +283,10 @@ int main() {
             continue;
         }
         ring.begin_frame(current->m_slot);
+        // Va fuera de begin() y end(): dentro de una pasada no se puede copiar.
+        uploads.record(current->m_commands);
         scene.begin(current->m_commands, background);
-        pattern.record(current->m_commands);
+        meshes.record(current->m_commands, ring, orbiting_camera(frames.started()), objects);
         scene.end(current->m_commands);
         mz::renderer::record_blit(gpu.value(), *current, scene);
         ring.end_frame();
@@ -234,4 +295,10 @@ int main() {
             output.recreate(size);
         }
     }
+
+    // La GPU puede estar dibujando el último frame: se la espera antes de soltar las mallas.
+    frames.finish();
+    mz::renderer::destroy_mesh(gpu_memory.value(), training_post);
+    mz::renderer::destroy_mesh(gpu_memory.value(), room);
+    return 0;
 }

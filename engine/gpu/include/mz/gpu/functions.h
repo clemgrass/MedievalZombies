@@ -80,6 +80,12 @@
     X(vkDestroyShaderModule)                                                                       \
     X(vkCreatePipelineLayout)                                                                      \
     X(vkDestroyPipelineLayout)                                                                     \
+    X(vkCreateDescriptorSetLayout)                                                                 \
+    X(vkDestroyDescriptorSetLayout)                                                                \
+    X(vkCreateDescriptorPool)                                                                      \
+    X(vkDestroyDescriptorPool)                                                                     \
+    X(vkAllocateDescriptorSets)                                                                    \
+    X(vkUpdateDescriptorSets)                                                                      \
     X(vkCreateGraphicsPipelines)                                                                   \
     X(vkDestroyPipeline)                                                                           \
     X(vkCreateSemaphore)                                                                           \
@@ -103,7 +109,12 @@
     X(vkCmdBeginRendering)                                                                         \
     X(vkCmdEndRendering)                                                                           \
     X(vkCmdBindPipeline)                                                                           \
-    X(vkCmdDraw)
+    X(vkCmdBindDescriptorSets)                                                                     \
+    X(vkCmdBindVertexBuffers)                                                                      \
+    X(vkCmdBindIndexBuffer)                                                                        \
+    X(vkCmdPushConstants)                                                                          \
+    X(vkCmdDraw)                                                                                   \
+    X(vkCmdDrawIndexed)
 
 namespace mz::gpu {
 

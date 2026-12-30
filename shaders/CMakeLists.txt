@@ -3,4 +3,6 @@
 mz_compile_shaders(shaders
     checkerboard.frag
     fullscreen.vert
+    mesh.frag
+    mesh.vert
 )

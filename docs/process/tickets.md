@@ -78,10 +78,13 @@ Sin ese label, una tarea no puede pasar a `Listo`. Las investigaciones no llevan
 - **Listo:** tiene criterios de aceptación, label `modo:` (si es tarea), Tamaño, su
   sección "ADRs" y sus dependencias marcadas (si es tarea de código), y sus ADRs están
   `Aceptado`.
-- **Hecho:** cumple los criterios de aceptación, está mergeado con `Closes #N`, y (si
-  es tarea) el autor respondió "Qué debo poder explicar", recorriendo el
-  diagrama del flujo cuando lo hay. Si el ticket cambia un flujo dibujado, o le da
+- **Hecho:** cumple los criterios de aceptación y está mergeado con `Closes #N`. Si
+  cambia algo que se puede jugar o ver, incluido el sonido, el autor lo probó a mano y lo
+  confirmó antes del merge (ADR-0038). Si el ticket cambia un flujo dibujado, o le da
   comportamiento a un sistema nuevo, su diagrama está al día (ADR-0030).
+
+"Qué debo poder explicar" es una guía de estudio: el autor la recorre a su ritmo, con el
+diagrama del flujo cuando lo hay, y no frena el cierre (ADR-0038).
 
 ## Cómo se organiza el código
 

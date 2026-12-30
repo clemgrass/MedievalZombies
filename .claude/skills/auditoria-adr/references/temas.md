@@ -8,7 +8,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 
 | Tema | ADRs | Se activa cuando el PR toca… |
 |---|---|---|
-| [proceso](#proceso) | 0001, 0002, 0014, 0020, 0033, 0037 (decisiones antes del código) | **Siempre** |
+| [proceso](#proceso) | 0001, 0002, 0014, 0020, 0033, 0037 (decisiones antes del código), 0038 (prueba a mano) | **Siempre** |
 | [docs-y-adrs](#docs-y-adrs) | 0001, 0014 (reglas 8 y 11), `CLAUDE.md` | **Siempre** |
 | [cpp-y-convenciones](#cpp-y-convenciones) | 0003, 0009, 0013, 0014 (reglas 8 y 10), 0036 (nombres de las tablas de Vulkan) | `*.cpp`, `*.hpp`, `*.h`, `*.inl`, `.clang-format`, `.clang-tidy`, `.editorconfig` |
 | [arquitectura](#arquitectura) | 0004, 0012, 0016 (consultas directas), 0020 | `engine/**`, `game/**`, cualquier `CMakeLists.txt`, `cmake/mz_module.cmake`, `docs/performance/**` |
@@ -82,9 +82,9 @@ aceptado del índice de `docs/README.md` no aparece en ningún tema.
 
 **ADRs:** 0001 (ADRs), 0002 (tickets), 0014 (colaboración y metodología), 0020
 (requisitos y protocolo de medición del rendimiento), 0033 (organización del desarrollo
-y roadmap), 0037 (los puntos de decisión se resuelven antes del código). También
-`docs/process/git.md`, `docs/process/tickets.md`, `docs/performance/presupuestos.md` y
-`docs/plans/roadmap.md`.
+y roadmap), 0037 (los puntos de decisión se resuelven antes del código), 0038 (lo que se
+juega o se ve se prueba a mano antes del merge). También `docs/process/git.md`,
+`docs/process/tickets.md`, `docs/performance/presupuestos.md` y `docs/plans/roadmap.md`.
 
 Qué mirar:
 
@@ -102,8 +102,12 @@ Qué mirar:
   y por qué, en "Decisiones del autor". Un punto que el código resuelve y el PR no
   menciona es un hallazgo. Los documentos que solo nombran la marca (ADR-0014, ADR-0037,
   la spec, el plan de M0) no cuentan.
-- Si el ticket es una tarea: tiene label `modo:`, y "Qué debo poder explicar" está
-  respondida o pendiente para el autor antes del merge.
+- Si el ticket es una tarea: tiene label `modo:` y su sección "Qué debo poder explicar".
+  Las respuestas no se piden: es una guía de estudio (ADR-0038).
+- **La prueba a mano (ADR-0038):** si el cambio se puede jugar o ver (render, animación,
+  interfaz, controles, cámara, gameplay, sonido), el PR trae "Prueba a mano" con el
+  comando, qué probar y qué se debería notar, y la confirmación del autor está hecha o
+  pendiente antes del merge. Si no hay nada que jugar ni ver, el PR lo dice.
 - **El átomo (ADR-0033):** una tarea de código es un PR que entrega algo comprobable y
   cabe en una revisión tranquila. Si el diff de producción (sin los tests) pasa de ~400
   líneas, o junta dos entregas que se podrían revisar por separado, es un hallazgo

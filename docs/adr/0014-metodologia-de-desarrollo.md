@@ -4,7 +4,8 @@
 - **Fecha:** 2026-10-18
 - **Ticket:** #27
 - **Reemplaza / Reemplazado por:** una parte de la Decisión 1.1 (la marca `TODO(human)`
-  del modo dirigido) y el uso del *Learning output style* (Consecuencias), por el ADR-0037
+  del modo dirigido) y el uso del *Learning output style* (Consecuencias), por el ADR-0037;
+  y una parte de la Decisión 1.3 ("Qué debo poder explicar" obligatoria), por el ADR-0038
 - **Fe de erratas:** 2026-11-01 (#46): el `README.md` de la raíz presenta solo el juego
   y el engine, sin el proceso. El modelo de colaboración se explica en este ADR, enlazado
   desde `docs/README.md`. Se corrige en la práctica 1.3 y en la Decisión 1.3.

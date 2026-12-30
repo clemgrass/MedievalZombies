@@ -152,7 +152,7 @@ En la columna "Propuesta de Claude" va lo que recomiendas:
 | **Corregir** | Se arregla en este PR |
 | **Ignorar** | No aplica. Va con el motivo, que queda escrito en el PR |
 | **Deuda técnica** | Se acepta por ahora, con su issue `deuda-técnica` y un `TODO(#N)` |
-| **Acción del autor** | Algo que no está en el diff y que hace el autor, por ejemplo responder "Qué debo poder explicar" en el issue |
+| **Acción del autor** | Algo que no está en el diff y que hace el autor, por ejemplo la prueba a mano de lo que se juega o se ve (ADR-0038) |
 | **Otro ticket** | Es real pero queda fuera del alcance de este ticket. Se propone un issue aparte |
 
 Es solo una propuesta: **la decisión es del autor**.

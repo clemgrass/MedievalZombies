@@ -132,20 +132,22 @@ mapa: "" {
 proceso: "Proceso: cómo se trabaja y se construye" {
   class: franja
   grid-columns: 2
-  # Deja lugar a la etiqueta de la única flecha horizontal (ADR-0033 → ADR-0035).
+  # Deja lugar a las etiquetas de las flechas que cruzan de una columna a la otra.
   horizontal-gap: 170
 
   # El orden importa: la grilla llena por columnas, y la altura de cada caja decide
   # por dónde pasan las dos flechas que cruzan hacia el mapa sin pisar otras etiquetas.
   # El ADR-0033 va en la segunda columna, al lado del 0035 y entre el 0014 y el 0002,
-  # para que sus tres flechas vayan a cajas vecinas. Con 16 cajas, D2 deja 8 en cada
-  # columna (el 0030 cierra la primera). El 0037 va pegado al 0014, al que apunta, y el
-  # 0036 queda entre el 0035, que lo empuja, y el 0013, al que apunta. El 0019 va abajo
-  # para que la flecha de la UI pase por debajo de "Pantalla y parlantes".
+  # para que sus tres flechas vayan a cajas vecinas. Con 17 cajas, D2 deja 9 en la primera
+  # columna (la cierra el 0030) y 8 en la segunda. El 0037 va pegado al 0014, al que
+  # apunta, y el 0038, al lado, en la primera columna. El 0036 queda entre el 0035, que lo
+  # empuja, y el 0013, al que apunta. El 0019 va abajo para que la flecha de la UI pase por
+  # debajo de "Pantalla y parlantes".
   adrs: "ADR-0001\ndecisiones en ADRs" {class: proceso}
-  lenguaje: "ADR-0003\nC++20" {class: proceso}
+  prueba: "ADR-0038\nlo que se juega o se ve,\nprobado a mano" {class: proceso}
   ci: "ADR-0029\nCI: contenedor de Arch\ncon fecha fija" {class: proceso}
   cd: "ADR-0035\nCD: Linux y Windows,\nbuilds reproducibles" {class: proceso}
+  lenguaje: "ADR-0003\nC++20" {class: proceso}
   rendimiento: "ADR-0020\nUHD 620, 60 fps, 640×360" {class: proceso}
   subconjunto: "ADR-0009\nsubconjunto de C++:\nsin excepciones ni RTTI" {class: proceso}
   licencias: "ADR-0019\ncódigo MIT,\ndocs y assets CC BY 4.0" {class: proceso}
@@ -164,6 +166,7 @@ proceso: "Proceso: cómo se trabaja y se construye" {
   roadmap -> tickets: "épica → tarea,\nsin épicas en el código" {class: empuja}
   roadmap -> colaboracion: "el esqueleto\ntambién lleva tag" {class: empuja}
   decisiones -> colaboracion: "reemplaza una parte\nde la D1.1" {class: empuja}
+  prueba -> colaboracion: "reemplaza una parte\nde la D1.3" {class: empuja}
   cd -> nombres_vulkan: "tabla propia\nde funciones" {class: empuja}
   nombres_vulkan -> convenciones: "reemplaza una parte\nde la D2" {class: empuja}
 }

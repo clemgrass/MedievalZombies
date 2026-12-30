@@ -92,6 +92,33 @@ TEST(FixedTimestepTest, HoldingRunsNothingAndDoesNotAccumulate) {
     EXPECT_FLOAT_EQ(clock.alpha(), 0.6F);
 }
 
+// El segundo 1 termina el paso 60, y el 2, el 120: los finales no dependen de los frames.
+TEST(FixedTimestepTest, StepsEndAtTheSameInstantsAtAnyFrameRate) {
+    for (const std::uint64_t fps : {30U, 60U, 144U}) {
+        SCOPED_TRACE(fps);
+        fixed_timestep clock{start};
+        std::uint64_t step = 0;
+        for (std::uint64_t frame = 1; frame <= 2 * fps; ++frame) {
+            const std::uint32_t steps = clock.advance(start + frame * second / fps);
+            for (std::uint32_t i = 0; i < steps; ++i) {
+                ++step;
+                // El primer nanosegundo entero que no es de este paso.
+                const std::uint64_t end = start + (step * second + 59) / 60;
+                ASSERT_EQ(clock.step_end_ns(steps - 1 - i), end) << "paso " << step;
+            }
+        }
+        EXPECT_EQ(step, 120U);
+    }
+}
+
+TEST(FixedTimestepTest, AfterAHitchTheStepsCoverTheLatestTime) {
+    fixed_timestep clock{start};
+    ASSERT_EQ(clock.advance(start + second), 8U);
+    EXPECT_EQ(clock.step_end_ns(0), start + second);
+    // 7 pasos antes: 116,67 ms, con el final redondeado hacia arriba.
+    EXPECT_EQ(clock.step_end_ns(7), start + second - 7 * second / 60);
+}
+
 // Falta 1 ns para el paso, y ese alfa redondeado a float da 1.
 TEST(FixedTimestepTest, AlphaStaysBelowOneRightBeforeAStep) {
     fixed_timestep clock{start};
@@ -118,6 +145,11 @@ TEST(FixedTimestepProperty, AnyFrameKeepsTheLimits) {
 TEST(FixedTimestepDeathTest, TheClockNeverGoesBack) {
     fixed_timestep clock{start};
     EXPECT_DEATH(static_cast<void>(clock.advance(start - 1)), "reloj");
+}
+
+TEST(FixedTimestepDeathTest, AFrameHasNoMoreThanEightSteps) {
+    const fixed_timestep clock{start};
+    EXPECT_DEATH(static_cast<void>(clock.step_end_ns(fixed_timestep::max_steps)), "8 pasos");
 }
 #endif
 

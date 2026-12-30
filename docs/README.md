@@ -41,6 +41,7 @@ docs/
 ├── levels/          niveles y escenas: README, adr/, research/
 ├── camera/          cámara: README, adr/, research/
 ├── resources/       la carga de recursos: README, diagramas/ (su ADR, el 0028, es transversal)
+├── input/           el input: README, diagramas/ (su ADR, el 0032, es transversal)
 └── performance/     rendimiento: README y presupuestos por sistema (documento vivo)
 ```
 

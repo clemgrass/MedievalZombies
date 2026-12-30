@@ -260,6 +260,28 @@ TEST(PoolTest, MoveKeepsTheHandlesValid) {
     // NOLINTEND(bugprone-use-after-move)
 }
 
+// Un recorrido por índice (el mapa de bits de las entidades marcadas) llega así al handle.
+TEST(PoolTest, HandleAtGivesTheHandleOfTheLiveObject) {
+    arena memory = make_arena("handle_at", 4 * kib);
+    pool<piece> p{memory, 2, "piezas"};
+    const handle<piece> first = p.create(piece{.m_id = 1}).value();
+    EXPECT_EQ(p.handle_at(first.index()), first);
+    p.destroy(first);
+    const handle<piece> second = p.create(piece{.m_id = 2}).value();
+    ASSERT_EQ(second.index(), first.index());
+    EXPECT_EQ(p.handle_at(second.index()), second);
+}
+
+TEST(PoolTest, HandleAtOfAFreeSlotIsNull) {
+    arena memory = make_arena("handle_at", 4 * kib);
+    pool<piece> p{memory, 2, "piezas"};
+    const handle<piece> h = p.create(piece{.m_id = 1}).value();
+    p.destroy(h);
+    EXPECT_TRUE(p.handle_at(h.index()).is_null()); // se usó y se liberó
+    EXPECT_TRUE(p.handle_at(1).is_null());         // nunca se usó
+    EXPECT_TRUE(p.handle_at(2).is_null());         // fuera del pool
+}
+
 // Destruir con un handle viejo es destruir dos veces: un bug, en todos los builds.
 TEST(PoolDeathTest, DestroyWithAStaleHandleAbortsWithTheName) {
     arena memory = make_arena("pool", 4 * kib);

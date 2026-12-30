@@ -8,7 +8,8 @@ Los diagramas de `engine/core`, tal como está construido. Las reglas y la leyen
 
 ## El ECS (proceso)
 
-Crear una entidad, darle un componente, destruirla y recorrer la tabla en orden de id.
+Crear una entidad, darle un componente, marcarla para destruir, destruirla al terminar el paso, y
+recorrer en orden de id una tabla o varias a la vez.
 
 ![El ECS, nivel de proceso](ecs.svg)
 
@@ -19,6 +20,12 @@ esta carpeta (cómo funciona, en
 
 **Lo que se lee en el diagrama:**
 
+- **Cada ejemplo tiene tres momentos:** antes, con la entidad 1 marcada, y después de terminar el
+  paso.
+- **Marcar no toca las tablas:** el denso y el disperso quedan iguales. Por eso se puede hacer en
+  medio de un recorrido. Los recorridos, en cambio, ya saltan a la 1.
+- **La consulta da las entidades que están en las dos tablas.** Es el AND de sus mapas de bits, y
+  por eso sale en orden de id sin importar el orden de cada denso.
 - **Al destruir la entidad 1, la 4 ocupa su lugar en el denso.** Era la última, y moverla deja
   el arreglo sin huecos sin correr a las demás. Solo cambia una posición del disperso: la de
   la 4, que pasa de 3 a 1.

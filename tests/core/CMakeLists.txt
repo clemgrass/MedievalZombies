@@ -19,6 +19,7 @@ mz_add_test_suite(core
         entity_test.cpp
         component_table_test.cpp
         world_test.cpp
+        query_test.cpp
         tlsf_index_test.cpp
         offset_allocator_test.cpp
         asset_format_test.cpp

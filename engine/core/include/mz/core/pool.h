@@ -130,6 +130,15 @@ public:
         return is_live(h) ? &m_slots[h.index()].m_value : nullptr;
     }
 
+    // El handle del objeto que vive en ese slot, o el nulo si está libre o no es del pool. Para
+    // quien recorre slots por índice.
+    [[nodiscard]] handle<T> handle_at(std::uint32_t index) const {
+        if (index >= m_capacity || !is_live_generation(m_generations[index])) {
+            return {};
+        }
+        return handle<T>{index, m_generations[index]};
+    }
+
     // Los objetos vivos.
     [[nodiscard]] std::uint32_t size() const { return m_size; }
     [[nodiscard]] std::uint32_t capacity() const { return m_capacity; }

@@ -9,7 +9,8 @@ un diagrama del frame completo: llega con el game loop. Los de cada área, el ni
 abajo:
 
 - [`core/diagramas/`](../core/diagramas/README.md): el ECS de `engine/core` (crear una entidad,
-  darle un componente, destruirla y recorrer la tabla en orden de id).
+  darle un componente, marcarla, destruirla al terminar el paso y recorrer una tabla o varias en
+  orden de id).
 - [`graphics/diagramas/`](../graphics/diagramas/README.md): el frame mínimo
   (adquirir, dibujar a 640×360, agrandar a la ventana, enviar y presentar) y la subida a la GPU
   (elegir la ruta, reservar, repartir, escribir, copiar y, cuando la GPU terminó, liberar).

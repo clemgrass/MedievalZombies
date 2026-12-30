@@ -8,9 +8,9 @@ Un sistema nace con su diagrama en el primer PR que le da comportamiento. Todav�
 un diagrama del frame completo: llega con el game loop. Los de cada área, el nivel de
 abajo:
 
-- [`graphics/diagramas/`](../graphics/diagramas/README.md): el frame mínimo de
-  `engine/gpu` (adquirir, grabar, enviar y presentar) y la subida a la GPU (elegir la ruta,
-  reservar, repartir, escribir, copiar y, cuando la GPU terminó, liberar).
+- [`graphics/diagramas/`](../graphics/diagramas/README.md): el frame mínimo
+  (adquirir, dibujar a 640×360, agrandar a la ventana, enviar y presentar) y la subida a la GPU
+  (elegir la ruta, reservar, repartir, escribir, copiar y, cuando la GPU terminó, liberar).
 - [`slicing/diagramas/`](../slicing/diagramas/README.md): el corte de una malla estática en
   `engine/slicing` (clasificar, encontrar la sección, encadenar los contornos, partir, tapar y
   armar los pedazos).
@@ -95,4 +95,4 @@ fragmento `<diagrama>.ejemplo.d2`. El diagrama lo importa con
   SVG.
 
 El primero es el del [frame mínimo](../graphics/diagramas/README.md), que escribe
-`FrameLoopTest.WritesTheDiagramExample`.
+`WindowBlitTest.WritesTheDiagramExample`.

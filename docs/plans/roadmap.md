@@ -45,7 +45,7 @@ sostienen están en la [nota de investigación](../research/organizacion-del-des
 
 | Milestone | Tag | Qué se juega al cerrarlo | Filas | Estado |
 |---|---|---|---|---|
-| **M3, esqueleto andante** | `v0.1.0` | Una sala con una malla estática cocinada desde Blender. Una tecla la parte en dos por un plano fijo, y los pedazos se separan, sin física. La CI en verde, y la CD deja el borrador de Linux y Windows | 62 | En curso: 62 átomos, #91 a #152 |
+| **M3, esqueleto andante** | `v0.1.0` | Una sala con una malla estática cocinada desde Blender. Una tecla la parte en dos por un plano fijo, y los pedazos se separan, sin física. La CI en verde, y la CD deja el borrador de Linux y Windows | 64 | En curso: 64 átomos, #91 a #152, #177 y #195 |
 | **M4, "el tajo"** | `v0.2.0` | La caballera apunta, carga y suelta. El maniquí con esqueleto se parte por donde apuntó, y los pedazos caen con física | 53 | — |
 | **M5, "todo pesa"** | `v0.3.0` | Carne y metal: rebote, tajo rápido, hendidura, hoja clavada, pausa de impacto, ragdoll, sangre y sonido del corte | 31 | — |
 | **M6, "la horda"** | `v0.4.0` | Zombies que persiguen y agarran en la arena cocinada, con checkpoints y el look PSX completo | 41 | — |
@@ -139,6 +139,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | R6 | destino de 640x360 y blit al swapchain con factor entero | 0022, 0020, 0030 | G2.2, G3 | — | #133 |
 | C1 | contenido: malla estática simple y la sala en .blend, cerradas, manifold y con cáscaras convexas | 0017, 0019, 0007 | AS9.2 | — | #135 |
 | RE6 | paquete dentro del ejecutable en Release | 0028, 0035, 0004 | RE1, AS2.2, C1 | — | #134 |
+| RE12 | cargar los shaders sin incrustarlos | 0022, 0028, 0006 | RE1, RE6 | — | #195 |
 | EC2.1 | ECS: destrucción diferida y consultas | 0012, 0010 | EC1 | estricto | #136 |
 | EC2.2 | ECS: hash del estado | 0021, 0012, 0029 | EC1, CI2 | estricto | #137 |
 | EC3 | colas de eventos entre sistemas en la arena del paso | 0012, 0010 | EC1, F6.2 | estricto | #138 |
@@ -364,3 +365,4 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | 2026-11-24 | En G1.2 (#104), el autor decidió qué pasa al minimizar la ventana: el juego se pausa, como con Esc, y no dibuja mientras está minimizada. `platform` suma los eventos `minimized` y `restored`, y la fila UI6 anota que el evento abre la pausa |
 | 2026-12-29 | CT5 (#151) arma los pedazos uniendo los triángulos por sus vértices soldados. Con agujeros en la tapa, dos partes pueden tocarse solo a través de ella, así que CT11 también une los pedazos por la tapa y pasa a depender de CT5 |
 | 2026-12-29 | F8 (#111) deja listo el allocator de offsets. CT6 suma medir su fragmentación con cortes reales, el punto que el ADR-0010 dejó abierto |
+| 2026-12-29 | R6 (#133) mete los shaders compilados en el ejecutable, porque dibuja antes de que exista el cargador. Su auditoría encontró que ninguna fila recogía quitarlos de ahí. Entra como RE12 en M3, después de RE1 y RE6. La cuenta de M3 pasa de 62 a 64: suma también F10 (#177), que ya tenía su fila |

@@ -96,7 +96,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   que se corta) y `room.blend` (la sala);
 - `shaders/`: los shaders en GLSL (ADR-0006). El build los compila a `.spv` en la misma ruta
   dentro del build. Hoy, `fullscreen.vert` (un triángulo que cubre la imagen) y
-  `checkerboard.frag` (el patrón para revisar el escalado);
+  `checkerboard.frag` (el patrón para revisar el escalado), que es lo que muestra el juego. Hasta
+  que los lea el cargador (#195) van dentro del ejecutable, con `mz_embed_shaders`;
 - `tests/`: las pruebas (ADR-0011): un ejecutable de GoogleTest por módulo
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
   generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas y la
@@ -112,7 +113,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   `mz_cook_blend` (`cmake/mz_cook.cmake`), que exporta cada `.blend` a `.glb` con el
   Blender fijado (`cmake/mz_blender.cmake`, que lo verifica al configurar) y lo cocina a
   `.mzasset` con `mz_cook` (ADR-0017), y `mz_compile_shaders` (`cmake/mz_shaders.cmake`),
-  que compila cada shader con `glslc` y en `debug` lo valida con `spirv-val`;
+  que compila cada shader con `glslc` y en `debug` lo valida con `spirv-val`, junto a
+  `mz_embed_shaders`, que mete los compilados en el ejecutable;
 - `docs/`: ADRs, investigación, specs, planes, guías y diagramas técnicos (ADR-0030);
 - `.github/`: formularios de issue, plantilla de PR y el workflow de la CI
   (`workflows/ci.yml`, con el agregador `ci-ok`);

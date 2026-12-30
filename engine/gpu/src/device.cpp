@@ -107,6 +107,9 @@ examined examine(const instance_functions &vk, VkPhysicalDevice gpu,
     if ((capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) == 0) {
         return lacking(opaque_requirement);
     }
+    if ((capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) == 0) {
+        return lacking(copy_to_window_requirement);
+    }
 
     device_features supported;
     vk.vkGetPhysicalDeviceFeatures2(gpu, &supported.chain());

@@ -9,6 +9,9 @@ Investigación: [`research/api-grafica.md`](research/api-grafica.md),
 [`research/pipeline-de-render.md`](research/pipeline-de-render.md) y
 [`research/prototipo-de-vfx.md`](research/prototipo-de-vfx.md).
 
+**Código:** `engine/gpu` (Vulkan: dispositivo, swapchain, frames en vuelo y memoria) y
+`engine/renderer` (la imagen de 640×360 y su salida a la ventana).
+
 - [`adr/`](adr/): ADRs del área.
 - [`research/`](research/): notas largas de investigación y resúmenes de papers.
 - [`diagramas/`](diagramas/README.md): los diagramas de `engine/gpu` y del renderer, tal

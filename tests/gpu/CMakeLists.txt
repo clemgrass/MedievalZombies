@@ -2,6 +2,7 @@ mz_add_test_suite(gpu
     SOURCES
         allocator_test.cpp
         block_space_test.cpp
+        clear.cpp
         device_test.cpp
         fake_loader.cpp
         frame_memory_test.cpp

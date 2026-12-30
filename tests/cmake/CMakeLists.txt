@@ -115,6 +115,7 @@ mz_add_shader_case(warning
     "plain\\.vert:2: error: '#extension' : extension not supported: GL_NO_EXISTE")
 mz_add_shader_case(invalid_spirv
     "error: line 0: Missing required OpMemoryModel instruction")
+mz_add_shader_case(embedded)
 mz_add_shader_case(release)
 mz_add_shader_case(missing_glslc
     "No se encontró glslc.*shaderc")

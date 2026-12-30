@@ -165,9 +165,9 @@ present_result frame_loop::end(const frame &current, const swapchain &output,
     detail::check_call(m_functions.vkEndCommandBuffer(current.m_commands), "vkEndCommandBuffer");
 
     // El envío espera la imagen adquirida en `image_wait_stage`: lo que corre antes de esa
-    // etapa (nada, en el clear) no espera. Al terminar, señala el semáforo de render
-    // terminado de la imagen (lo espera la presentación) y la fence del slot (la espera la
-    // CPU en el próximo begin de este slot).
+    // etapa (en el juego, dibujar a 640×360) no espera. Al terminar, señala el semáforo de
+    // render terminado de la imagen (lo espera la presentación) y la fence del slot (la espera
+    // la CPU en el próximo begin de este slot).
     VkSemaphoreSubmitInfo wait{};
     wait.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
     wait.semaphore = used.m_acquired;

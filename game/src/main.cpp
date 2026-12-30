@@ -1,7 +1,8 @@
+#include "embedded_shaders.h"
+
 #include "mz/core/arena.h"
 #include "mz/core/region.h"
 #include "mz/gpu/allocator.h"
-#include "mz/gpu/clear.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
 #include "mz/gpu/frame_ring.h"
@@ -15,6 +16,9 @@
 #include "mz/platform/message_box.h"
 #include "mz/platform/vulkan.h"
 #include "mz/platform/window.h"
+#include "mz/renderer/frame_target.h"
+#include "mz/renderer/test_pattern.h"
+#include "mz/renderer/window_blit.h"
 
 #include <vulkan/vulkan_core.h>
 
@@ -39,8 +43,8 @@ constexpr std::string_view title = "MedievalZombies";
 // sigue vivo, y la CPU casi no trabaja.
 constexpr int idle_frame_ms = 16;
 
-// El fondo: un gris azulado oscuro, el ambiente frío de la noche. En lineal: el swapchain
-// sRGB lo convierte al escribirlo.
+// El fondo: un gris azulado oscuro, el ambiente frío de la noche. En lineal: la GPU lo
+// convierte a sRGB al escribirlo.
 constexpr VkClearColorValue background{{0.02F, 0.03F, 0.05F, 1.0F}};
 
 // Lo que dicen los eventos del frame.
@@ -157,7 +161,7 @@ int main() {
         return fail("No hay memoria suficiente para iniciar el juego.");
     }
     mz::core::arena bookkeeping{std::move(bookkeeping_block).value()};
-    const auto gpu_memory = mz::gpu::allocator::create(vulkan.value(), gpu.value(), bookkeeping);
+    auto gpu_memory = mz::gpu::allocator::create(vulkan.value(), gpu.value(), bookkeeping);
     if (!gpu_memory) {
         return fail(mz::gpu::describe(gpu_memory.error(), buffer));
     }
@@ -169,6 +173,13 @@ int main() {
     // Lo que se escribe en cada frame. Todavía nada: lo primero va a ser la cámara.
     mz::gpu::frame_ring ring{gpu_memory.value().frame_memory(),
                              gpu_memory.value().frame_alignment()};
+
+    // La imagen de 640×360 donde se dibuja el juego, y lo que se dibuja en ella. Todavía no hay
+    // nada que mostrar: el tablero deja ver cómo se agranda la imagen.
+    const mz::renderer::frame_target scene =
+        mz::renderer::frame_target::create(gpu.value(), gpu_memory.value());
+    const mz::renderer::test_pattern pattern = mz::renderer::test_pattern::create(
+        gpu.value(), mz::game::fullscreen_vert(), mz::game::checkerboard_frag());
 
     mz::gpu::swapchain output =
         mz::gpu::swapchain::create(vulkan.value(), gpu.value(), target, pixels_of(*main_window));
@@ -213,9 +224,12 @@ int main() {
             continue;
         }
         ring.begin_frame(current->m_slot);
-        mz::gpu::record_clear(gpu.value(), *current, background);
+        scene.begin(current->m_commands, background);
+        pattern.record(current->m_commands);
+        scene.end(current->m_commands);
+        mz::renderer::record_blit(gpu.value(), *current, scene);
         ring.end_frame();
-        if (frames.end(*current, output, mz::gpu::clear_waits_image_at) ==
+        if (frames.end(*current, output, mz::renderer::blit_waits_image_at) ==
             mz::gpu::present_result::recreate_swapchain) {
             output.recreate(size);
         }

@@ -86,6 +86,9 @@ std::string_view purpose_of(std::string_view requirement) {
     if (requirement == opaque_requirement) {
         return "que la ventana no se vea transparente: el juego guarda otra cosa en el alfa";
     }
+    if (requirement == copy_to_window_requirement) {
+        return "agrandar cada imagen hasta llenar la ventana, con píxeles nítidos";
+    }
     if (requirement == shared_memory_requirement) {
         return "guardar todo lo que dibuja en pocos bloques grandes, reservados al arrancar";
     }

@@ -79,3 +79,36 @@ function(mz_compile_shaders target)
     endforeach()
     add_custom_target(${target} ALL DEPENDS ${outputs})
 endfunction()
+
+# Mete shaders ya compilados dentro de un ejecutable, para que el juego los tenga sin leer
+# archivos:
+#
+#   mz_embed_shaders(<target> HEADER <header> NAMESPACE <namespace> <shader>...)
+#
+#   shaders/sky.frag → <build>/shaders/sky.frag.spv → <namespace>::sky_frag()
+#
+# El header lo escribe quien los usa, con una función por shader que devuelve sus palabras:
+# std::span<const std::uint32_t> sky_frag(). Lo generado es solo el .cpp: así clang-tidy, que
+# corre sin compilar, no busca un header que todavía no existe.
+#
+# Los shaders son los de shaders/, por su nombre ahí, y los compila el target `shaders`.
+# TODO(#195): el juego los va a leer con el cargador, y esto se borra.
+function(mz_embed_shaders target)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "HEADER;NAMESPACE" "")
+    set(script ${PROJECT_SOURCE_DIR}/cmake/mz_embed_shader.cmake)
+    foreach(shader IN LISTS arg_UNPARSED_ARGUMENTS)
+        set(input ${PROJECT_BINARY_DIR}/shaders/${shader}.spv)
+        set(output ${CMAKE_CURRENT_BINARY_DIR}/${shader}.cpp)
+        string(MAKE_C_IDENTIFIER ${shader} function)
+        add_custom_command(
+            OUTPUT ${output}
+            COMMAND ${CMAKE_COMMAND} -DINPUT=${input} -DOUTPUT=${output} -DHEADER=${arg_HEADER}
+                -DFUNCTION=${arg_NAMESPACE}::${function} -P ${script}
+            DEPENDS ${input} ${script}
+            COMMENT "Incrustando ${shader}"
+            VERBATIM
+        )
+        target_sources(${target} PRIVATE ${output})
+    endforeach()
+    add_dependencies(${target} shaders)
+endfunction()

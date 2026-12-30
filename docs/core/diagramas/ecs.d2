@@ -1,7 +1,7 @@
-# El ECS en engine/core, nivel de proceso: crear una entidad, darle un componente, destruirla
-# y recorrer la tabla. Las funciones son las de mz/core/entity.h, mz/core/component_table.h y
-# mz/core/world.h; el ejemplo lo escribe EcsDiagramTest.WritesTheDiagramExample
-# (tests/core/world_test.cpp).
+# El ECS en engine/core, nivel de proceso: crear una entidad, darle un componente, destruirla y
+# recorrer una tabla o varias. Las funciones son las de mz/core/entity.h,
+# mz/core/component_table.h, mz/core/world.h y mz/core/query.h; el ejemplo lo escribe
+# EcsDiagramTest.WritesTheDiagramExample (tests/core/world_test.cpp).
 ...@../../diagramas/leyenda
 ...@"ecs.ejemplo.d2"
 
@@ -10,15 +10,18 @@ direction: down
 title: |md
   # ECS, nivel de proceso
 
-  Crear (1), agregar un componente (2), destruir (3 y 4) y recorrer en orden de id (5).
+  Crear (1), agregar un componente (2), marcar para destruir (3), destruir al terminar el
+  paso (4 y 5) y recorrer en orden de id una tabla (6) o varias (7).
 | {near: top-center; width: 720}
 
 entity_registry: "entity_registry\nqué entidades viven, y la\ngeneración de cada índice" {class: data}
 entity: "entity\nun handle: índice y generación" {class: data}
+m_marked: "entity_registry::m_marked\nun bit por entidad, prendido si se\ndestruye al terminar el paso" {class: data}
 m_present: "component_table<T>::m_present\nel mapa de bits: un bit por entidad,\nprendido si tiene el componente" {class: data}
 m_positions: "component_table<T>::m_positions\nel índice disperso: para cada entidad,\nsu posición en el arreglo denso" {class: data}
 m_components: "component_table<T>::m_components\nel arreglo denso: los componentes, sin huecos;\nm_owners dice de qué entidad es cada uno" {class: data}
 T: "T\ncada componente, con su entidad,\nen orden de id" {class: data}
+component_reference: "component_reference<Tables>...\nlos componentes de cada entidad\nque los tiene todos, en orden de id" {class: data}
 
 create: "1. entity_registry::create()\n\ntoma el último índice liberado;\nlleno, aborta" {
   class: func
@@ -26,13 +29,19 @@ create: "1. entity_registry::create()\n\ntoma el último índice liberado;\nllen
 add: "2. component_table::add()\n\nel componente va al final del denso,\ny se prende su bit" {
   class: func
 }
-destroy: "3. world::destroy()\n\nllama a remove() en cada tabla donde está,\ny libera el índice: el handle deja de valer" {
+destroy_later: "3. entity_registry::destroy_later()\n\nsolo prende la marca: se puede llamar\ndurante un recorrido, y repetirla no hace nada" {
   class: func
 }
-remove: "4. component_table::remove()\n\nel último del denso pasa al hueco,\ncambia su posición y se apaga el bit" {
+destroy_marked: "4. world::destroy_marked()\n\nal terminar el paso, por cada marcada en orden de id:\nllama a remove() en cada tabla donde está, libera\nel índice (el handle deja de valer) y borra la marca" {
   class: func
 }
-for_each: "5. component_table::for_each()\n\nbit prendido → posición → componente:\nel orden lo da el mapa, no el denso" {
+remove: "5. component_table::remove()\n\nel último del denso pasa al hueco,\ncambia su posición y se apaga el bit" {
+  class: func
+}
+for_each: "6. component_table::for_each()\n\nbit prendido y sin marca → posición → componente:\nel orden lo da el mapa, no el denso" {
+  class: func
+}
+query_for_each: "7. table_query::for_each()\n\nlo mismo, con el AND de los mapas\nde bits de todas sus tablas" {
   class: func
 }
 
@@ -40,9 +49,11 @@ entity_registry -> create: {class: flow}
 create -> entity: {class: flow}
 entity -> add: {class: flow}
 entity_registry -> add: "¿vive?" {class: flow}
-entity -> destroy: {class: flow}
-destroy -> entity_registry: "libera el índice" {class: flow}
-destroy -> remove: "en cada tabla"
+entity -> destroy_later: {class: flow}
+destroy_later -> m_marked: {class: flow}
+m_marked -> destroy_marked: "cuáles, en orden" {class: flow}
+destroy_marked -> entity_registry: "libera el índice" {class: flow}
+destroy_marked -> remove: "en cada tabla"
 
 add -> m_present: {class: flow}
 add -> m_positions: {class: flow}
@@ -51,12 +62,20 @@ remove -> m_present: {class: flow}
 remove -> m_positions: {class: flow}
 remove -> m_components: {class: flow}
 
+m_marked -> for_each: "a quién saltar" {class: flow}
 m_present -> for_each: "quiénes, en orden" {class: flow}
 m_positions -> for_each: "dónde está" {class: flow}
 m_components -> for_each: "el componente" {class: flow}
 for_each -> T: {class: flow}
 
+m_marked -> query_for_each: {class: flow}
+m_present -> query_for_each: {class: flow}
+m_positions -> query_for_each: {class: flow}
+m_components -> query_for_each: {class: flow}
+query_for_each -> component_reference: {class: flow}
+
 entity -- example_entity: {class: note}
 m_positions -- example_sparse: {class: note}
 m_components -- example_dense: {class: note}
 T -- example_walk: {class: note}
+component_reference -- example_query: {class: note}

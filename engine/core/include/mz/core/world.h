@@ -8,10 +8,12 @@
 //   game_world w{permanent, 4096};
 //   const entity e = w.entities().create();
 //   w.table<transform>().add(e, {...});
-//   w.destroy(e); // sale de todas sus tablas
+//   w.entities().destroy_later(e); // la marca
+//   w.destroy_marked();            // al terminar el paso: sale de todas sus tablas
 //
-// El juego lista sus componentes una sola vez, en el tipo. Al compilar, destroy() se vuelve
-// un remove por tabla: no hay una lista en ejecución donde se pueda olvidar registrar una.
+// El juego lista sus componentes una sola vez, en el tipo. Al compilar, destruir una entidad se
+// vuelve un remove por tabla: no hay una lista en ejecución donde se pueda olvidar registrar
+// una.
 //
 // Un sistema del engine no conoce el mundo del juego: recibe por parámetro solo las tablas
 // que usa. Así su firma dice qué lee y qué escribe.
@@ -52,12 +54,14 @@ public:
         return std::get<component_table<T>>(m_tables);
     }
 
-    // Saca a la entidad de todas sus tablas y libera su índice. Una que ya no vive aborta en
-    // todos los builds: destruir dos veces es un bug. No se llama mientras se recorre una
-    // tabla.
-    void destroy(entity e) {
-        (remove_from(table<Components>(), e), ...);
-        m_entities.destroy(e);
+    // Destruye las entidades marcadas con destroy_later(): las saca de todas sus tablas y libera
+    // sus índices. El game loop la llama al terminar cada paso, nunca durante un recorrido.
+    //
+    // Va en orden de id porque el registro reusa primero el último índice liberado: el orden
+    // en que se destruye decide qué índices reciben las próximas entidades. En orden de marca,
+    // eso dependería de qué sistema marcó primero.
+    void destroy_marked() {
+        m_entities.destroy_marked([this](entity e) { (remove_from(table<Components>(), e), ...); });
     }
 
 private:

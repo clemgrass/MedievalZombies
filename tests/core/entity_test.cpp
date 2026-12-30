@@ -56,6 +56,38 @@ TEST(EntityRegistryTest, HandlesItDidNotGiveAreNotAlive) {
     EXPECT_FALSE(entities.is_alive(entity{e.index(), e.generation() + 2}));
 }
 
+// Marcar no destruye: hasta el final del paso, la entidad vive y su índice no se reusa.
+TEST(EntityRegistryTest, DestroyLaterOnlyMarks) {
+    arena memory = make_arena();
+    entity_registry entities{memory, 8};
+    const entity marked = entities.create();
+    const entity other = entities.create();
+    entities.destroy_later(marked);
+    EXPECT_TRUE(entities.is_marked(marked));
+    EXPECT_FALSE(entities.is_marked(other));
+    EXPECT_TRUE(entities.is_alive(marked));
+    EXPECT_EQ(entities.size(), 2U);
+    EXPECT_NE(entities.create().index(), marked.index());
+}
+
+// La marca es de la entidad, no de su índice.
+TEST(EntityRegistryTest, HandlesItDidNotGiveAreNotMarked) {
+    arena memory = make_arena();
+    entity_registry entities{memory, 2};
+    const entity e = entities.create();
+    entities.destroy_later(e);
+    EXPECT_FALSE(entities.is_marked(entity{}));
+    EXPECT_FALSE(entities.is_marked(entity{2, e.generation()}));
+    EXPECT_FALSE(entities.is_marked(entity{e.index(), e.generation() + 2}));
+}
+
+TEST(EntityRegistryDeathTest, DestroyLaterOfAnEntityThatIsNotAliveAborts) {
+    arena memory = make_arena();
+    entity_registry entities{memory, 2};
+    EXPECT_DEATH(entities.destroy_later(entity{}),
+                 "tabla \"entidades\": destroy_later de una entidad que no está viva");
+}
+
 // Su capacidad es un contrato: quedarse corta es un error de dimensionamiento.
 TEST(EntityRegistryDeathTest, CreateWhenFullAbortsWithTheName) {
     arena memory = make_arena();

@@ -27,16 +27,28 @@
 #include "mz/core/arena.h"
 #include "mz/core/assert.h"
 #include "mz/core/entity.h"
+#include "mz/core/entity_bitmap.h"
 #include "mz/core/fixed_vector.h"
 
-#include <bit>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <type_traits>
 
 namespace mz::core {
+
+template <component T> class component_table;
+
+template <typename T> inline constexpr bool is_component_table = false;
+template <component T> inline constexpr bool is_component_table<component_table<T>> = true;
+
+// Un component_table<T>, o uno const si solo se lee: lo que recibe una consulta (query.h).
+template <typename T>
+concept any_component_table = is_component_table<std::remove_const_t<T>>;
+
+template <any_component_table... Tables> class table_query;
 
 template <component T> class component_table {
 public:
@@ -46,12 +58,9 @@ public:
         : m_entities(&entities), m_components(memory, entities.capacity(), T::name),
           m_owners(memory, entities.capacity(), T::name),
           m_positions(memory, entities.capacity(), T::name),
-          m_present(memory, word_count(entities.capacity()), T::name) {
+          m_present(memory, entities.capacity(), T::name) {
         while (!m_positions.full()) {
             m_positions.push_back(0);
-        }
-        while (!m_present.full()) {
-            m_present.push_back(0);
         }
     }
 
@@ -64,7 +73,7 @@ public:
         MZ_CHECK(!contains(e), "tabla \"{}\": la entidad {} ya tiene el componente", name(),
                  e.index());
         m_positions[e.index()] = static_cast<std::uint32_t>(m_components.size());
-        m_present[e.index() / word_bits] |= bit_of(e);
+        m_present.set(e.index());
         m_owners.push_back(e);
         ++m_changes;
         return m_components.emplace_back(value);
@@ -84,7 +93,7 @@ public:
         m_positions[m_owners[hole].index()] = hole;
         m_components.pop_back();
         m_owners.pop_back();
-        m_present[e.index() / word_bits] &= ~bit_of(e);
+        m_present.clear(e.index());
         ++m_changes;
     }
 
@@ -106,52 +115,55 @@ public:
     }
 
     // Llama a function(entidad, componente) por cada uno, en orden de id (el índice de la
-    // entidad). La función no puede agregar ni quitar en esta tabla; Debug lo revisa.
+    // entidad), y salta las marcadas para destruirse. La función no puede agregar ni quitar en
+    // esta tabla; Debug lo revisa. Para varios componentes a la vez está query.h.
     template <std::invocable<entity, T &> Function> void for_each(Function function) {
-        for_each_position([&](std::uint32_t i) { function(m_owners[i], m_components[i]); });
+        walk([&](std::uint32_t index) { function(owner_at(index), component_at(index)); });
     }
     template <std::invocable<entity, const T &> Function> void for_each(Function function) const {
-        for_each_position([&](std::uint32_t i) { function(m_owners[i], m_components[i]); });
+        walk([&](std::uint32_t index) { function(owner_at(index), component_at(index)); });
     }
 
     // Los dueños en el orden del denso, que depende de la historia. Para recorrer la
-    // simulación está for_each.
+    // simulación está for_each. Aquí y en size() también cuentan las marcadas para destruirse.
     [[nodiscard]] std::span<const entity> owners() const { return m_owners.span(); }
     [[nodiscard]] std::size_t size() const { return m_components.size(); }
     [[nodiscard]] std::string_view name() const { return m_components.name(); }
 
 private:
-    static constexpr std::uint32_t word_bits = 64;
+    // La consulta recorre varias tablas a la vez: cruza sus mapas de bits.
+    template <any_component_table... Tables> friend class table_query;
 
-    static constexpr std::size_t word_count(std::size_t entities) {
-        return (entities + word_bits - 1) / word_bits;
-    }
-    static constexpr std::uint64_t bit_of(entity e) {
-        return std::uint64_t{1} << (e.index() % word_bits);
-    }
-
-    // Las posiciones en el denso, en orden de id. De cada palabra saca el bit prendido más
-    // bajo hasta que no queda ninguno: 64 entidades sin el componente cuestan una
-    // comparación.
-    template <typename Function> void for_each_position(Function function) const {
+    template <typename Function> void walk(Function function) const {
         const std::uint64_t changes_at_start = m_changes;
-        for (std::uint32_t word = 0; word < m_present.size(); ++word) {
-            std::uint64_t pending = m_present[word];
-            while (pending != 0) {
-                const auto bit = static_cast<std::uint32_t>(std::countr_zero(pending));
-                pending &= pending - 1; // apaga el bit prendido más bajo
-                function(m_positions[(word * word_bits) + bit]);
-                MZ_ASSERT(m_changes == changes_at_start,
-                          "tabla \"{}\": cambió mientras se recorría", name());
-            }
-        }
+        for_each_in_all(
+            m_entities->marked(),
+            [&](std::uint32_t index) {
+                function(index);
+                check_unchanged(changes_at_start);
+            },
+            m_present);
+    }
+
+    // El componente y su dueña, por índice de entidad. Solo si su bit está prendido.
+    [[nodiscard]] entity owner_at(std::uint32_t index) const {
+        return m_owners[m_positions[index]];
+    }
+    [[nodiscard]] T &component_at(std::uint32_t index) { return m_components[m_positions[index]]; }
+    [[nodiscard]] const T &component_at(std::uint32_t index) const {
+        return m_components[m_positions[index]];
+    }
+
+    void check_unchanged(std::uint64_t changes_at_start) const {
+        MZ_ASSERT(m_changes == changes_at_start, "tabla \"{}\": cambió mientras se recorría",
+                  name());
     }
 
     const entity_registry *m_entities;
     fixed_vector<T> m_components;
     fixed_vector<entity> m_owners;
     fixed_vector<std::uint32_t> m_positions;
-    fixed_vector<std::uint64_t> m_present;
+    entity_bitmap m_present;
     // Cuántas altas y bajas hubo. Con el tamaño no alcanza para notar un cambio: quitar uno y
     // agregar otro lo deja igual.
     std::uint64_t m_changes = 0;

@@ -1,6 +1,7 @@
 # Generado por EcsDiagramTest.WritesTheDiagramExample
 # (tests/core/world_test.cpp). No se edita a mano.
 example_entity: "entidades 0 a 4;\nse destruye la 1 (generación 1).\nLa siguiente reusa el índice 1\ncon la generación 3" {class: example}
-example_sparse: "antes: [0][1][-][2][3]\ndespués: [0][-][-][2][1]" {class: example}
-example_dense: "antes: [0][1][3][4]\ndespués: [0][4][3]" {class: example}
-example_walk: "antes: 0, 1, 3, 4\ndespués: 0, 3, 4" {class: example}
+example_sparse: "antes: [0][1][-][2][3]\nmarcada: [0][1][-][2][3]\ndespués: [0][-][-][2][1]" {class: example}
+example_dense: "antes: [0][1][3][4]\nmarcada: [0][1][3][4]\ndespués: [0][4][3]" {class: example}
+example_walk: "antes: 0, 1, 3, 4\nmarcada: 0, 3, 4\ndespués: 0, 3, 4" {class: example}
+example_query: "la 1 y la 3 tienen otro componente.\nantes: 1, 3\nmarcada: 3\ndespués: 3" {class: example}

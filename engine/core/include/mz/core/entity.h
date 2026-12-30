@@ -8,6 +8,7 @@
 
 #include "mz/core/arena.h"
 #include "mz/core/assert.h"
+#include "mz/core/entity_bitmap.h"
 #include "mz/core/handle.h"
 #include "mz/core/pool.h"
 
@@ -38,8 +39,13 @@ concept component = std::copyable<T> && std::is_trivially_copyable_v<T> && requi
 
 template <component... Components> class world;
 
-// Qué entidades viven. Un sistema que solo crea entidades recibe el registro; destruirlas es
-// del mundo, que además las saca de sus tablas.
+// Qué entidades viven, y cuáles se destruyen al terminar el paso. Un sistema que crea o
+// destruye entidades recibe el registro, no el mundo.
+//
+// Destruir va en dos partes. destroy_later() solo marca: se puede llamar en medio de un
+// recorrido, porque ninguna tabla cambia. Los recorridos dejan de visitarla desde ese momento,
+// pero sigue viva y get() todavía encuentra sus componentes: quien tenga su handle (un evento
+// del paso) los puede leer. Al terminar el paso, world::destroy_marked() la destruye.
 //
 // El índice de una entidad nueva es el último que se liberó (pool.h): depende de la historia
 // de altas y bajas, que en un replay es la misma.
@@ -47,7 +53,8 @@ class entity_registry {
 public:
     // Pide a `memory` lugar para `capacity` entidades; si no cabe, la arena aborta.
     entity_registry(arena &memory, std::uint32_t capacity)
-        : m_slots(memory, capacity, "entidades") {}
+        : m_slots(memory, capacity, "entidades"), m_marked(memory, capacity, "entidades marcadas") {
+    }
 
     // No se mueve: cada tabla guarda su dirección, para revisar que la entidad que recibe un
     // componente esté viva.
@@ -66,19 +73,48 @@ public:
         return m_slots.create().value();
     }
 
-    [[nodiscard]] bool is_alive(entity e) const { return m_slots.get(e) != nullptr; }
+    // Marca a la entidad para destruirla al terminar el paso. Marcarla otra vez no hace nada:
+    // dos sistemas pueden decidir lo mismo. Una que ya no vive aborta en todos los builds: su
+    // handle quedó de un paso anterior.
+    void destroy_later(entity e) {
+        MZ_CHECK(is_alive(e),
+                 "tabla \"{}\": destroy_later de una entidad que no está viva (índice {}, "
+                 "generación {})",
+                 m_slots.name(), e.index(), e.generation());
+        m_marked.set(e.index());
+    }
 
-    // Las entidades vivas, y lo más que hubo a la vez.
+    // Una entidad marcada sigue viva hasta que termina el paso.
+    [[nodiscard]] bool is_alive(entity e) const { return m_slots.get(e) != nullptr; }
+    [[nodiscard]] bool is_marked(entity e) const { return is_alive(e) && m_marked.test(e.index()); }
+
+    // Las marcadas, por índice: lo que saltan los recorridos.
+    [[nodiscard]] const entity_bitmap &marked() const { return m_marked; }
+
+    // Las entidades vivas, con las marcadas, y lo más que hubo a la vez.
     [[nodiscard]] std::uint32_t size() const { return m_slots.size(); }
     [[nodiscard]] std::uint32_t peak() const { return m_slots.peak(); }
     [[nodiscard]] std::uint32_t capacity() const { return m_slots.capacity(); }
 
 private:
-    // Privado a propósito: destruir solo aquí dejaría sus componentes en las tablas.
+    // Destruye las marcadas y borra las marcas, en orden de id. Antes de cada una llama a
+    // take_out(entidad), que la saca de las tablas. Privado a propósito: el registro no conoce
+    // las tablas, y destruir solo aquí dejaría los componentes en ellas.
     template <component... Components> friend class world;
-    void destroy(entity e) { m_slots.destroy(e); }
+    template <std::invocable<entity> Function> void destroy_marked(Function take_out) {
+        for (std::uint32_t i = 0; i < m_marked.word_count(); ++i) {
+            while (m_marked.word(i) != 0) {
+                const std::uint32_t index = entity_bitmap::first_index(i, m_marked.word(i));
+                const entity e = m_slots.handle_at(index);
+                take_out(e);
+                m_slots.destroy(e);
+                m_marked.clear(index);
+            }
+        }
+    }
 
     pool<entity_slot> m_slots;
+    entity_bitmap m_marked;
 };
 
 } // namespace mz::core

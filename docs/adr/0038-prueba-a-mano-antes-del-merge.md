@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-12-29
-- **Ticket:** #133
+- **Ticket:** #198
 - **Reemplaza / Reemplazado por:** reemplaza una parte de la Decisión 1.3 del ADR-0014:
   "Qué debo poder explicar" deja de ser obligatoria para cerrar una tarea. El ADR-0037
   repite esa regla en su Decisión y en "Cómo lo defiendo", y ahí también queda reemplazada

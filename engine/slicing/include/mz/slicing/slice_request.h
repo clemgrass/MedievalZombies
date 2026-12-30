@@ -18,8 +18,8 @@ struct slice_request {
     static constexpr std::string_view name = "pedidos de corte";
     core::entity m_target;
     // En coordenadas del mundo: quien emite sabe por dónde pasó la hoja, no cómo está guardada la
-    // malla. El corte lo lleva al espacio del modelo con la transformación (posición y rotación) que
-    // tenía la entidad al emitirse el pedido.
+    // malla. El corte lo lleva al espacio del modelo con la transformación (posición y rotación)
+    // que tenía la entidad al emitirse el pedido.
     core::plane m_plane;
 };
 

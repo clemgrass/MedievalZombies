@@ -5,7 +5,9 @@
 - **Ticket:** #180
 - **Reemplaza / Reemplazado por:** reemplaza una parte del ADR-0014: en la Decisión 1.1,
   la marca `TODO(human)` del modo dirigido; y en Consecuencias, el uso del *Learning
-  output style*, que existía para generar esa marca
+  output style*, que existía para generar esa marca. La regla de no cerrar una tarea sin
+  responder "Qué debo poder explicar", que aquí se repite del ADR-0014, la reemplaza el
+  ADR-0038
 
 ## Contexto y problema
 

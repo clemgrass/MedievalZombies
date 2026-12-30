@@ -9,6 +9,14 @@ Closes #
 <!-- Qué se eligió en cada punto de decisión, contra qué alternativas y por qué. Si no hubo
 ninguno, borra esta sección. -->
 
+## Prueba a mano
+
+<!-- Para todo lo que se pueda jugar o ver, incluido el sonido (ADR-0038): el comando, qué
+probar y qué se debería notar en cada caso. Si no hay nada que probar, dilo y borra la
+casilla. -->
+
+- [ ] El autor lo probó y lo confirmó.
+
 ## Auditoría contra los ADRs
 
 <!-- Resultado de la skill de auditoría. Por cada hallazgo: corregido, ignorado (con el
@@ -27,8 +35,7 @@ Basada en la guía de revisión de código de Google, en orden de importancia.
 - [ ] **Nombres y comentarios:** el código se explica solo, y cada bloque se entiende
       fuera de contexto.
 - [ ] **Estilo:** `clang-format` y `clang-tidy` sin avisos.
-- [ ] **Documentación:** los docs, el `CHANGELOG.md` y "Qué debo poder explicar" del
-      ticket están al día.
+- [ ] **Documentación:** los docs y el `CHANGELOG.md` están al día.
 - [ ] **Diagramas:** si el PR cambia un flujo dibujado, o le da comportamiento a un
       sistema nuevo, su diagrama está al día y los verificadores pasan.
 

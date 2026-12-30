@@ -161,8 +161,10 @@ doesn't check the `sha256`).
 
 There are five presets: `debug` (with AddressSanitizer and UndefinedBehaviorSanitizer),
 `debug-gcc` (the same with GCC, the secondary compiler), `relwithdebinfo` (optimized,
-with symbols and frame pointers, for profiling), `release` and `coverage`. Each one
-builds into `build/<preset>`. To configure, build and test in a single command:
+with symbols and frame pointers, for profiling with `perf` or with
+[Tracy](docs/process/profiling.md), which CMake downloads the first time), `release` and
+`coverage`. Each one builds into `build/<preset>`. To configure, build and test in a single
+command:
 
 ```bash
 cmake --workflow --preset debug      # or debug-gcc; relwithdebinfo and release don't run tests

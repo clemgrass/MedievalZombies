@@ -163,8 +163,9 @@ de la misma versión instalado en otra carpeta: `-DMZ_BLENDER=<ruta>` (no verifi
 
 Hay cinco presets: `debug` (con AddressSanitizer y UndefinedBehaviorSanitizer),
 `debug-gcc` (lo mismo con GCC, el compilador secundario), `relwithdebinfo` (optimizado,
-con símbolos y *frame pointers*, para perfilar), `release` y `coverage`. Cada uno compila
-en `build/<preset>`. Configurar, compilar y probar en un solo comando:
+con símbolos y *frame pointers*, para perfilar con `perf` o con
+[Tracy](docs/process/profiling.md), que CMake baja la primera vez), `release` y `coverage`.
+Cada uno compila en `build/<preset>`. Configurar, compilar y probar en un solo comando:
 
 ```bash
 cmake --workflow --preset debug      # o debug-gcc; relwithdebinfo y release no corren tests

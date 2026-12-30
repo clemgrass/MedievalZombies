@@ -5,6 +5,7 @@
 #include "mz/core/assert.h"
 #include "mz/core/mat.h"
 #include "mz/core/mesh_format.h"
+#include "mz/core/zone.h"
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/check.h"
 #include "mz/gpu/device.h"
@@ -156,6 +157,7 @@ mesh_pass::~mesh_pass() {
 void mesh_pass::record(VkCommandBuffer commands, gpu::frame_ring &ring,
                        const core::mat4 &view_projection,
                        std::span<const mesh_instance> objects) const {
+    MZ_ZONE();
     MZ_CHECK(objects.size() <= max_objects, "{} objetos en un frame, y caben {}", objects.size(),
              max_objects);
 

@@ -1,6 +1,7 @@
 #include "mz/slicing/contours.h"
 
 #include "mz/core/assert.h"
+#include "mz/core/zone.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +28,7 @@ core::result<section_contours, open_contour> chain_contours(const sliceable_mesh
                                                             const mesh_section &section,
                                                             core::arena &out,
                                                             core::scratch_arenas &scratch) {
+    MZ_ZONE();
     MZ_ASSERT(mesh.m_shells.size() == mesh.m_vertices.size(),
               "{} cáscaras para una malla de {} vértices", mesh.m_shells.size(),
               mesh.m_vertices.size());

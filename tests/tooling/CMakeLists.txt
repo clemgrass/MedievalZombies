@@ -114,6 +114,33 @@ mz_subset_path_test(tooling.subset.sdl_platform_public_header
 mz_subset_path_test(tooling.subset.sdl_platform_source engine/platform/src/leak.cpp)
 mz_subset_path_test(tooling.subset.sdl_platform_tests tests/platform/leak_test.cpp)
 
+# Tracy: el engine usa las macros de mz/core/zone.h, el único archivo que lo nombra.
+mz_tooling_test(tooling.subset.tracy_include
+    COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/tracy_outside_zone.cpp
+    EXPECT "tracy_outside_zone\\.cpp:4: Tracy solo se nombra en mz/core/zone\\.h")
+mz_tooling_test(tooling.subset.tracy_macro
+    COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/tracy_outside_zone.cpp
+    EXPECT "tracy_outside_zone\\.cpp:6: Tracy solo se nombra en mz/core/zone\\.h")
+
+# Las zonas en los binarios (zones.sh). Un build con la traza no es ni release ni
+# relwithdebinfo: le sobra la traza y le faltan las zonas, así que los dos chequeos tienen que
+# fallar sobre él. Que pasen sobre los suyos lo comprueba build.sh en la CI.
+function(mz_zones_fails_test preset expected)
+    mz_tooling_test(tooling.zones.${preset}_fails
+        COMMAND ${CMAKE_COMMAND}
+            -DSCRIPT=${tools_dir}/zones.sh
+            -DPRESET=${preset}
+            -DFILE=${PROJECT_BINARY_DIR}
+            -DEXPECT=${expected}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/run_check_fails_case.cmake)
+endfunction()
+
+if(MZ_FUNCTION_TRACE)
+    mz_zones_fails_test(release "libengine_core\\.a: .*trace_function")
+    mz_zones_fails_test(relwithdebinfo
+        "engine_slicing: [1-9][0-9]* MZ_ZONE en el código y 0 zonas en el binario")
+endif()
+
 # Qué cambió un PR: de esta decisión dependen los jobs que la CI salta, y un salto cuenta
 # como éxito. Cada caso es un repo git temporal donde el PR agrega un solo archivo.
 function(mz_changes_test test_name changed_file expected)

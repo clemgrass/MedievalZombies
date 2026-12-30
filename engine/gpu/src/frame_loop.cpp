@@ -3,6 +3,7 @@
 #include "load.h"
 
 #include "mz/core/assert.h"
+#include "mz/core/zone.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/swapchain.h"
 
@@ -85,6 +86,7 @@ frame_loop::~frame_loop() {
 }
 
 std::optional<frame> frame_loop::begin(const swapchain &output) {
+    MZ_ZONE();
     const slot &current = m_slots[m_current];
 
     // Los cuatro pasos, cada uno por separado (el orden, abajo):
@@ -160,6 +162,7 @@ std::optional<frame> frame_loop::begin(const swapchain &output) {
 
 present_result frame_loop::end(const frame &current, const swapchain &output,
                                VkPipelineStageFlags2 image_wait_stage) {
+    MZ_ZONE();
     const slot &used = m_slots[m_current];
     const VkSemaphore rendered = output.at(current.m_image_index).m_rendered;
     detail::check_call(m_functions.vkEndCommandBuffer(current.m_commands), "vkEndCommandBuffer");

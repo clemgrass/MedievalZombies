@@ -1,5 +1,7 @@
 #include "mz/renderer/placement.h"
 
+#include "mz/core/zone.h"
+
 #include <vulkan/vulkan_core.h>
 
 #include <algorithm>
@@ -38,6 +40,7 @@ VkRect2D rect(const span_1d &x, const span_1d &y) {
 } // namespace
 
 placement place_image(VkExtent2D image, VkExtent2D window) {
+    MZ_ZONE();
     const std::uint32_t fits = std::min(window.width / image.width, window.height / image.height);
     const std::uint32_t factor = std::max(fits, 1U);
     const axis x = place_axis(image.width, window.width, factor);

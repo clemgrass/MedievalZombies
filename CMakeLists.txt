@@ -11,6 +11,7 @@ list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 include(mz_module)
 include(mz_sdl3)
 include(mz_vulkan)
+include(mz_tracy)
 include(mz_cook)
 include(mz_shaders)
 

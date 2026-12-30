@@ -2,6 +2,7 @@
 
 #include "mz/core/assert.h"
 #include "mz/core/scalar.h"
+#include "mz/core/zone.h"
 
 #include <cmath>
 #include <cstddef>
@@ -53,6 +54,7 @@ public:
     [[nodiscard]] const ring_link &around(std::uint32_t point) const { return m_links[point]; }
 
     void cut(std::uint32_t ear) {
+        MZ_TRACE_ONLY();
         const auto [previous, next] = m_links[ear];
         m_links[previous].m_next = next;
         m_links[next].m_previous = previous;
@@ -69,6 +71,7 @@ public:
     // aristas de una púa caen justo sobre los lados de otro triángulo. Después, la primera oreja.
     // Y si no hay ninguna, la esquina más plana.
     [[nodiscard]] choice choose(std::uint32_t start, std::size_t count) const {
+        MZ_TRACE_ONLY();
         std::uint32_t corner = start;
         for (std::size_t i = 0; i < count; ++i) {
             if (is_collapsed(corner)) {
@@ -90,6 +93,7 @@ private:
     // Convexa, y sin otro punto en su triángulo, borde incluido. Uno sobre la diagonal nueva
     // quedaría alineado con ella, y más adelante daría un triángulo sin área.
     [[nodiscard]] bool is_ear(std::uint32_t corner) const {
+        MZ_TRACE_ONLY();
         if (corner_area(corner) <= 0.0F) {
             return false;
         }
@@ -124,6 +128,7 @@ private:
     // La esquina de menor área entre las `count` que quedan, desde `start`: la que menos cambia la
     // forma de lo que falta. Si está alineada con sus vecinas, no la cambia.
     [[nodiscard]] std::uint32_t flattest(std::uint32_t start, std::size_t count) const {
+        MZ_TRACE_ONLY();
         std::uint32_t best = start;
         float best_area = std::numeric_limits<float>::infinity();
         std::uint32_t corner = start;
@@ -174,6 +179,7 @@ private:
 
 triangulation triangulate_polygon(std::span<const core::vec2> points, core::arena &out,
                                   core::scratch_arenas &scratch) {
+    MZ_ZONE();
     MZ_CHECK(points.size() >= 3, "un polígono de {} puntos no se puede triangular", points.size());
 
     triangulation result{.m_triangles = {out, points.size() - 2, "triángulos del polígono"},

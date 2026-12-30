@@ -2,6 +2,7 @@
 
 #include "barrier.h"
 
+#include "mz/core/zone.h"
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/check.h"
 #include "mz/gpu/device.h"
@@ -75,6 +76,7 @@ VkImageView frame_target::view_of(VkImage image, VkFormat format, VkImageAspectF
 }
 
 void frame_target::begin(VkCommandBuffer commands, VkClearColorValue background) const {
+    MZ_ZONE();
     // Las dos parten de UNDEFINED: lo del frame anterior no importa, porque empiezan limpias.
     // Pero ese frame puede seguir en la GPU, y hay que esperarlo: el color, a que el blit lo
     // termine de leer (leer no deja nada que hacer visible, así que va sin acceso), y la
@@ -119,6 +121,7 @@ void frame_target::begin(VkCommandBuffer commands, VkClearColorValue background)
 }
 
 void frame_target::end(VkCommandBuffer commands) const {
+    MZ_ZONE();
     m_functions.vkCmdEndRendering(commands);
     const image_use copied{.m_stage = VK_PIPELINE_STAGE_2_BLIT_BIT,
                            .m_access = VK_ACCESS_2_TRANSFER_READ_BIT,

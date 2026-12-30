@@ -2,6 +2,7 @@
 
 #include "barrier.h"
 
+#include "mz/core/zone.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
 #include "mz/gpu/functions.h"
@@ -28,6 +29,7 @@ void set_corners(std::span<VkOffset3D, 2> corners, const VkRect2D &rect) {
 } // namespace
 
 void record_blit(const gpu::device &gpu, const gpu::frame &current, const frame_target &scene) {
+    MZ_ZONE();
     const gpu::device_functions &vk = gpu.functions();
     const VkCommandBuffer commands = current.m_commands;
     const placement placed = place_image(internal_size, current.m_extent);

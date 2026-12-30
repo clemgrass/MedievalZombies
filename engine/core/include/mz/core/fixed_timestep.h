@@ -42,6 +42,16 @@ public:
     // pausa y la espera de una zona. El alfa no cambia, así que la imagen queda quieta.
     void hold(std::uint64_t now_ns);
 
+    // Cuándo termina uno de los pasos del último advance(), en la misma hora que `now_ns`.
+    // `steps_after` es cuántos corren después de él en el mismo frame: 0 para el último. Con esto
+    // se sabe a qué paso pertenece algo que pasó en un instante: al primero que termina después.
+    //
+    // Lo que dura un paso no es un número entero de nanosegundos, así que se redondea hacia
+    // arriba: para una hora entera, estar antes del final redondeado o del exacto es lo mismo.
+    //
+    // Después de un tirón que descarta tiempo, los pasos cubren lo más reciente.
+    [[nodiscard]] std::uint64_t step_end_ns(std::uint32_t steps_after) const;
+
     // Qué parte de un paso quedó en el acumulador, en [0, 1).
     [[nodiscard]] float alpha() const;
 

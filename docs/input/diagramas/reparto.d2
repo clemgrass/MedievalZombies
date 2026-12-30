@@ -1,0 +1,53 @@
+# El reparto del input en engine/input, nivel de proceso: guardar los eventos leídos, saber cuándo
+# termina cada paso y darle lo que le toca. Las funciones son las de mz/input/pending_input.h y
+# mz/core/fixed_timestep.h; el ejemplo lo escribe InputDiagramTest.WritesTheDiagramExample
+# (tests/input/diagram_test.cpp).
+...@../../diagramas/leyenda
+...@"reparto.ejemplo.d2"
+
+direction: down
+
+title: |md
+  # Reparto del input, nivel de proceso
+
+  Una vez por evento, guardarlo (1). En cada frame, contar los pasos (2). En cada paso, su final (3) y lo que le toca (4).
+| {near: top-center; width: 720}
+
+event: "event\nqué pasó y cuándo, tal como\nlo entrega platform" {class: data}
+m_events: "pending_input::m_events\nlos eventos que ningún paso usó,\nhasta 2048" {class: queue}
+m_overflow: "pending_input::m_overflow\nlo que no cupo, ya sumado" {class: data}
+fixed_timestep: "fixed_timestep\nel reloj de los pasos" {class: data}
+step_end_ns: "std::uint64_t\nel final del paso" {class: data}
+step_input: "step_input\nlo que recibe el paso: cada botón con\nsus presiones, sus sueltas y si quedó\napretado, y la suma del movimiento\ndel mouse" {class: data}
+
+receive: "1. pending_input::receive()\n\nuna hora futura cuenta como la de la lectura;\nun botón nunca queda antes que\nsu propio evento anterior" {
+  class: func
+}
+advance: "2. fixed_timestep::advance()\n\ncuántos pasos corren en este frame" {
+  class: func
+}
+step_end: "3. fixed_timestep::step_end_ns()\n\ncuándo termina este paso" {
+  class: func
+}
+take_step: "4. pending_input::take_step()\n\nsuma todo lo que pasó antes de ese final;\nel resto sigue esperando" {
+  class: func
+}
+
+receive -> advance: "cuando se leyeron todos"
+advance -> step_end: "una vez por paso"
+step_end -> take_step
+
+event -> receive: {class: flow}
+receive -> m_events: {class: flow}
+receive -> m_overflow: "si no cabe" {class: flow}
+advance -> fixed_timestep: {class: flow}
+fixed_timestep -> step_end: {class: flow}
+step_end -> step_end_ns: {class: flow}
+step_end_ns -> take_step: {class: flow}
+m_events -> take_step: {class: flow}
+m_overflow -> take_step: "después de lo guardado" {class: flow}
+take_step -> step_input: {class: flow}
+
+event -- example_event: {class: note}
+step_end_ns -- example_step_end: {class: note}
+step_input -- example_step_input: {class: note}

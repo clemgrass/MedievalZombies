@@ -27,6 +27,17 @@ std::uint32_t fixed_timestep::advance(std::uint64_t now_ns) {
 
 void fixed_timestep::hold(std::uint64_t now_ns) { m_last_ns = now_ns; }
 
+std::uint64_t fixed_timestep::step_end_ns(std::uint32_t steps_after) const {
+    MZ_TRACE_ONLY();
+    MZ_ASSERT(steps_after < max_steps,
+              "un frame corre hasta {} pasos, y se pidió uno con {} después", max_steps,
+              steps_after);
+    // El último paso termina donde empieza lo que quedó en el acumulador.
+    const std::uint64_t end =
+        m_last_ns * steps_per_second - m_accumulated - steps_after * step_units;
+    return (end + steps_per_second - 1) / steps_per_second;
+}
+
 float fixed_timestep::alpha() const {
     MZ_TRACE_ONLY();
     // Un resto a pocos nanosegundos del paso, dividido en float, se redondea a 1.

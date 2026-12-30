@@ -4,6 +4,7 @@ add_subdirectory(support)
 add_subdirectory(platform)
 add_subdirectory(gpu)
 add_subdirectory(core)
+add_subdirectory(input)
 add_subdirectory(resources)
 add_subdirectory(slicing)
 add_subdirectory(renderer)
@@ -19,6 +20,7 @@ mz_add_coverage_target(
     GOAL
         engine/core
         engine/gpu
+        engine/input
         engine/platform
         engine/renderer
         engine/resources

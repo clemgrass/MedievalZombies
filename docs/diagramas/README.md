@@ -44,6 +44,8 @@ El nivel de abajo:
   armar los pedazos).
 - [`resources/diagramas/`](../resources/diagramas/README.md): la carga de un recurso en
   `engine/resources` (abrir el paquete, encontrar el recurso, leerlo y validarlo).
+- [`input/diagramas/`](../input/diagramas/README.md): el reparto del input en `engine/input`
+  (guardar los eventos con su hora y darle a cada paso lo que pasó antes de su final).
 
 El piloto de la investigación quedó como historial en
 [`research/diagramas-piloto/`](../research/diagramas-piloto/README.md).

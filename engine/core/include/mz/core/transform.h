@@ -22,7 +22,9 @@
 #include "mz/core/component_table.h"
 #include "mz/core/mat.h"
 #include "mz/core/quat.h"
+#include "mz/core/state_hasher.h"
 #include "mz/core/vec.h"
+#include "mz/core/zone.h"
 
 #include <string_view>
 
@@ -34,8 +36,18 @@ struct transform {
     quat m_rotation;
 };
 
+// Lo que cuenta para el hash del estado (state_hash.h).
+inline void hash_fields(state_hasher &h, const transform &t) {
+    MZ_TRACE_ONLY();
+    const auto &[position, rotation] = t;
+    h.mix(position);
+    h.mix(rotation);
+}
+
 struct previous_transform {
     static constexpr std::string_view name = "transform anterior";
+    // Solo la lee el render, para interpolar: no cuenta para el hash.
+    static constexpr bool is_presentation = true;
     transform m_value;
 };
 

@@ -36,6 +36,7 @@
 #include "mz/core/result.h"
 
 #include <algorithm>
+#include <concepts>
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -137,6 +138,15 @@ public:
             return {};
         }
         return handle<T>{index, m_generations[index]};
+    }
+
+    // Llama a function(índice, generación) por cada slot libre, en el orden en que create() los va
+    // a entregar. Es lo que decide los próximos handles.
+    template <std::invocable<std::uint32_t, std::uint32_t> Function>
+    void for_each_free(Function function) const {
+        for (std::uint32_t i = m_free_head; i != m_capacity; i = m_slots[i].m_next_free) {
+            function(i, m_generations[i]);
+        }
     }
 
     // Los objetos vivos.

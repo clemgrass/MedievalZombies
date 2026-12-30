@@ -88,6 +88,16 @@ public:
     [[nodiscard]] bool is_alive(entity e) const { return m_slots.get(e) != nullptr; }
     [[nodiscard]] bool is_marked(entity e) const { return is_alive(e) && m_marked.test(e.index()); }
 
+    // La entidad viva con ese índice, o la nula si no hay ninguna.
+    [[nodiscard]] entity entity_at(std::uint32_t index) const { return m_slots.handle_at(index); }
+
+    // Llama a function(índice, generación) por cada índice libre, en el orden en que create() los
+    // va a entregar.
+    template <std::invocable<std::uint32_t, std::uint32_t> Function>
+    void for_each_free(Function function) const {
+        m_slots.for_each_free(function);
+    }
+
     // Las marcadas, por índice: lo que saltan los recorridos.
     [[nodiscard]] const entity_bitmap &marked() const { return m_marked; }
 

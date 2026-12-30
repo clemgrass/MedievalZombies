@@ -1,0 +1,52 @@
+# El hash del estado en engine/core, nivel de proceso: recorrer el registro y las tablas, y mezclar
+# cada campo. Las funciones son las de mz/core/state_hash.h y mz/core/state_hasher.h; el ejemplo lo
+# escribe StateHashDiagramTest.WritesTheDiagramExample (tests/core/state_hash_test.cpp).
+...@../../diagramas/leyenda
+...@"hash-del-estado.ejemplo.d2"
+
+direction: down
+
+title: |md
+  # Hash del estado, nivel de proceso
+
+  Entre dos pasos: empezar (1), mezclar el registro (2) y, por cada tabla (3), los campos de cada
+  componente (4), byte por byte (5).
+| {near: top-center; width: 720}
+
+world: "world<Components...>\nsin entidades marcadas" {class: data}
+entity_registry: "entity_registry\nqué entidades viven y\nqué índices están libres" {class: data}
+component_table: "component_table<T>\nuna por cada tipo de componente" {class: data}
+state_hasher: "state_hasher\nel hash hasta ahora" {class: data}
+uint64_t: "std::uint64_t\nel hash del estado" {class: data}
+
+state_hash: "1. state_hash()\n\ncon entidades marcadas, aborta en Debug" {
+  class: func
+}
+hash_registry: "2. hash_registry()\n\nlas vivas, en orden de id, y los índices\nlibres, en el orden en que se entregan" {
+  class: func
+}
+hash_table: "3. hash_table()\n\nuna vez por tabla, en orden de id;\nsalta las de presentación" {
+  class: func
+}
+hash_fields: "4. hash_fields()\n\nla escribe cada componente:\nnombra todos sus campos" {
+  class: func
+}
+mix: "5. state_hasher::mix()\n\npor cada byte del campo:\nxor y multiplicación (FNV-1a)" {
+  class: func
+}
+
+world -> state_hash: {class: flow}
+state_hash -> hash_registry: "primero"
+state_hash -> hash_table: "después, por cada tabla"
+hash_table -> hash_fields: "por cada componente"
+hash_registry -> mix: "por cada índice y generación"
+hash_fields -> mix: "por cada campo"
+
+entity_registry -> hash_registry: {class: flow}
+component_table -> hash_table: {class: flow}
+mix -> state_hasher: {class: flow}
+state_hasher -> uint64_t: "value()" {class: flow}
+
+entity_registry -- example_registry: {class: note}
+component_table -- example_table: {class: note}
+uint64_t -- example_hash: {class: note}

@@ -109,6 +109,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
   generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas y la
   lectura de los assets cocinados),
+  `core/` suma cuatro ejecutables chicos, uno por nivel de `-O0` a `-O3`, que comparan el hash del
+  estado (`mz/core/state_hash.h`) contra uno guardado,
   `regression/` (los bugs, flujo *xfail*),
   `toolchain/` (los *sanitizers* y los *death tests*), `tools/` (el cocinador de assets:
   su biblioteca sobre los `.gltf` chicos de `fixtures/`, que genera `make_gltf.py`, y la

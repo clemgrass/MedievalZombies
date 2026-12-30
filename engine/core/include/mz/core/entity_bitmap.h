@@ -12,6 +12,7 @@
 #include "mz/core/arena.h"
 #include "mz/core/fixed_vector.h"
 
+#include <algorithm>
 #include <bit>
 #include <concepts>
 #include <cstdint>
@@ -35,6 +36,11 @@ public:
     void clear(std::uint32_t index) { m_words[index / word_bits] &= ~bit_of(index); }
     [[nodiscard]] bool test(std::uint32_t index) const {
         return (m_words[index / word_bits] & bit_of(index)) != 0;
+    }
+
+    // Si hay alguna.
+    [[nodiscard]] bool any() const {
+        return std::ranges::any_of(m_words.span(), [](std::uint64_t word) { return word != 0; });
     }
 
     // Los bits de las entidades [64 * i, 64 * i + 64).

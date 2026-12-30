@@ -1,0 +1,31 @@
+# Diagramas de la base del engine
+
+Los diagramas de `engine/core`, tal como está construido. Las reglas y la leyenda están en
+[`docs/diagramas/`](../../diagramas/README.md), el nivel de arriba
+([ADR-0030](../../adr/0030-diagramas-tecnicos.md)). Las decisiones que implementan son las del
+[ADR-0012](../../adr/0012-arquitectura-del-engine.md) y el
+[ADR-0010](../../adr/0010-estrategia-de-memoria.md).
+
+## El ECS (proceso)
+
+Crear una entidad, darle un componente, destruirla y recorrer la tabla en orden de id.
+
+![El ECS, nivel de proceso](ecs.svg)
+
+Fuente: [`ecs.d2`](ecs.d2). El ejemplo, [`ecs.ejemplo.d2`](ecs.ejemplo.d2), lo escribe el test
+`EcsDiagramTest.WritesTheDiagramExample` (`tests/core/world_test.cpp`) y lo compara con el de
+esta carpeta (cómo funciona, en
+[`docs/diagramas/`](../../diagramas/README.md#el-ejemplo-de-un-diagrama-de-proceso)).
+
+**Lo que se lee en el diagrama:**
+
+- **Al destruir la entidad 1, la 4 ocupa su lugar en el denso.** Era la última, y moverla deja
+  el arreglo sin huecos sin correr a las demás. Solo cambia una posición del disperso: la de
+  la 4, que pasa de 3 a 1.
+- **El denso queda en el orden 0, 4, 3, y el recorrido sigue siendo 0, 3, 4.** El orden sale del
+  mapa de bits, que solo dice quién tiene el componente. El del denso depende de qué se agregó
+  y se quitó antes.
+- **Un guion en el disperso es una entidad sin el componente.** En el código no hay una marca:
+  queda un número viejo, que no vale porque el dueño que está en esa posición es otro.
+- **La generación salta de 1 a 3.** Sube al crear y al destruir, así que es impar si la entidad
+  vive. Un handle viejo a la entidad 1 tiene el índice correcto y la generación equivocada.

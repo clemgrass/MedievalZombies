@@ -1,8 +1,8 @@
 # El frame completo, nivel de frame: el reloj, los pasos de simulación, el alfa y el render. Las
 # funciones son las de mz/core/game_loop.h, mz/core/fixed_timestep.h, mz/core/transform.h,
-# mz/core/world.h, mz/core/arena.h y game/src/scene.h. Los ejemplos van escritos a mano, como pide
-# el ADR-0030 en este nivel; sus números son los de FixedTimestepTest
-# (tests/core/fixed_timestep_test.cpp).
+# mz/core/world.h, mz/core/arena.h, mz/input/pending_input.h, mz/input/action_map.h y
+# game/src/scene.h. Los ejemplos van escritos a mano, como pide el ADR-0030 en este nivel; sus
+# números son los de FixedTimestepTest (tests/core/fixed_timestep_test.cpp).
 ...@leyenda
 
 direction: down
@@ -10,11 +10,12 @@ direction: down
 title: |md
   # El frame completo, nivel de frame
 
-  La simulación avanza en pasos de 1/60 s (3 a 6, de 0 a 8 veces) y el render dibuja una vez,
-  entre los dos últimos pasos (7 a 10).
+  La simulación avanza en pasos de 1/60 s (3 a 7, de 0 a 8 veces) y el render dibuja una vez,
+  entre los dos últimos pasos (8 a 11).
 | {near: top-center; width: 720}
 
 now_ns: "now_ns\nla hora del reloj, leída\nuna vez por frame" {class: data}
+m_events: "pending_input::m_events\nlos eventos del teclado y del mouse,\nleídos una vez por frame" {class: queue}
 m_accumulated: "fixed_timestep::m_accumulated\nel tiempo que todavía\nno se simuló" {class: data}
 whole_steps: "whole_steps\ncuántos pasos tocan: de 0 a 8" {class: data}
 alpha: "alpha\nqué parte de un paso sobró,\nen [0, 1)" {class: data}
@@ -34,33 +35,39 @@ advance: "2. fixed_timestep::advance()\n\nsuma el tiempo del frame, con tope de 
 step: "Un paso, de 0 a 8 veces" {
   class: system
   label.near: top-left
+  # Con el tamaño por defecto, la flecha de los eventos lo cruza.
+  style.font-size: 22
   save_previous: "3. save_previous()\n\ncopia el actual al anterior,\nantes de que nadie lo mueva" {
     class: func
   }
-  simulate_step: "4. simulate_step()\n\nlos sistemas del juego:\nhoy, solo mover el poste" {
+  build_actions: "4. pending_input::take_step()\ny action_map::step()\n\nsuma los eventos de este paso (step_input) y\narma sus acciones, con el contexto que dejó\nel paso anterior" {
     class: func
   }
-  destroy_marked: "5. world::destroy_marked()\n\ndestruye lo que el paso marcó" {
+  simulate_step: "5. simulate_step()\n\nlos sistemas del juego:\nhoy, solo mover el poste" {
     class: func
   }
-  reset: "6. arena::reset()\n\nvacía la arena del paso" {
+  destroy_marked: "6. world::destroy_marked()\n\ndestruye lo que el paso marcó" {
     class: func
   }
-  save_previous -> simulate_step
+  reset: "7. arena::reset()\n\nvacía la arena del paso" {
+    class: func
+  }
+  save_previous -> build_actions
+  build_actions -> simulate_step
   simulate_step -> destroy_marked
   destroy_marked -> reset
 }
 
-alpha_of: "7. fixed_timestep::alpha()\n\nla sobra del acumulador,\ndividida por lo que dura un paso" {
+alpha_of: "8. fixed_timestep::alpha()\n\nla sobra del acumulador,\ndividida por lo que dura un paso" {
   class: func
 }
-instances_to_draw: "8. instances_to_draw()\n\npor cada entidad con malla: si tiene anterior,\ninterpolate(); si no, donde está" {
+instances_to_draw: "9. instances_to_draw()\n\npor cada entidad con malla: si tiene anterior,\ninterpolate(); si no, donde está" {
   class: func
 }
-record: "9. mesh_pass::record()\n\ngraba el dibujo, con la cámara de este frame;\nel resto del render, hasta presentar,\nestá en frame-minimo.d2" {
+record: "10. mesh_pass::record()\n\ngraba el dibujo, con la cámara de este frame;\nel resto del render, hasta presentar,\nestá en frame-minimo.d2" {
   class: func
 }
-frame_reset: "10. arena::reset()\n\nvacía la arena del frame" {
+frame_reset: "11. arena::reset()\n\nvacía la arena del frame" {
   class: func
 }
 
@@ -70,6 +77,7 @@ advance -> m_accumulated: "guarda lo que sobra" {class: flow}
 advance -> whole_steps: {class: flow}
 whole_steps -> step.save_previous: "cuántas veces" {class: flow}
 
+m_events -> step.build_actions: "los de este paso;\nel detalle está en reparto.d2" {class: flow}
 transform -> step.save_previous: {class: flow}
 step.save_previous -> previous_transform: {class: flow}
 step.simulate_step -> transform: "lo mueve" {class: flow}

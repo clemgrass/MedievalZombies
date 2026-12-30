@@ -23,6 +23,10 @@
 #include "mz/gpu/surface.h"
 #include "mz/gpu/swapchain.h"
 #include "mz/gpu/uploader.h"
+#include "mz/input/action.h"
+#include "mz/input/action_map.h"
+#include "mz/input/controls.h"
+#include "mz/input/pending_input.h"
 #include "mz/platform/context.h"
 #include "mz/platform/event.h"
 #include "mz/platform/message_box.h"
@@ -75,6 +79,9 @@ constexpr std::size_t temporary_arena_size = std::size_t{4} << 20U;
 // El ECS entero, para esta cantidad de entidades.
 constexpr std::uint32_t max_entities = 4096;
 constexpr std::size_t world_size = std::size_t{1} << 20U;
+// La cola del input: 2048 eventos de 32 bytes, y lugar para alinearla.
+constexpr std::size_t input_size = std::size_t{68} << 10U;
+static_assert(input_size > mz::input::pending_input::max_events * sizeof(event));
 
 // Hasta 3,5 m: la pared está a 4 m del poste.
 MZ_CVAR mz::core::cvar<float> orbit_radius{
@@ -191,7 +198,8 @@ int main(int argc, char **argv) {
     if (!main_window) {
         return fail_platform("No se pudo crear la ventana");
     }
-    // El juego todavía no usa el mouse, así que solo lo captura la traza.
+    // Nada se guía todavía con el mouse, y sin un menú de pausa el cursor quedaría encerrado: solo
+    // lo captura la traza.
     const bool trace_input = mz::game::input_trace_requested();
     if (trace_input && !main_window->set_relative_mouse(true)) {
         return fail_platform("No se pudo capturar el mouse");
@@ -251,11 +259,12 @@ int main(int argc, char **argv) {
         return fail(models.error());
     }
 
-    // El mundo y la memoria temporal del loop.
+    // El mundo, el input y la memoria temporal del loop.
     auto world_block = mz::core::region::create("mundo", world_size);
+    auto input_block = mz::core::region::create("input", input_size);
     auto step_block = mz::core::region::create("arena del paso", temporary_arena_size);
     auto frame_block = mz::core::region::create("arena del frame", temporary_arena_size);
-    if (!world_block || !step_block || !frame_block) {
+    if (!world_block || !input_block || !step_block || !frame_block) {
         return fail("No hay memoria suficiente para iniciar el juego.");
     }
 
@@ -290,22 +299,29 @@ int main(int argc, char **argv) {
     // cierra el juego: va a abrir la pausa.
     window_state state;
     bool drawing = true;
+    mz::core::arena input_memory{std::move(input_block).value()};
+    mz::input::pending_input pending{input_memory};
+    mz::input::action_map actions{mz::input::default_controls()};
     // El reloj del loop empieza aquí: lo que tardó la carga no cuenta como tiempo de juego.
     mz::core::game_loop loop{std::move(step_block).value(), std::move(frame_block).value(),
                              platform->now_ns()};
-    const auto receive = [&](const event &received) {
-        if (trace_input) {
-            mz::game::trace_event(*platform, received);
-        }
-        apply(received, state);
-    };
     while (true) {
         // Sin dibujar, nada frena la vuelta (con FIFO la frena el vsync): se espera el
         // próximo evento, hasta un frame.
-        if (!drawing) {
-            if (const std::optional<event> received = platform->wait_event(idle_frame_ms)) {
-                receive(*received);
+        const std::optional<event> awaited =
+            drawing ? std::nullopt : platform->wait_event(idle_frame_ms);
+        // La hora del frame se lee antes que los eventos: uno que llega mientras se leen es del
+        // frame siguiente.
+        const std::uint64_t now_ns = platform->now_ns();
+        const auto receive = [&](const event &received) {
+            if (trace_input) {
+                mz::game::trace_event(*platform, received);
             }
+            apply(received, state);
+            pending.receive(received, now_ns);
+        };
+        if (awaited) {
+            receive(*awaited);
         }
         while (const std::optional<event> received = platform->poll_event()) {
             receive(*received);
@@ -317,9 +333,20 @@ int main(int argc, char **argv) {
         // Tamaño 0: en Windows, la ventana minimizada. Un swapchain no puede medir 0.
         const VkExtent2D size = pixels_of(*main_window);
         drawing = !state.m_minimized && size.width != 0 && size.height != 0;
-        const std::uint64_t now_ns = platform->now_ns();
+        if (!drawing) {
+            // Sin pasos nadie consume el input. Si se guardara, al volver caería todo junto en el
+            // primero.
+            static_cast<void>(actions.step(pending.take_step(now_ns)));
+        }
 
-        const auto simulate = [&](mz::core::arena &) { mz::game::simulate_step(world); };
+        const auto simulate = [&](mz::core::arena &, std::uint64_t step_end_ns) {
+            // TODO(#152): simulate_step las recibe cuando exista el corte de prueba.
+            const mz::input::step_actions &step = actions.step(pending.take_step(step_end_ns));
+            if (trace_input) {
+                mz::game::trace_actions(step);
+            }
+            mz::game::simulate_step(world);
+        };
         const auto render = [&](mz::core::arena &frame_memory, float alpha) {
             MZ_PLOT("alfa", alpha);
             if (!drawing) {

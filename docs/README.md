@@ -41,7 +41,7 @@ docs/
 ├── levels/          niveles y escenas: README, adr/, research/
 ├── camera/          cámara: README, adr/, research/
 ├── resources/       la carga de recursos: README, diagramas/ (su ADR, el 0028, es transversal)
-├── input/           el input: README, diagramas/ (su ADR, el 0032, es transversal)
+├── input/           el input: README, diagramas/ (sus ADRs, el 0032 y el 0039, son transversales)
 └── performance/     rendimiento: README y presupuestos por sistema (documento vivo)
 ```
 
@@ -119,3 +119,4 @@ Para ver todas las decisiones de una vez, y cómo se conectan, está el
 | [ADR-0036](adr/0036-nombres-de-las-tablas-de-funciones-de-vulkan.md) | Nombres de las tablas de funciones de Vulkan (el nombre de la especificación, sin `m_`, solo en `engine/gpu`; reemplaza esa parte de la Decisión 2 del ADR-0013) | Transversal | Aceptado |
 | [ADR-0037](adr/0037-decisiones-antes-del-codigo.md) | Los puntos de decisión se resuelven antes del código (Claude trae las opciones y escribe todo, el autor elige; reemplaza la marca `TODO(human)` de la Decisión 1.1 del ADR-0014) | Proceso | Aceptado |
 | [ADR-0038](adr/0038-prueba-a-mano-antes-del-merge.md) | Lo que se juega o se ve se prueba a mano antes del merge ("Qué debo poder explicar" queda como guía de estudio; reemplaza esa parte de la Decisión 1.3 del ADR-0014) | Proceso | Aceptado |
+| [ADR-0039](adr/0039-acciones-de-a-un-paso.md) | Las acciones de cada paso se arman justo antes de correrlo (reemplaza esa parte del orden del frame del ADR-0012, del camino de un evento del ADR-0032 y de la región de input del ADR-0010) | Transversal | Aceptado |

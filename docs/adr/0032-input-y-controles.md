@@ -3,7 +3,8 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-06
 - **Ticket:** #74
-- **Reemplaza / Reemplazado por:** —
+- **Reemplaza / Reemplazado por:** una parte de "El camino de un evento" (el paso 1, donde se
+  arman las acciones de todos los pasos antes de correrlos), por el ADR-0039
 - **Fe de erratas:** 2026-11-06 (#76): el ADR-0034 decide las cinemáticas. **Un contexto
   nuevo, la cinemática,** encima del juego: solo tiene **saltar** (se mantiene 1 s, una
   CVar, con el disparador de mantener de la capa) y la pausa, que Esc y Start/Options

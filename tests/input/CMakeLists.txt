@@ -1,10 +1,12 @@
 mz_add_test_suite(input
     SOURCES
+        action_map_test.cpp
         analog_test.cpp
         diagram_test.cpp
         pending_input_test.cpp
         press_buffer_test.cpp
         raw_trace_test.cpp
+        triggers_test.cpp
     DEPS engine_input
 )
 

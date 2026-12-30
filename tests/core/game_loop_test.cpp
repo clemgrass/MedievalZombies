@@ -54,7 +54,9 @@ protected:
         seen result;
         m_loop.run_frame(
             now_ns, simulation::running, m_world,
-            [&](arena &) { m_world.table<transform>().get(m_moving)->m_position.m_x += 1.0F; },
+            [&](arena &, std::uint64_t) {
+                m_world.table<transform>().get(m_moving)->m_position.m_x += 1.0F;
+            },
             [&](arena &, float alpha) {
                 result = {
                     .m_alpha = alpha,
@@ -74,9 +76,22 @@ protected:
 TEST_F(GameLoopTest, RendersOnceAfterEveryStepOfTheFrame) {
     std::vector<std::string_view> calls;
     m_loop.run_frame(
-        50 * ms, simulation::running, m_world, [&](arena &) { calls.emplace_back("paso"); },
+        50 * ms, simulation::running, m_world,
+        [&](arena &, std::uint64_t) { calls.emplace_back("paso"); },
         [&](arena &, float) { calls.emplace_back("render"); });
     EXPECT_EQ(calls, (std::vector<std::string_view>{"paso", "paso", "paso", "render"}));
+}
+
+// Con ese final, la capa del input sabe qué eventos le tocan al paso.
+TEST_F(GameLoopTest, EveryStepKnowsWhenItEnds) {
+    std::vector<std::uint64_t> ends;
+    const auto step = [&](arena &, std::uint64_t step_end_ns) { ends.push_back(step_end_ns); };
+    const auto render = [](arena &, float) {};
+    m_loop.run_frame(40 * ms, simulation::running, m_world, step, render);
+    // 1/60 y 2/60 de segundo, redondeados hacia arriba al nanosegundo.
+    EXPECT_EQ(ends, (std::vector<std::uint64_t>{16'666'667, 33'333'334}));
+    m_loop.run_frame(50 * ms, simulation::running, m_world, step, render);
+    EXPECT_EQ(ends.back(), 50 * ms);
 }
 
 TEST_F(GameLoopTest, TheRenderSeesTheLastTwoStepsAndTheAlpha) {
@@ -104,7 +119,7 @@ TEST_F(GameLoopTest, TheStepArenaIsEmptyAtTheStartOfEveryStep) {
     int steps = 0;
     m_loop.run_frame(
         50 * ms, simulation::running, m_world,
-        [&](arena &step_memory) {
+        [&](arena &step_memory, std::uint64_t) {
             EXPECT_EQ(step_memory.used(), 0U);
             static_cast<void>(step_memory.allocate(100, 1));
             ++steps;
@@ -118,7 +133,7 @@ TEST_F(GameLoopTest, TheStepArenaIsEmptyAtTheStartOfEveryStep) {
 TEST_F(GameLoopTest, TheFrameArenaIsEmptyAtTheEndOfTheFrame) {
     for (std::uint64_t frame = 1; frame <= 3; ++frame) {
         m_loop.run_frame(
-            frame * 16 * ms, simulation::running, m_world, [](arena &) {},
+            frame * 16 * ms, simulation::running, m_world, [](arena &, std::uint64_t) {},
             [](arena &frame_memory, float) {
                 EXPECT_EQ(frame_memory.used(), 0U);
                 static_cast<void>(frame_memory.allocate(200, 1));
@@ -132,7 +147,7 @@ TEST_F(GameLoopTest, DestroysTheMarkedEntitiesAtTheEndOfTheirStep) {
     std::vector<bool> alive;
     m_loop.run_frame(
         34 * ms, simulation::running, m_world,
-        [&](arena &) {
+        [&](arena &, std::uint64_t) {
             const bool lives = m_world.entities().is_alive(m_moving);
             alive.push_back(lives);
             if (lives) {
@@ -146,7 +161,7 @@ TEST_F(GameLoopTest, DestroysTheMarkedEntitiesAtTheEndOfTheirStep) {
 TEST_F(GameLoopTest, HeldItRendersWithoutSteppingAndResumesWithoutAJump) {
     int steps = 0;
     int renders = 0;
-    const auto step = [&](arena &) { ++steps; };
+    const auto step = [&](arena &, std::uint64_t) { ++steps; };
     const auto render = [&](arena &, float) { ++renders; };
     m_loop.run_frame(5'000 * ms, simulation::held, m_world, step, render);
     EXPECT_EQ(steps, 0);

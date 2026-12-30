@@ -9,7 +9,8 @@ mz_add_module(game LAYER game EXECUTABLE
         src/main.cpp
         src/models.cpp
         src/scene.cpp
-    PRIVATE_DEPS engine_platform engine_core engine_gpu engine_renderer engine_resources
+    PRIVATE_DEPS engine_platform engine_core engine_gpu engine_input engine_renderer
+                 engine_resources
 )
 target_compile_definitions(game PRIVATE MZ_INPUT_TRACE=$<BOOL:${MZ_INPUT_TRACE}>)
 # Los modelos que lee al arrancar: compilar solo el juego también los cocina.

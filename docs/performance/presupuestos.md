@@ -115,8 +115,8 @@ de sangre (384 KB) y los campos de distancia de las tapas (512 KB) del ADR-0025 
 bloques de la GPU que viven todo el programa y caen en "Recursos de la GPU". La región
 de UI del ADR-0026 (~200 KB, con las tablas de las fuentes y de los textos) cae en "Mundo y ECS", y el atlas de sus fuentes (~165 KB),
 en "Recursos de la GPU"; sus vértices viajan por la subida (160 KB por frame). La región
-de input del ADR-0032 (~70 KB: los eventos de un frame, las acciones de cada paso y la
-tabla de controles) también cae en "Mundo y ECS". Con el
+de input del ADR-0032 (~70 KB: los eventos de un frame; las acciones, de a un paso, y los
+controles viven en la capa, por el ADR-0039) también cae en "Mundo y ECS". Con el
 ADR-0027, la memoria que antes vivía "un nivel" vive **una zona**, y se dimensiona por el
 tope de zonas cargadas a la vez (5, de partida). El ADR-0028 la reparte en **slots
 fijos**, tantos como el tope, cada uno del tamaño fijado (ver abajo), reservados y
@@ -178,3 +178,4 @@ fuera de la caché de páginas), en la máquina de referencia:
 | 2026-11-03 | #73 | Con el ADR-0031, la cámara corre una vez por frame en el render (un barrido de esfera contra el escenario estático y unos resortes): cae en "Render en la CPU". La predicción del tajo especial (el barrido entero, al soltar, solo en los cortes especiales) cae en "Combate y corte". La herida que se abre es un descarte en el shader de la tapa, dentro de la pasada de color. Ninguna meta ni total cambia | Ninguna: el costo de la cámara no se midió |
 | 2026-11-06 | #74 | Con el ADR-0032, la capa de acciones y la vibración caen en "Plataforma e input", con la misma meta. La espera del modo D antes de leer el input no es trabajo de la CPU. La región de input (~70 KB) cae en "Mundo y ECS". Ninguna meta ni total cambia | Ninguna: el costo de la capa de acciones no se midió. El prototipo midió la latencia del input a la pantalla (43 ms con el modo D, 82 con el *game loop* de libro), que no es una meta del ADR-0020 |
 | 2026-11-06 | #76 | Con el ADR-0034, una cinemática horneada vive en el binario de su zona (o del global), dentro de su slot: ~0,5 MB por minuto por personaje con ~23 huesos. Durante una cinemática, el paso corre solo el secuenciador y sus actores, así que cuesta menos que un paso de gameplay; su cámara cae en "Render en la CPU". Ninguna meta ni total cambia | Ninguna del protocolo: el peso salió de un prototipo de laboratorio; el costo del secuenciador no se midió |
+| 2026-12-30 | #144 | Con el ADR-0039 nunca hay más de un paso armado: la región de input guarda solo los eventos (68 KiB), y las acciones y los controles viven en la capa. Ninguna meta ni total cambia | Ninguna: el costo de la capa no se midió |

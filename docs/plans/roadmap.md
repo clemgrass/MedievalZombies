@@ -46,7 +46,7 @@ sostienen están en la [nota de investigación](../research/organizacion-del-des
 | Milestone | Tag | Qué se juega al cerrarlo | Filas | Estado |
 |---|---|---|---|---|
 | **M3, esqueleto andante** | `v0.1.0` | Una sala con una malla estática cocinada desde Blender. Una tecla la parte en dos por un plano fijo, y los pedazos se separan, sin física. La CI en verde, y la CD deja el borrador de Linux y Windows | 64 | En curso: 64 átomos, #91 a #152, #177 y #195 |
-| **M4, "el tajo"** | `v0.2.0` | La caballera apunta, carga y suelta. El maniquí con esqueleto se parte por donde apuntó, y los pedazos caen con física | 53 | — |
+| **M4, "el tajo"** | `v0.2.0` | La caballera apunta, carga y suelta. El maniquí con esqueleto se parte por donde apuntó, y los pedazos caen con física | 54 | — |
 | **M5, "todo pesa"** | `v0.3.0` | Carne y metal: rebote, tajo rápido, hendidura, hoja clavada, pausa de impacto, ragdoll, sangre y sonido del corte | 31 | — |
 | **M6, "la horda"** | `v0.4.0` | Zombies que persiguen y agarran en la arena cocinada, con checkpoints y el look PSX completo | 41 | — |
 | **M7, el corte vertical objetivo** | `v0.5.0` | Lo que pide la visión: la primera oleada, la horda y la pelea contra el alquimista, con la cámara del tajo, los menús, las opciones, los subtítulos y la accesibilidad, en 60 fps estables en la UHD 620 | 32 | — |
@@ -148,7 +148,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | CD2 | platform de M3 en Windows y sección del paquete en PE (hilos y carpetas, en CD10) | 0035, 0004, 0028 | CD1, IN2, F6.1, RE6, R1, C1 | — | #141 |
 | CD5 | modo de prueba de humo (paquete y Vulkan) | 0035, 0028 | RE6, G1.1 | — | #142 |
 | CT2 | encadenar contornos (con el abierto que falla) | 0007, 0011, 0030 | CT1 | estricto | #143 |
-| IN3 | capa de acciones: contextos, controles por defecto, disparadores | 0032, 0018, 0012, 0021 | IN1.1, IN1.2, IN2, EC3, D2 | — | #144 |
+| IN3 | capa de acciones: contextos, controles por defecto, disparadores | 0032, 0039, 0018, 0012, 0021 | IN1.1, IN1.2, IN2, EC3, D2 | — | #144 |
 | CD6.1 | workflow de la CD: cocinar, Linux, Windows, bytes comparados, pruebas de humo | 0035, 0029, 0011 | CD3, CD4, CD5, CI2, CI4.1, AS2.2 | — | #145 |
 | CD6.2 | workflow de la CD: SHA256SUMS, atestaciones, git-cliff, CHANGELOG.md, borrador | 0035, 0029 | CD6.1 | — | #146 |
 | CT3 | tapa: cortar orejas en la base del plano (los agujeros, en CT11) | 0007, 0008, 0011, 0030 | CT2, C1 | estricto | #147 |
@@ -176,8 +176,9 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | PH8 | geometría de recortar una cápsula (core) | 0016, 0007 | F5.3 | estricto | — |
 | CB1 | la caballera: carga con su curva, energía y cancelación | 0018 | GL1, IN3 | — | — |
 | CA1 | resorte críticamente amortiguado y barrido de esfera de la cámara | 0031 | F5.2, F5.3 | estricto | — |
+| IN13 | el mando: sus eventos en platform, sus controles por defecto, y los sticks y los gatillos en la capa de acciones | 0032, 0004, 0039 | IN3 | — | #211 |
 | IN4 | movimiento: tanque, paso lateral, esquivar, relativo a la pantalla | 0032, 0018, 0031 | IN3 | — | — |
-| IN5 | guía de la espada: stick por posición, mouse por deltas | 0032, 0015, 0031 | IN3 | — | — |
+| IN5 | guía de la espada: stick por posición, mouse por deltas, con el mouse capturado mientras se juega | 0032, 0015, 0031 | IN3, IN13 | — | — |
 | IN6 | modo D con present_wait2 y caída al modo A | 0032, 0022 | G1.2 | — | — |
 | C4 | contenido: la espada | 0017, 0018, 0019 | AS2.2 | — | — |
 | CI6 | replay en relwithdebinfo: hash guardado y métricas deterministas que bloquean | 0029, 0021, 0020 | D6, CI2 | — | — |
@@ -290,7 +291,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | RE4 | subida con presupuesto por frame y rangos bindless | 0028 | RE3 | — | — |
 | IA5 | BT plano y árbol del zombie común con su tabla | 0023 | IA4, AN2, C10 | — | — |
 | N6 | checkpoints | 0027, 0028 | N5, RE8 | — | — |
-| CB10 | agarres | 0018 | IA5 | — | — |
+| CB10 | agarres. La secuencia del agarre se abre al terminar el margen para soltar el tajo, o al soltarlo, y no en el paso del agarre: abrirla cancela los botones apretados, y la suelta nunca llegaría | 0018 | IA5 | — | — |
 | IA6 | percepción: vista, ruido, contagio | 0023 | IA5 | — | — |
 | IA7 | fichas y espera en anillo | 0023 | IA5 | — | — |
 | IA8 | locomoción, escala de tiempo, zombie ensartado | 0023 | IA5, AN8 | — | — |
@@ -314,8 +315,8 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | CA7 | primera persona | 0031 | CA2 | — | — |
 | CA8 | fijas y rieles, con las validaciones del cocinador | 0031, 0017, 0027 | CA2, N1 | estricto | — |
 | CA10 | cámara libre de depuración | 0031, 0021 | CA2, R11 | — | — |
-| IN8 | dispositivos: cambio en caliente, pausa al desconectar | 0032, 0026 | IN3 | — | — |
-| IN10 | vibración | 0032, 0024 | AU5 | — | — |
+| IN8 | dispositivos: cambio en caliente, pausa al desconectar | 0032, 0026 | IN13 | — | — |
+| IN10 | vibración | 0032, 0024 | AU5, IN13 | — | — |
 | IN11 | panel de input; reemplaza la traza `MZ_INPUT_TRACE` del juego, que se borra aquí (#107) | 0032 | R11 | — | — |
 | C12 | contenido: el guardaespaldas y el alquimista, con el maniquí y su material, y sus clips (invocar, aturdido) | 0023, 0018, 0017, 0019 | C5 | — | — |
 | CB11 | corte especial: reglas y resolución al soltar | 0018 | CB3, CA4 | — | — |
@@ -368,3 +369,4 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | 2026-12-29 | R6 (#133) mete los shaders compilados en el ejecutable, porque dibuja antes de que exista el cargador. Su auditoría encontró que ninguna fila recogía quitarlos de ahí. Entra como RE12 en M3, después de RE1 y RE6. La cuenta de M3 pasa de 62 a 64: suma también F10 (#177), que ya tenía su fila |
 | 2026-12-30 | D3 (#95) crea la macro de zona y anota el corte y el frame mínimo. Su auditoría encontró que ninguna fila recogía el resto de las funciones ya dibujadas: las suma CI8, que es quien lee la traza |
 | 2026-12-30 | GL1 (#121) usa el tiempo crudo del reloj, sin ajustarlo al refresco: la interpolación ya suaviza la imagen, y ajustarlo separaría el reloj de la simulación del que marca los eventos del input. Los ADRs le dejaban dos puntos que hoy no se pueden medir: el ruido del vsync pasa a D4, y el orden entre las esperas del render y el audio, a AU5 |
+| 2026-12-30 | IN3 (#144) arma las acciones de cada paso justo antes de correrlo (ADR-0039). Ninguna fila traía los eventos del mando: entran como IN13 (#211) en M4, de la que ahora dependen IN5, IN8 e IN10, y la cuenta de M4 pasa de 53 a 54. Capturar el mouse, que #107 había dejado para IN3, pasa a IN5: antes no hay nada que guiar ni un menú de pausa que lo suelte |

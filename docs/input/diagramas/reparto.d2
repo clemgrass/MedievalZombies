@@ -1,6 +1,7 @@
 # El reparto del input en engine/input, nivel de proceso: guardar los eventos leídos, saber cuándo
-# termina cada paso y darle lo que le toca. Las funciones son las de mz/input/pending_input.h y
-# mz/core/fixed_timestep.h; el ejemplo lo escribe InputDiagramTest.WritesTheDiagramExample
+# termina cada paso, darle lo que le toca y convertirlo en acciones. Las funciones son las de
+# mz/input/pending_input.h, mz/input/action_map.h y mz/core/fixed_timestep.h; el ejemplo lo escribe
+# InputDiagramTest.WritesTheDiagramExample
 # (tests/input/diagram_test.cpp).
 ...@../../diagramas/leyenda
 ...@"reparto.ejemplo.d2"
@@ -10,7 +11,7 @@ direction: down
 title: |md
   # Reparto del input, nivel de proceso
 
-  Una vez por evento, guardarlo (1). En cada frame, contar los pasos (2). En cada paso, su final (3) y lo que le toca (4).
+  Una vez por evento, guardarlo (1). En cada frame, contar los pasos (2). En cada paso, su final (3), lo que le toca (4) y sus acciones (5).
 | {near: top-center; width: 720}
 
 event: "event\nqué pasó y cuándo, tal como\nlo entrega platform" {class: data}
@@ -19,6 +20,10 @@ m_overflow: "pending_input::m_overflow\nlo que no cupo, ya sumado" {class: data}
 fixed_timestep: "fixed_timestep\nel reloj de los pasos" {class: data}
 step_end_ns: "std::uint64_t\nel final del paso" {class: data}
 step_input: "step_input\nlo que recibe el paso: cada botón con\nsus presiones, sus sueltas y si quedó\napretado, y la suma del movimiento\ndel mouse" {class: data}
+
+m_open: "action_map::m_open\nlos contextos abiertos: manda el más alto\nde juego, secuencia, cinemática y menú" {class: data}
+m_controls: "action_map::m_controls\nhasta dos teclas o botones por acción" {class: data}
+step_actions: "step_actions\nlo que recibe la simulación: cada acción\ncon sus presiones y sus sueltas, hacia dónde\nmoverse y cuántos grados gira la guía" {class: data}
 
 receive: "1. pending_input::receive()\n\nuna hora futura cuenta como la de la lectura;\nun botón nunca queda antes que\nsu propio evento anterior" {
   class: func
@@ -32,10 +37,14 @@ step_end: "3. fixed_timestep::step_end_ns()\n\ncuándo termina este paso" {
 take_step: "4. pending_input::take_step()\n\nsuma todo lo que pasó antes de ese final;\nel resto sigue esperando" {
   class: func
 }
+build_actions: "5. action_map::step()\n\nel contexto dice qué acciones se escuchan; los\ncontroles, qué botones las dan; los disparadores\ncambian mantener por alternar o por repetir\n\nlo apretado al cambiar de contexto no cuenta\nhasta soltarlo" {
+  class: func
+}
 
 receive -> advance: "cuando se leyeron todos"
 advance -> step_end: "una vez por paso"
 step_end -> take_step
+take_step -> build_actions
 
 event -> receive: {class: flow}
 receive -> m_events: {class: flow}
@@ -47,7 +56,12 @@ step_end_ns -> take_step: {class: flow}
 m_events -> take_step: {class: flow}
 m_overflow -> take_step: "después de lo guardado" {class: flow}
 take_step -> step_input: {class: flow}
+step_input -> build_actions: {class: flow}
+m_open -> build_actions: {class: flow}
+m_controls -> build_actions: {class: flow}
+build_actions -> step_actions: {class: flow}
 
 event -- example_event: {class: note}
 step_end_ns -- example_step_end: {class: note}
 step_input -- example_step_input: {class: note}
+step_actions -- example_step_actions: {class: note}

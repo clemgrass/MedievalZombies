@@ -11,7 +11,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 | [proceso](#proceso) | 0001, 0002, 0014, 0020, 0033, 0037 (decisiones antes del código), 0038 (prueba a mano) | **Siempre** |
 | [docs-y-adrs](#docs-y-adrs) | 0001, 0014 (reglas 8 y 11), `CLAUDE.md` | **Siempre** |
 | [cpp-y-convenciones](#cpp-y-convenciones) | 0003, 0009, 0013, 0014 (reglas 8 y 10), 0036 (nombres de las tablas de Vulkan) | `*.cpp`, `*.hpp`, `*.h`, `*.inl`, `.clang-format`, `.clang-tidy`, `.editorconfig` |
-| [arquitectura](#arquitectura) | 0004, 0012, 0016 (consultas directas), 0020 | `engine/**`, `game/**`, cualquier `CMakeLists.txt`, `cmake/mz_module.cmake`, `docs/performance/**` |
+| [arquitectura](#arquitectura) | 0004, 0012, 0016 (consultas directas), 0020, 0039 | `engine/**`, `game/**`, cualquier `CMakeLists.txt`, `cmake/mz_module.cmake`, `docs/performance/**` |
 | [memoria](#memoria) | 0010 | `engine/core/**`, `engine/gpu/**`, o código que reserve, libere o guarde memoria (arenas, pools, allocators, contenedores) |
 | [build-y-licencias](#build-y-licencias) | 0006, 0013 (warnings), 0019, 0008 y 0009 (flags), 0035 (los builds de la CD: SDL3 estática, el loader de Vulkan en runtime, `-ffile-prefix-map`) | `CMakeLists.txt`, `CMakePresets.json`, `cmake/**`, `LICENSE*`, `LICENSES/**`, `REUSE.toml`, `CREDITS.md`, `assets/**`, `tools/third_party/**`, cualquier dependencia nueva |
 | [graficos](#graficos) | 0005, 0007 (frames en vuelo y subida de los pedazos), 0008 (proyección y buffers), 0010 (tamaño del *ring buffer*), 0022 (pipeline de render), 0035 (la carga de funciones de Vulkan) | `engine/gpu/**`, `engine/render*/**`, `shaders/**`, o código que llame a Vulkan |
@@ -30,7 +30,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 | [niveles](#niveles) | 0027 | `engine/world*/**`, `game/**`, los `.blend` y los textos de zona y de mundo en `assets/**`, `docs/levels/**`, o código que cargue, active o descargue zonas, cree las entidades de una zona, ejecute fases o triggers, elija las antorchas del frame o recorte por la niebla o las vecinas |
 | [recursos](#recursos) | 0028, 0035 (la sección en PE y las carpetas de Windows) | `engine/io*/**`, `engine/resource*/**`, `engine/save*/**`, `engine/platform/**`, `game/**`, `CMakePresets.json`, o código que lea o escriba archivos, pida o libere zonas, use el hilo de I/O o los slots, suba datos de una zona a la GPU, cree o guarde el `VkPipelineCache`, recargue en caliente, o lea o escriba la tarjeta de memoria o las opciones |
 | [camara](#camara) | 0031 | `engine/camera*/**`, `game/**`, `docs/camera/**`, los marcadores de cámara en `assets/**`, o código que calcule la cámara, su colisión, la cámara del tajo, la herida que se abre o la sacudida, que apunte la espada o que lea la cámara desde la simulación |
-| [input](#input) | 0032 | `engine/input*/**`, el input de `engine/platform/**`, `game/**`, `docs/vision/**`, o código que lea eventos de teclado, mouse o gamepad, arme acciones, aplique zonas muertas o curvas, reparta el input entre los pasos, guarde o reasigne controles, cambie de dispositivo, haga vibrar el mando o espere la presentación antes de leer el input |
+| [input](#input) | 0032, 0039 | `engine/input*/**`, el input de `engine/platform/**`, `game/**`, `docs/vision/**`, o código que lea eventos de teclado, mouse o gamepad, arme acciones, aplique zonas muertas o curvas, reparta el input entre los pasos, guarde o reasigne controles, cambie de dispositivo, haga vibrar el mando o espere la presentación antes de leer el input |
 | [cinematicas](#cinematicas) | 0034 | `game/**`, los `.blend` de cinemáticas y sus scripts de exportación en `assets/**` y `tools/**`, o código que reproduzca, salte o cocine una cinemática, detenga el mundo durante ella, mezcle su cámara con la del jugador o dibuje sus bandas |
 | [herramientas](#herramientas) | 0021 | `CMakePresets.json`, o código que use Dear ImGui, Tracy o RenderDoc, que loguee, que dibuje primitivas de depuración, que declare o lea CVars, que grabe o reproduzca un *replay*, o que mida tiempos o memoria |
 | [ci](#ci) | 0029 (CI), 0035 (CD y distribución) | `.github/workflows/**`, `.github/dependabot.yml`, `tools/ci/**`, el *toolchain file* de Windows, los recursos del `.exe` (ícono, `VERSIONINFO`, manifiesto), el `LEEME.txt` o la plantilla de las notas de release, o cualquier cambio en la versión de Blender, de D2, en la fecha del snapshot del toolchain o en el *digest* de las imágenes de la CD |
@@ -221,7 +221,8 @@ Qué mirar:
 ## arquitectura
 
 **ADRs:** 0004 (capa de plataforma), 0012 (arquitectura del engine), 0016 (consultas
-directas a la física), 0020 (reparto del frame por sistema).
+directas a la física), 0020 (reparto del frame por sistema), 0039 (las acciones de a un
+paso, que reemplaza una parte del orden del frame del 0012).
 
 Qué mirar:
 
@@ -243,7 +244,8 @@ Qué mirar:
   acciones de cada paso; el gameplay nunca ve una tecla ni un dispositivo.
 - **ECS:** de *sparse sets* propio. La entidad es un handle con generación.
 - **Bucle:** paso fijo de 60 Hz con acumulador e interpolación, como mucho 8 pasos por
-  frame y el frame recortado a 250 ms.
+  frame y el frame recortado a 250 ms. **Los eventos se leen una vez por frame, y las
+  acciones de cada paso se arman justo antes de correrlo** (ADR-0039; lo audita `input`).
 - **Comunicación:** colas de eventos entre sistemas, guardadas en la arena del paso
   (fe de erratas del ADR-0012, por el ADR-0010), para las órdenes que cambian el estado. Las consultas de solo lectura (rayos, barridos, el
   barrido del tajo) son llamadas directas hacia abajo (fe de erratas del ADR-0012, por
@@ -1786,7 +1788,8 @@ Qué mirar:
 
 ## input
 
-**ADRs:** 0032 (input y controles). También la fe de erratas que hizo en la visión
+**ADRs:** 0032 (input y controles) y 0039 (las acciones de cada paso se arman justo antes de
+correrlo; reemplaza una parte del 0032). También la fe de erratas que hizo en la visión
 (versión 6: el movimiento, caminar y el paso lateral al apuntar, esquivar respecto del
 rumbo), el ADR-0010 (la región de input), el ADR-0012 (el orden del frame), el ADR-0015
 (la guía sigue un objetivo), el ADR-0018 (el stick por posición, el paso lateral,
@@ -1815,6 +1818,12 @@ Qué mirar:
   Un *timestamp* del futuro se toma como el momento de la lectura; uno de un paso que ya
   corrió va al primer paso del frame. No acotarlos es `importante` (los teclados
   virtuales de Wayland mandan *timestamps* inválidos).
+- **Las acciones de cada paso se arman justo antes de correrlo** (ADR-0039), con el
+  contexto que dejó el paso anterior. **Armar las de todo el frame antes de correr los
+  pasos es `importante`:** un contexto que cambia en un paso llega tarde, según los FPS.
+  La hora del final del paso la usa solo la capa de input: **pasarla a la simulación es
+  `bloqueante`.** Con 0 pasos, la capa consume el input una vez por frame; dejarlo en la
+  cola es `importante`.
 - **La simulación recibe las acciones ya procesadas:** **mover** (avance y giro con
   tanque; una dirección del mundo en la fija y los rieles), **la guía** (la posición del
   stick normalizada y absoluta, o el delta del mouse en grados, según el último

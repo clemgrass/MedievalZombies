@@ -6,10 +6,13 @@
 #include "mz/core/arena.h"
 #include "mz/core/assert.h"
 #include "mz/core/region.h"
+#include "mz/core/vec.h"
+#include "mz/input/action.h"
 #include "mz/input/step_input.h"
 #include "mz/platform/event.h"
 #include "mz/platform/key.h"
 
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -24,6 +27,16 @@ inline bool operator==(const button_state &a, const button_state &b) {
 inline bool operator==(const step_input &a, const step_input &b) {
     return a.m_buttons == b.m_buttons && a.m_motion_x == b.m_motion_x &&
            a.m_motion_y == b.m_motion_y;
+}
+
+// Bit a bit: la misma cuenta con los mismos números da exactamente lo mismo.
+inline bool same_bits(core::vec2 a, core::vec2 b) {
+    return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b);
+}
+
+inline bool operator==(const step_actions &a, const step_actions &b) {
+    return a.m_buttons == b.m_buttons && same_bits(a.m_move, b.m_move) &&
+           same_bits(a.m_guide, b.m_guide);
 }
 
 } // namespace mz::input

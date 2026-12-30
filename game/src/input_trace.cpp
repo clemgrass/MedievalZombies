@@ -1,5 +1,8 @@
 #include "input_trace.h"
 
+#include "mz/core/vec.h"
+#include "mz/input/action.h"
+#include "mz/input/step_input.h"
 #include "mz/platform/key.h"
 
 #include <array>
@@ -64,6 +67,43 @@ std::string_view describe(event_type type) {
     return "?";
 }
 
+std::string_view describe(input::action which) {
+    switch (which) {
+    case input::action::aim:
+        return "apuntar";
+    case input::action::attack:
+        return "atacar";
+    case input::action::dodge:
+        return "esquivar";
+    case input::action::jog:
+        return "trotar";
+    case input::action::interact:
+        return "interactuar";
+    case input::action::pause:
+        return "pausa";
+    case input::action::skip:
+        return "saltar";
+    case input::action::test_cut:
+        return "corte de prueba";
+    case input::action::menu_up:
+        return "menú: arriba";
+    case input::action::menu_down:
+        return "menú: abajo";
+    case input::action::menu_left:
+        return "menú: izquierda";
+    case input::action::menu_right:
+        return "menú: derecha";
+    case input::action::menu_accept:
+        return "menú: aceptar";
+    case input::action::menu_back:
+        return "menú: volver";
+    }
+    return "?";
+}
+
+// Si dos vectores son distintos. Sale de una resta: un paso sin cambios repite la misma cuenta.
+bool differs(core::vec2 a, core::vec2 b) { return core::length_squared(a - b) > 0.0F; }
+
 } // namespace
 
 bool input_trace_requested() {
@@ -94,6 +134,38 @@ void trace_event(const platform::context &platform, const event &received) {
         break;
     }
     text.print();
+}
+
+void trace_actions(const input::step_actions &actions) {
+    static std::uint64_t step = 0;
+    static core::vec2 last_move;
+    ++step;
+
+    line text;
+    text.add("                                 paso {}:", step);
+    bool changed = false;
+    for (std::size_t i = 0; i < input::action_count; ++i) {
+        const input::button_state &button = actions.m_buttons[i];
+        if (button.m_presses + button.m_releases == 0) {
+            continue;
+        }
+        changed = true;
+        text.add("  {}: {} presiones, {} sueltas, queda {}",
+                 describe(static_cast<input::action>(i)), button.m_presses, button.m_releases,
+                 button.m_down ? "apretada" : "suelta");
+    }
+    if (differs(actions.m_move, last_move)) {
+        changed = true;
+        last_move = actions.m_move;
+        text.add("  mover {:+.2f} {:+.2f}", actions.m_move.m_x, actions.m_move.m_y);
+    }
+    if (differs(actions.m_guide, {})) {
+        changed = true;
+        text.add("  guía {:+.2f}° {:+.2f}°", actions.m_guide.m_x, actions.m_guide.m_y);
+    }
+    if (changed) {
+        text.print();
+    }
 }
 
 } // namespace mz::game

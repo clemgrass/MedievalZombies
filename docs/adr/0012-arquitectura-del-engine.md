@@ -3,7 +3,8 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-10-18
 - **Ticket:** #22
-- **Reemplaza / Reemplazado por:** —
+- **Reemplaza / Reemplazado por:** una parte del orden del frame (el punto 1, donde se arman
+  las acciones de todos los pasos antes de correrlos), por el ADR-0039
 - **Fe de erratas:** 2026-10-19 (#29): la comunicación por colas es para las órdenes que
   cambian el estado. Las consultas de solo lectura (por ejemplo, a la física) son
   llamadas directas hacia abajo (ADR-0016). Se aclara en la Decisión 4 y en

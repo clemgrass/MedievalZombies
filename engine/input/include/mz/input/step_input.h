@@ -22,6 +22,11 @@ struct button_state {
     bool m_down = false;
 };
 
+// Si estuvo apretado todo el paso, sin soltarlo ni un momento.
+[[nodiscard]] constexpr bool held_throughout(const button_state &button) {
+    return button.m_down && button.m_presses == 0;
+}
+
 // Las teclas y los botones del mouse van en un solo arreglo: primero las teclas.
 inline constexpr std::size_t button_count = platform::key_count + platform::mouse_button_count;
 

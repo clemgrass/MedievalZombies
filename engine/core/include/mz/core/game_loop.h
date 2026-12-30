@@ -7,9 +7,14 @@
 //   while (jugando) {
 //       loop.run_frame(
 //           platform->now_ns(), simulation::running, world,
-//           [&](arena &step_memory) { ... },               // los sistemas, una vez por paso
-//           [&](arena &frame_memory, float alpha) { ... }); // el render, una vez por frame
+//           // el input del paso y los sistemas, una vez por paso
+//           [&](arena &step_memory, std::uint64_t step_end_ns) { ... },
+//           // el render, una vez por frame
+//           [&](arena &frame_memory, float alpha) { ... });
 //   }
+//
+// El final del paso es solo para saber qué input le toca. La simulación no lee la hora: con la
+// misma partida grabada, la hora sería otra.
 //
 // Las dos arenas temporales son suyas. Un frame puede tener de 0 a 8 pasos: si todos
 // compartieran la arena del frame, tendría que medir 8 veces más, y un paso podría leer por error
@@ -50,8 +55,9 @@ public:
           m_clock(now_ns) {}
 
     // Un frame entero: los pasos que toquen y después el render, siempre una vez. `systems` corre
-    // la simulación de un paso; `render` recibe el alfa.
-    template <simulated_world World, std::invocable<arena &> Systems,
+    // la simulación de un paso y recibe cuándo termina, en la misma hora que `now_ns`; `render`
+    // recibe el alfa.
+    template <simulated_world World, std::invocable<arena &, std::uint64_t> Systems,
               std::invocable<arena &, float> Render>
     void run_frame(std::uint64_t now_ns, simulation state, World &world, Systems systems,
                    Render render) {
@@ -67,7 +73,7 @@ public:
         for (std::uint32_t i = 0; i < steps; ++i) {
             save_previous(world.template table<transform>(),
                           world.template table<previous_transform>());
-            systems(m_step_memory);
+            systems(m_step_memory, m_clock.step_end_ns(steps - 1 - i));
             // Antes de vaciar la arena: los eventos del paso pueden nombrar a una entidad marcada.
             world.destroy_marked();
             m_step_memory.reset();

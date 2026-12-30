@@ -127,7 +127,7 @@ TEST_F(EventQueueInTheLoopTest, EveryStepStartsWithAnEmptyQueueAndItsMemoryBack)
     int step = 0;
     m_loop.run_frame(
         50 * ms, simulation::running, m_world,
-        [&](arena &step_memory) {
+        [&](arena &step_memory, std::uint64_t) {
             EXPECT_EQ(step_memory.used(), 0U);
             event_queue<hit> hits{step_memory, 4};
             // Solo emite en el primero: si algo pasara de un paso al siguiente, se leería.
@@ -159,7 +159,7 @@ TEST_F(EventQueueInTheLoopTest, AnEventCanNameAnEntityMarkedInTheSameStep) {
     float seen_x = 0.0F;
     m_loop.run_frame(
         17 * ms, simulation::running, m_world,
-        [&](arena &step_memory) {
+        [&](arena &step_memory, std::uint64_t) {
             event_queue<farewell> farewells{step_memory, 1};
             m_world.entities().destroy_later(doomed);
             farewells.emit({.m_who = doomed});
@@ -185,7 +185,7 @@ std::vector<int> run_and_record() {
         now += (5 + ((frame * 7) % 23)) * ms;
         loop.run_frame(
             now, simulation::running, world,
-            [&](arena &step_memory) {
+            [&](arena &step_memory, std::uint64_t) {
                 event_queue<hit> hits{step_memory, 4};
                 for (int i = 0; i < step % 3; ++i) {
                     hits.emit({.m_force = (step * 10) + i});

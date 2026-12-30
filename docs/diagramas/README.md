@@ -24,6 +24,12 @@ Fuente: [`frame.d2`](frame.d2).
 - **`save_previous()` va primero en cada paso,** antes de que un sistema mueva algo. En un
   frame de 0 pasos no corre, y solo cambia el alfa: por eso el movimiento sigue siendo suave
   cuando la pantalla va más rápido que la simulación.
+- **Las acciones se arman en cada paso, no todas al empezar el frame**
+  ([ADR-0039](../adr/0039-acciones-de-a-un-paso.md)): si un paso cambia lo que significa un botón,
+  el siguiente ya lo sabe, aunque los dos corran en el mismo frame.
+- **Con el juego detenido no corre ningún paso,** y las mismas dos funciones (4) corren una vez por
+  frame, antes de `run_frame()`. Hoy ese input se descarta: si se guardara, al volver caería todo
+  junto en el primer paso.
 - **Las entidades marcadas se destruyen antes de vaciar la arena del paso,** porque los
   eventos que viven ahí las pueden nombrar.
 - **La imagen va hasta un paso atrás de la simulación.** Es lo que cuesta interpolar.
@@ -44,8 +50,8 @@ El nivel de abajo:
   armar los pedazos).
 - [`resources/diagramas/`](../resources/diagramas/README.md): la carga de un recurso en
   `engine/resources` (abrir el paquete, encontrar el recurso, leerlo y validarlo).
-- [`input/diagramas/`](../input/diagramas/README.md): el reparto del input en `engine/input`
-  (guardar los eventos con su hora y darle a cada paso lo que pasó antes de su final).
+- [`input/diagramas/`](../input/diagramas/README.md): el input en `engine/input` (guardar los
+  eventos con su hora, darle a cada paso lo que pasó antes de su final y convertirlo en acciones).
 
 El piloto de la investigación quedó como historial en
 [`research/diagramas-piloto/`](../research/diagramas-piloto/README.md).

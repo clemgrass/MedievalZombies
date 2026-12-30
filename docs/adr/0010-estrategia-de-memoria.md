@@ -3,7 +3,8 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-10-21
 - **Ticket:** #19
-- **Reemplaza / Reemplazado por:** —
+- **Reemplaza / Reemplazado por:** una parte de la región de input (las acciones de hasta 8
+  pasos y la tabla de controles, que ya no viven en ella), por el ADR-0039
 - **Fe de erratas:** 2026-10-28 (#43): el ADR-0021 suma herramientas de depuración a
   RelWithDebInfo. Ese build cuesta lo mismo que Release salvo esas herramientas, de
   costo despreciable y medido, y una región de depuración que cuenta en R4. Hay dos

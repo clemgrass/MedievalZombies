@@ -1,5 +1,6 @@
 mz_add_test_suite(input
     SOURCES
+        analog_test.cpp
         diagram_test.cpp
         pending_input_test.cpp
         press_buffer_test.cpp

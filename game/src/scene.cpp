@@ -1,6 +1,7 @@
 #include "scene.h"
 
 #include "mz/core/component_table.h"
+#include "mz/core/cvar.h"
 #include "mz/core/entity.h"
 #include "mz/core/fixed_timestep.h"
 #include "mz/core/query.h"
@@ -18,15 +19,24 @@ using core::entity;
 using core::previous_transform;
 using core::transform;
 
+// TODO(#152): se va con sway.
+MZ_CVAR core::cvar<float> sway_reach{
+    {.m_name = "game.sway_reach",
+     .m_default = 0.5F,
+     .m_min = 0.0F,
+     .m_max = 2.0F,
+     .m_affects = core::cvar_affects::simulation,
+     .m_description = "Cuánto se aleja el poste del centro, en metros"}};
+
 // La posición sale del número de paso y no de sumar un poco cada vez: así no acumula redondeo.
 void move_swaying(component_table<sway> &swaying, component_table<transform> &transforms) {
     MZ_ZONE();
     constexpr std::uint32_t seconds_per_turn = 4;
     constexpr std::uint32_t steps_per_turn =
         seconds_per_turn * static_cast<std::uint32_t>(core::fixed_timestep::steps_per_second);
-    constexpr float reach = 0.5F;
+    const float reach = sway_reach.get();
 
-    core::query(swaying, transforms).for_each([](entity, sway &s, transform &t) {
+    core::query(swaying, transforms).for_each([reach](entity, sway &s, transform &t) {
         s.m_step = (s.m_step + 1) % steps_per_turn;
         const float turn = static_cast<float>(s.m_step) / static_cast<float>(steps_per_turn);
         t.m_position.m_x = reach * std::sin(turn * 2.0F * std::numbers::pi_v<float>);

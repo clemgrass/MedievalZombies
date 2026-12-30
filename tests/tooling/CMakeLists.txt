@@ -125,8 +125,8 @@ mz_tooling_test(tooling.subset.tracy_macro
 # Las zonas en los binarios (zones.sh). Un build con la traza no es ni release ni
 # relwithdebinfo: le sobra la traza y le faltan las zonas, así que los dos chequeos tienen que
 # fallar sobre él. Que pasen sobre los suyos lo comprueba build.sh en la CI.
-function(mz_zones_fails_test preset expected)
-    mz_tooling_test(tooling.zones.${preset}_fails
+function(mz_zones_fails_test name preset expected)
+    mz_tooling_test(tooling.zones.${name}
         COMMAND ${CMAKE_COMMAND}
             -DSCRIPT=${tools_dir}/zones.sh
             -DPRESET=${preset}
@@ -136,9 +136,13 @@ function(mz_zones_fails_test preset expected)
 endfunction()
 
 if(MZ_FUNCTION_TRACE)
-    mz_zones_fails_test(release "libengine_core\\.a: .*trace_function")
-    mz_zones_fails_test(relwithdebinfo
+    mz_zones_fails_test(release_fails release "libengine_core\\.a: .*trace_function")
+    mz_zones_fails_test(relwithdebinfo_fails relwithdebinfo
         "engine_slicing: [1-9][0-9]* MZ_ZONE en el código y 0 zonas en el binario")
+endif()
+# Lo mismo con el registro de CVars, que en release no existe.
+if(MZ_CVARS)
+    mz_zones_fails_test(release_fails_with_cvars release "libengine_core\\.a: .*cvar_registry")
 endif()
 
 # Qué cambió un PR: de esta decisión dependen los jobs que la CI salta, y un salto cuenta

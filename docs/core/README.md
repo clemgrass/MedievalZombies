@@ -6,9 +6,10 @@ Lo que usan todos los sistemas del engine y que no es de ninguno.
 [ADR-0012](../adr/0012-arquitectura-del-engine.md) (ECS propio con *sparse sets*) y el
 [ADR-0010](../adr/0010-estrategia-de-memoria.md) (capacidad fija, reservada al iniciar). Las del
 game loop son de los mismos dos: paso fijo de 60 Hz con interpolación, y una arena por paso y
-otra por frame.
+otra por frame. Las de las CVars, el
+[ADR-0021](../adr/0021-herramientas-de-depuracion.md) (Decisión 7).
 
-**Código:** `engine/core`. Hoy, esta área documenta tres cosas:
+**Código:** `engine/core`. Hoy, esta área documenta cuatro cosas:
 
 - **El ECS:** las entidades, una tabla por tipo de componente, las consultas de varios
   componentes, todo recorrido en orden de id, y el mundo, que junta las tablas y destruye al
@@ -19,6 +20,10 @@ otra por frame.
 - **El game loop:** cuántos pasos tocan en cada frame (`fixed_timestep.h`), el orden de un frame
   (`game_loop.h`), y la posición de una entidad en el paso actual y en el anterior, que el render
   mezcla (`transform.h`).
+- **Las CVars** (`cvar.h`): los valores que se ajustan jugando, sin recompilar. En los builds de
+  desarrollo se cambian al arrancar, con `game --cvar game.orbit_radius=2`; con un nombre que no
+  existe, el juego lista los que hay. En `release` cada una es una constante. Faltan el archivo
+  con los valores cambiados y el panel.
 
 Los diagramas, tal como están construidos:
 

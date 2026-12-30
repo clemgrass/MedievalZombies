@@ -1,8 +1,13 @@
+# Una herramienta de desarrollo (mz/core/cvar.h): cada preset dice si va. Sin ella, como en
+# release, cada CVar es una constante.
+option(MZ_CVARS "Registrar las CVars y poder cambiarlas con --cvar" OFF)
+
 mz_add_module(engine_core LAYER core
     SOURCES
         src/asset_format.cpp
         src/assert.cpp
         src/core.cpp
+        $<$<BOOL:${MZ_CVARS}>:src/cvar.cpp>
         src/fixed_timestep.cpp
         src/mat.cpp
         src/mesh_view.cpp
@@ -20,5 +25,6 @@ mz_add_module(engine_core LAYER core
 
 # PUBLIC por lo mismo: las macros valen igual en todo el engine y en el juego.
 target_compile_definitions(engine_core PUBLIC
+    MZ_CVARS=$<BOOL:${MZ_CVARS}>
     MZ_FUNCTION_TRACE=$<BOOL:${MZ_FUNCTION_TRACE}>
     MZ_TRACY=$<BOOL:${MZ_TRACY}>)

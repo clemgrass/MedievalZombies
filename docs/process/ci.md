@@ -41,7 +41,7 @@ compila y, en los dos `debug`, corre los tests:
 | `debug` | Clang | Compila con ASan, UBSan y LSan, y corre los tests |
 | `debug-gcc` | GCC | Lo mismo con el compilador secundario: hereda todo de `debug` menos el compilador |
 | `relwithdebinfo` | Clang | Compila, y `zones.sh` revisa que cada `MZ_ZONE` sea una zona de Tracy y ninguna `MZ_TRACE_ONLY` lo sea ([profiling.md](profiling.md)) |
-| `release` | Clang | Compila, y `zones.sh` revisa que no quede nada de Tracy ni de la traza |
+| `release` | Clang | Compila, y `zones.sh` revisa que no quede nada de Tracy, de la traza ni del registro de CVars |
 
 Un warning es un error en los cuatro, así que un warning que solo da GCC también rompe
 la CI. El caso `cmake.warnings.gcc_only` (solo en el build de GCC) lo comprueba.

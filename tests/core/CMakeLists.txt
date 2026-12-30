@@ -20,6 +20,9 @@ mz_add_test_suite(core
         component_table_test.cpp
         world_test.cpp
         query_test.cpp
+        transform_test.cpp
+        fixed_timestep_test.cpp
+        game_loop_test.cpp
         tlsf_index_test.cpp
         offset_allocator_test.cpp
         asset_format_test.cpp

@@ -3,6 +3,7 @@ mz_add_module(engine_core LAYER core
         src/asset_format.cpp
         src/assert.cpp
         src/core.cpp
+        src/fixed_timestep.cpp
         src/mat.cpp
         src/mesh_view.cpp
         src/offset_allocator.cpp
@@ -10,6 +11,7 @@ mz_add_module(engine_core LAYER core
         src/projection.cpp
         src/quat.cpp
         src/region.cpp
+        src/transform.cpp
         $<$<BOOL:${MZ_FUNCTION_TRACE}>:src/zone_trace.cpp>
     # PUBLIC: MZ_ZONE se expande en quien la usa, que necesita el header de Tracy.
     PUBLIC_DEPS $<$<BOOL:${MZ_TRACY}>:Tracy::TracyClient>

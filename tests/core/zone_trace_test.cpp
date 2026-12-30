@@ -55,9 +55,10 @@ TEST_F(ZoneTraceTest, BothVariantsTraceTheirFunctionInCallOrder) {
     EXPECT_NE(traced()[2].find("inner_element"), std::string::npos) << traced()[2];
 }
 
-// El fin de un frame no es una función: no es parte del flujo que dibuja un diagrama.
-TEST_F(ZoneTraceTest, TheFrameMarkIsNotTraced) {
+// El fin de un frame y un número no son funciones: no son parte del flujo que dibuja un diagrama.
+TEST_F(ZoneTraceTest, TheFrameMarkAndThePlotsAreNotTraced) {
     MZ_FRAME_MARK();
+    MZ_PLOT("alfa", 0.5F);
     EXPECT_TRUE(traced().empty());
 }
 

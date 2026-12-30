@@ -65,6 +65,7 @@ Las macros están en `mz/core/zone.h`, y van en la primera línea de la función
 | `MZ_ZONE();` | Un sistema o un paso de un proceso: corre pocas veces por frame | Traza | Zona de Tracy | Nada |
 | `MZ_TRACE_ONLY();` | Lo que corre por elemento: por vértice, por triángulo, por arista | Traza | Nada | Nada |
 | `MZ_FRAME_MARK();` | El fin de un frame. Va una sola vez, en el loop del juego | Nada | Fin de frame | Nada |
+| `MZ_PLOT("alfa", alpha);` | Un número que cambia con el tiempo. Va donde se conoce, no en la primera línea | Nada | Gráfico con ese nombre | Nada |
 
 - La **traza** de `debug` es para comprobar que los diagramas siguen el orden real de las
   llamadas ([ADR-0030](../adr/0030-diagramas-tecnicos.md)). Todavía no la lee nadie: la usa

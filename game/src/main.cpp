@@ -1,8 +1,10 @@
 #include "embedded_shaders.h"
 #include "models.h"
+#include "scene.h"
 
 #include "mz/core/arena.h"
 #include "mz/core/axes.h"
+#include "mz/core/game_loop.h"
 #include "mz/core/mat.h"
 #include "mz/core/projection.h"
 #include "mz/core/region.h"
@@ -63,11 +65,17 @@ constexpr std::size_t models_size = std::size_t{1} << 20U;
 // Cuántas subidas a la GPU caben en un frame: dos por malla.
 constexpr std::uint32_t max_uploads = 8;
 
-// La cámara, mientras nadie la maneja: gira dentro de la sala, alrededor del poste. La vuelta se
-// cuenta en frames dibujados, así que dura 20 s a 60 fps.
-// TODO(#121): que avance con el tiempo, cuando exista el game loop.
-mz::core::mat4 orbiting_camera(std::uint64_t frame) {
-    constexpr std::uint64_t frames_per_turn = 1200;
+// Lo que mide cada arena temporal del loop. Hoy sobra: se ajusta midiendo, dentro de los 16 MiB de
+// docs/performance/presupuestos.md.
+constexpr std::size_t temporary_arena_size = std::size_t{4} << 20U;
+// El ECS entero, para esta cantidad de entidades.
+constexpr std::uint32_t max_entities = 4096;
+constexpr std::size_t world_size = std::size_t{1} << 20U;
+
+// La cámara, mientras nadie la maneja: da una vuelta cada 20 s dentro de la sala, alrededor del
+// poste. No es parte de la simulación: sale del reloj, una vez por frame.
+mz::core::mat4 orbiting_camera(std::uint64_t now_ns) {
+    constexpr std::uint64_t turn_ns = 20'000'000'000;
     constexpr float radius = 3.0F;
     constexpr float eye_height = 1.7F;
     constexpr mz::core::vec3 target{0.0F, 1.1F, 0.0F};
@@ -76,9 +84,9 @@ mz::core::mat4 orbiting_camera(std::uint64_t frame) {
                              static_cast<float>(mz::renderer::internal_size.height);
     constexpr float near_plane = 0.1F;
 
-    // El resto antes de pasar a float: con el número entero del frame, después de unas horas el
-    // ángulo perdería precisión y la cámara avanzaría a saltos.
-    const float turn = static_cast<float>(frame % frames_per_turn) / float{frames_per_turn};
+    // El resto antes de pasar a float: con la hora entera, el ángulo perdería precisión y la
+    // cámara avanzaría a saltos.
+    const float turn = static_cast<float>(now_ns % turn_ns) / static_cast<float>(turn_ns);
     const float angle = turn * 2.0F * std::numbers::pi_v<float>;
     const mz::core::vec3 eye{radius * std::sin(angle), eye_height, -radius * std::cos(angle)};
     return mz::core::perspective_infinite_reverse_z(fov_y, aspect, near_plane) *
@@ -219,6 +227,14 @@ int main() {
         return fail(models.error());
     }
 
+    // El mundo y la memoria temporal del loop.
+    auto world_block = mz::core::region::create("mundo", world_size);
+    auto step_block = mz::core::region::create("arena del paso", temporary_arena_size);
+    auto frame_block = mz::core::region::create("arena del frame", temporary_arena_size);
+    if (!world_block || !step_block || !frame_block) {
+        return fail("No hay memoria suficiente para iniciar el juego.");
+    }
+
     // Lo que se escribe en cada frame: la cámara y la posición de cada objeto.
     mz::gpu::frame_ring ring{gpu_memory.value().frame_memory(),
                              gpu_memory.value().frame_alignment()};
@@ -236,10 +252,9 @@ int main() {
         mz::renderer::upload_mesh(gpu_memory.value(), uploads, models.value().m_room);
     const mz::renderer::static_mesh training_post =
         mz::renderer::upload_mesh(gpu_memory.value(), uploads, models.value().m_training_post);
-    // Los dos, en el origen: el poste está parado en el centro de la sala.
-    const std::array objects{
-        mz::renderer::mesh_instance{.m_mesh = &room, .m_transform = {}},
-        mz::renderer::mesh_instance{.m_mesh = &training_post, .m_transform = {}}};
+    mz::core::arena world_memory{std::move(world_block).value()};
+    mz::game::game_world world{world_memory, max_entities};
+    mz::game::create_scene(world, room, training_post);
 
     mz::gpu::swapchain output =
         mz::gpu::swapchain::create(vulkan.value(), gpu.value(), target, pixels_of(*main_window));
@@ -251,6 +266,9 @@ int main() {
     // cierra el juego: va a abrir la pausa.
     window_state state;
     bool drawing = true;
+    // El reloj del loop empieza aquí: lo que tardó la carga no cuenta como tiempo de juego.
+    mz::core::game_loop loop{std::move(step_block).value(), std::move(frame_block).value(),
+                             platform->now_ns()};
     while (true) {
         // Sin dibujar, nada frena la vuelta (con FIFO la frena el vsync): se espera el
         // próximo evento, hasta un frame.
@@ -269,32 +287,41 @@ int main() {
         // Tamaño 0: en Windows, la ventana minimizada. Un swapchain no puede medir 0.
         const VkExtent2D size = pixels_of(*main_window);
         drawing = !state.m_minimized && size.width != 0 && size.height != 0;
-        if (!drawing) {
-            continue;
-        }
-        // En Wayland, cambiar el tamaño no hace que la presentación avise: el swapchain se
-        // recrea con el evento.
-        if (std::exchange(state.m_resized, false)) {
-            output.recreate(size);
-        }
+        const std::uint64_t now_ns = platform->now_ns();
 
-        const std::optional<mz::gpu::frame> current = frames.begin(output);
-        if (!current) {
-            output.recreate(size);
-            continue;
-        }
-        ring.begin_frame(current->m_slot);
-        // Va fuera de begin() y end(): dentro de una pasada no se puede copiar.
-        uploads.record(current->m_commands);
-        scene.begin(current->m_commands, background);
-        meshes.record(current->m_commands, ring, orbiting_camera(frames.started()), objects);
-        scene.end(current->m_commands);
-        mz::renderer::record_blit(gpu.value(), *current, scene);
-        ring.end_frame();
-        if (frames.end(*current, output, mz::renderer::blit_waits_image_at) ==
-            mz::gpu::present_result::recreate_swapchain) {
-            output.recreate(size);
-        }
+        const auto simulate = [&](mz::core::arena &) { mz::game::simulate_step(world); };
+        const auto render = [&](mz::core::arena &frame_memory, float alpha) {
+            MZ_PLOT("alfa", alpha);
+            if (!drawing) {
+                return;
+            }
+            // En Wayland, cambiar el tamaño no hace que la presentación avise: el swapchain se
+            // recrea con el evento.
+            if (std::exchange(state.m_resized, false)) {
+                output.recreate(size);
+            }
+            const std::optional<mz::gpu::frame> current = frames.begin(output);
+            if (!current) {
+                output.recreate(size);
+                return;
+            }
+            const auto objects = mz::game::instances_to_draw(world, alpha, frame_memory);
+            ring.begin_frame(current->m_slot);
+            // Va fuera de begin() y end(): dentro de una pasada no se puede copiar.
+            uploads.record(current->m_commands);
+            scene.begin(current->m_commands, background);
+            meshes.record(current->m_commands, ring, orbiting_camera(now_ns), objects.span());
+            scene.end(current->m_commands);
+            mz::renderer::record_blit(gpu.value(), *current, scene);
+            ring.end_frame();
+            if (frames.end(*current, output, mz::renderer::blit_waits_image_at) ==
+                mz::gpu::present_result::recreate_swapchain) {
+                output.recreate(size);
+            }
+        };
+        // Sin dibujar, el juego se detiene: nadie vería lo que pasa.
+        loop.run_frame(now_ns, drawing ? mz::core::simulation::running : mz::core::simulation::held,
+                       world, simulate, render);
         MZ_FRAME_MARK();
     }
 

@@ -162,9 +162,9 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 
 | Fila | Qué entrega | ADRs | Depende de | TDD | Issue |
 |---|---|---|---|---|---|
-| CI8 | verificadores de diagramas (a), (e) a (i): índice de símbolos, AST de Clang y traza de `debug`; anota con `MZ_ZONE` o `MZ_TRACE_ONLY` lo que falta de los diagramas de subida, del ECS y de carga, y decide qué hace (h) con las funciones de `platform`, que no pueden llevar la macro | 0030, 0029, 0021 | CI3, D3, CT1 | — | — |
+| CI8 | verificadores de diagramas (a), (e) a (i): índice de símbolos, AST de Clang y traza de `debug`; anota con `MZ_ZONE` o `MZ_TRACE_ONLY` lo que falta de los diagramas de subida, del ECS, de carga y del frame, y decide qué hace (h) con las funciones de `platform`, que no pueden llevar la macro | 0030, 0029, 0021 | CI3, D3, CT1 | — | — |
 | CI9 | el resto de las reglas del ADR-0009 que el compilador no ve: STL por zonas (sin contenedores que asignan en el código de cada frame) y `virtual` solo en las fronteras | 0009, 0029, 0012 | F2, GL1, EC1 | — | — |
-| D4 | registro por frame (R1-R4) y memoria (statm + memory_budget); en M4 vive en memoria, y su escritura a disco espera al hilo de I/O (RE2), como D8. Con él se verifica por primera vez R1 en el escenario del corte de SK1 | 0021, 0020 | GL1, G2.2 | — | — |
+| D4 | registro por frame (R1-R4) y memoria (statm + memory_budget); en M4 vive en memoria, y su escritura a disco espera al hilo de I/O (RE2), como D8. Con él se verifica por primera vez R1 en el escenario del corte de SK1, y se mide el ruido del vsync: cuántos frames corren 0 o 2 pasos a 59,98 Hz, y si conviene ajustar el tiempo del frame al refresco | 0021, 0020 | GL1, G2.2 | — | — |
 | D5 | dibujo de depuración immediate mode | 0021 | R1 | — | — |
 | D6 | replay: las acciones de cada paso, encabezado, hash cada 60 pasos; en M4 vive en memoria, y su escritura por bloques espera al hilo de I/O (RE2), como D8 | 0021, 0032 | EC2.2, IN3 | — | — |
 | D7 | timestamps de GPU y captura de RenderDoc in-app | 0021 | G2.2 | — | — |
@@ -246,7 +246,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | V3 | salpicadura, chorros y plano por estallido | 0025, 0007, 0018 | V2, CB3 | — | — |
 | V4 | marcas de malla con pool anillo | 0025 | V2, R1 | — | — |
 | V6 | estela de la espada | 0025 | V2, AN6 | — | — |
-| AU5 | sistema de audio en el hilo principal | 0024 | AU1, AU3, AU4, GL1 | — | — |
+| AU5 | sistema de audio en el hilo principal; decide si las esperas del render (la *fence* y el *present*) van después del audio o si sube la latencia de partida | 0024 | AU1, AU3, AU4, GL1 | — | — |
 | V5 | tabla material a efecto y chispas | 0025 | V3 | — | — |
 | AU6 | sonido 3D | 0024 | AU5 | — | — |
 | AU9 | sonidos del corte | 0024 | AU5, CB3, C6 | — | — |
@@ -367,3 +367,4 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | 2026-12-29 | F8 (#111) deja listo el allocator de offsets. CT6 suma medir su fragmentación con cortes reales, el punto que el ADR-0010 dejó abierto |
 | 2026-12-29 | R6 (#133) mete los shaders compilados en el ejecutable, porque dibuja antes de que exista el cargador. Su auditoría encontró que ninguna fila recogía quitarlos de ahí. Entra como RE12 en M3, después de RE1 y RE6. La cuenta de M3 pasa de 62 a 64: suma también F10 (#177), que ya tenía su fila |
 | 2026-12-30 | D3 (#95) crea la macro de zona y anota el corte y el frame mínimo. Su auditoría encontró que ninguna fila recogía el resto de las funciones ya dibujadas: las suma CI8, que es quien lee la traza |
+| 2026-12-30 | GL1 (#121) usa el tiempo crudo del reloj, sin ajustarlo al refresco: la interpolación ya suaviza la imagen, y ajustarlo separaría el reloj de la simulación del que marca los eventos del input. Los ADRs le dejaban dos puntos que hoy no se pueden medir: el ruido del vsync pasa a D4, y el orden entre las esperas del render y el audio, a AU5 |

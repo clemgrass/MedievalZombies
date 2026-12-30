@@ -7,8 +7,10 @@ construidos. Las reglas y la leyenda están en
 
 ## El frame mínimo (proceso)
 
-Lo que hace cada vuelta del juego: adquirir una imagen del swapchain, dibujar las mallas a
-640×360, agrandar el resultado a la ventana, enviarlo y presentarlo, con 2 frames en vuelo.
+El render de cada vuelta del juego, después de los pasos de simulación
+([el frame completo](../../diagramas/README.md#el-frame-completo-frame)): adquirir una imagen
+del swapchain, dibujar las mallas a 640×360, agrandar el resultado a la ventana, enviarlo y
+presentarlo, con 2 frames en vuelo.
 Muestra también qué espera y qué señala cada paso: la fence de cada frame en vuelo, el semáforo
 de imagen adquirida (uno por frame en vuelo) y el de render terminado (uno por imagen). Cómo se
 reparte la memoria que se escribe en cada frame está en

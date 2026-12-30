@@ -1,5 +1,6 @@
 # El frame mínimo, nivel de proceso: adquirir, dibujar a 640×360, agrandar a la ventana, enviar
-# y presentar. Es lo que hace cada vuelta del juego, y nada más: cómo se reparte la memoria de
+# y presentar. Es el render de cada vuelta del juego, y nada más: los pasos de simulación que van
+# antes están en docs/diagramas/frame.d2, y cómo se reparte la memoria de
 # cada frame (frame_ring, release_queue) está en subida.d2. Las funciones son las de
 # mz/gpu/frame_loop.h, mz/gpu/swapchain.h (recreate), mz/gpu/uploader.h (record),
 # mz/renderer/frame_target.h, mz/renderer/mesh_pass.h, mz/renderer/placement.h y

@@ -37,6 +37,31 @@ esta carpeta (cómo funciona, en
 - **La generación salta de 1 a 3.** Sube al crear y al destruir, así que es impar si la entidad
   vive. Un handle viejo a la entidad 1 tiene el índice correcto y la generación equivocada.
 
+## El hash del estado (proceso)
+
+Cómo el estado de la simulación se resume en un número de 64 bits: primero el registro de
+entidades, después cada tabla, campo por campo.
+
+![El hash del estado, nivel de proceso](hash-del-estado.svg)
+
+Fuente: [`hash-del-estado.d2`](hash-del-estado.d2). El ejemplo,
+[`hash-del-estado.ejemplo.d2`](hash-del-estado.ejemplo.d2), lo escribe el test
+`StateHashDiagramTest.WritesTheDiagramExample` (`tests/core/state_hash_test.cpp`) y lo compara con
+el de esta carpeta.
+
+**Lo que se lee en el diagrama:**
+
+- **Los índices libres también son estado.** La próxima entidad va a recibir el 1, el último que se
+  liberó. Dos mundos con las mismas entidades vivas y otra lista de libres se separarían en la
+  próxima alta.
+- **Todo va en orden de id,** no en el del denso, que depende de la historia y no decide nada.
+- **Un `float` entra por sus bits:** 1 es `0x3f800000`. Por eso basta un bit distinto para que
+  cambie el hash.
+- **Se mezclan los campos y no los bytes del componente:** entre dos campos puede haber relleno, y
+  nadie le da un valor.
+- **El brillo no entra** porque solo lo leería el render. Cada componente dice si es estado o
+  presentación; el que no lo dice no compila.
+
 ## Las colas de eventos (proceso)
 
 Cómo un sistema le deja una orden a otro dentro de un mismo paso: crear la cola, emitir, leer y

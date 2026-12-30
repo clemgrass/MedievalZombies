@@ -6,14 +6,18 @@ Lo que usan todos los sistemas del engine y que no es de ninguno.
 [ADR-0012](../adr/0012-arquitectura-del-engine.md) (ECS propio con *sparse sets*) y el
 [ADR-0010](../adr/0010-estrategia-de-memoria.md) (capacidad fija, reservada al iniciar). Las del
 game loop son de los mismos dos: paso fijo de 60 Hz con interpolación, y una arena por paso y
-otra por frame. Las de las CVars, el
-[ADR-0021](../adr/0021-herramientas-de-depuracion.md) (Decisión 7).
+otra por frame. Las de las CVars y el hash del estado, el
+[ADR-0021](../adr/0021-herramientas-de-depuracion.md) (Decisiones 7 y 8).
 
-**Código:** `engine/core`. Hoy, esta área documenta cuatro cosas:
+**Código:** `engine/core`. Hoy, esta área documenta cinco cosas:
 
 - **El ECS:** las entidades, una tabla por tipo de componente, las consultas de varios
   componentes, todo recorrido en orden de id, y el mundo, que junta las tablas y destruye al
-  terminar el paso las entidades marcadas. Falta el hash del estado.
+  terminar el paso las entidades marcadas.
+- **El hash del estado** (`state_hash.h`): todo el estado de la simulación en un número de 64 bits,
+  para comprobar que dos corridas con el mismo input dan lo mismo. Cada componente dice qué campos
+  entran, o que es de presentación; el que no dice nada no compila. Todavía no lo llama el juego:
+  lo usan la prueba de #152 y después el *replay*.
 - **Las colas de eventos** (`event_queue.h`): las órdenes que un sistema le deja a otro dentro de
   un mismo paso, en la arena del paso. El primer evento es el pedido de corte
   (`mz/slicing/slice_request.h`), que el juego va a usar desde #152.
@@ -27,6 +31,6 @@ otra por frame. Las de las CVars, el
 
 Los diagramas, tal como están construidos:
 
-- [`diagramas/`](diagramas/README.md): el ECS y las colas de eventos.
+- [`diagramas/`](diagramas/README.md): el ECS, el hash del estado y las colas de eventos.
 - [`docs/diagramas/`](../diagramas/README.md#el-frame-completo-frame): el frame completo, con el
   game loop.

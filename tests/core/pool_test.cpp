@@ -282,6 +282,39 @@ TEST(PoolTest, HandleAtOfAFreeSlotIsNull) {
     EXPECT_TRUE(p.handle_at(2).is_null());         // fuera del pool
 }
 
+// Recorre los slots libres en el orden en que create() los va a entregar.
+TEST(PoolTest, ForEachFreeFollowsTheOrderOfTheNextCreates) {
+    arena memory = make_arena("for_each_free", 4 * kib);
+    pool<piece> p{memory, 4, "libres"};
+    const handle<piece> a = create_piece(p, 0);
+    const handle<piece> b = create_piece(p, 1);
+    (void)create_piece(p, 2);
+    p.destroy(b);
+    p.destroy(a);
+
+    std::vector<std::uint32_t> indices;
+    std::vector<std::uint32_t> generations;
+    p.for_each_free([&](std::uint32_t index, std::uint32_t generation) {
+        indices.push_back(index);
+        generations.push_back(generation);
+    });
+    EXPECT_EQ(indices, (std::vector<std::uint32_t>{0, 1, 3}));
+    EXPECT_EQ(generations, (std::vector<std::uint32_t>{2, 2, 0})); // el 3 nunca se usó
+    for (const std::uint32_t index : indices) {
+        EXPECT_EQ(create_piece(p, 9).index(), index);
+    }
+}
+
+TEST(PoolTest, ForEachFreeOfAFullPoolVisitsNothing) {
+    arena memory = make_arena("for_each_free", 4 * kib);
+    pool<piece> p{memory, 2, "sin libres"};
+    (void)create_piece(p, 0);
+    (void)create_piece(p, 1);
+    int visits = 0;
+    p.for_each_free([&](std::uint32_t, std::uint32_t) { ++visits; });
+    EXPECT_EQ(visits, 0);
+}
+
 // Destruir con un handle viejo es destruir dos veces: un bug, en todos los builds.
 TEST(PoolDeathTest, DestroyWithAStaleHandleAbortsWithTheName) {
     arena memory = make_arena("pool", 4 * kib);

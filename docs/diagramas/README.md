@@ -41,7 +41,8 @@ El nivel de abajo:
 
 - [`core/diagramas/`](../core/diagramas/README.md): el ECS de `engine/core` (crear una entidad,
   darle un componente, marcarla, destruirla al terminar el paso y recorrer una tabla o varias en
-  orden de id) y las colas de eventos entre los sistemas de un paso.
+  orden de id), el hash del estado de la simulación y las colas de eventos entre los sistemas de
+  un paso.
 - [`graphics/diagramas/`](../graphics/diagramas/README.md): el frame mínimo
   (adquirir, dibujar a 640×360, agrandar a la ventana, enviar y presentar) y la subida a la GPU
   (elegir la ruta, reservar, repartir, escribir, copiar y, cuando la GPU terminó, liberar).

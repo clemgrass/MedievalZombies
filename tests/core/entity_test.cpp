@@ -81,6 +81,28 @@ TEST(EntityRegistryTest, HandlesItDidNotGiveAreNotMarked) {
     EXPECT_FALSE(entities.is_marked(entity{e.index(), e.generation() + 2}));
 }
 
+TEST(EntityRegistryTest, EntityAtFindsTheLiveOnes) {
+    arena memory = make_arena();
+    entity_registry entities{memory, 2};
+    const entity e = entities.create();
+    EXPECT_EQ(entities.entity_at(0), e);
+    EXPECT_TRUE(entities.entity_at(1).is_null()); // libre
+    EXPECT_TRUE(entities.entity_at(2).is_null()); // no existe
+}
+
+// Marcar a una de la segunda palabra del mapa de bits también se nota.
+TEST(EntityRegistryTest, MarkedSaysIfThereIsAny) {
+    arena memory = make_arena();
+    entity_registry entities{memory, 70};
+    entity last;
+    for (int i = 0; i < 70; ++i) {
+        last = entities.create();
+    }
+    EXPECT_FALSE(entities.marked().any());
+    entities.destroy_later(last);
+    EXPECT_TRUE(entities.marked().any());
+}
+
 TEST(EntityRegistryDeathTest, DestroyLaterOfAnEntityThatIsNotAliveAborts) {
     arena memory = make_arena();
     entity_registry entities{memory, 2};

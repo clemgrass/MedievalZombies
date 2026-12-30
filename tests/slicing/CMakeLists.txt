@@ -7,6 +7,7 @@ mz_add_test_suite(slicing
         diagram_test.cpp
         pieces_test.cpp
         section_test.cpp
+        slice_request_test.cpp
         slicing_property_test.cpp
         split_test.cpp
         triangulate_test.cpp

@@ -3,9 +3,9 @@
 // fixed_vector<T>: un arreglo de capacidad fija. Recibe su memoria de una arena al crearse,
 // para toda su capacidad, y nunca crece: después de crearse no le pide nada a nadie.
 //
-//   fixed_vector<slice_request> requests{step_arena, 32, "pedidos de corte del paso"};
-//   requests.push_back(request);
-//   for (const slice_request &r : requests) { ... }
+//   fixed_vector<float> distances{temp.memory(), vertex_count, "distancias al plano"};
+//   distances.push_back(distance);
+//   for (const float d : distances) { ... }
 //
 // Lleno, push_back aborta con su nombre, en todos los builds: su capacidad es un contrato,
 // y quedarse corto es un error de dimensionamiento. Quien lo llena con las reglas del juego

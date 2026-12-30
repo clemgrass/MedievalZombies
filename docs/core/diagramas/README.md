@@ -36,3 +36,25 @@ esta carpeta (cómo funciona, en
   queda un número viejo, que no vale porque el dueño que está en esa posición es otro.
 - **La generación salta de 1 a 3.** Sube al crear y al destruir, así que es impar si la entidad
   vive. Un handle viejo a la entidad 1 tiene el índice correcto y la generación equivocada.
+
+## Las colas de eventos (proceso)
+
+Cómo un sistema le deja una orden a otro dentro de un mismo paso: crear la cola, emitir, leer y
+vaciar la arena.
+
+![Las colas de eventos, nivel de proceso](colas-de-eventos.svg)
+
+Fuente: [`colas-de-eventos.d2`](colas-de-eventos.d2). El ejemplo,
+[`colas-de-eventos.ejemplo.d2`](colas-de-eventos.ejemplo.d2), lo escribe el test
+`EventQueueDiagramTest.WritesTheDiagramExample` (`tests/core/event_queue_test.cpp`) y lo compara
+con el de esta carpeta.
+
+**Lo que se lee en el diagrama:**
+
+- **Primero emiten todos y después leen todos.** `read()` cierra la cola, y un `emit()` posterior
+  aborta en Debug: quien ya leyó no vería ese evento, y se borraría con el paso.
+- **Leer no consume.** Los dos lectores reciben lo mismo, en el orden de emisión.
+- **La memoria se pide una vez, para toda la capacidad.** Son 16 bytes para 4 golpes aunque se
+  emitan 2.
+- **Nadie vacía la cola.** Desaparece con la arena al terminar el paso, y el siguiente crea la
+  suya.

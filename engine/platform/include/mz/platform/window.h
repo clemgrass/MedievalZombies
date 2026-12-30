@@ -40,6 +40,13 @@ public:
     // El tamaño actual en píxeles reales: el que va a tener el swapchain.
     [[nodiscard]] pixel_size size_in_pixels() const;
 
+    // Con el mouse relativo, el cursor se esconde y no sale de la ventana, y cada movimiento
+    // llega como event_type::mouse_moved, también si el cursor ya estaba en el borde. Sin él
+    // (así empieza), el cursor queda libre y no llega ningún mouse_moved. Vale mientras la
+    // ventana tenga el foco: al perderlo, el sistema recupera su cursor, y al volver sigue
+    // como estaba. false si el sistema no lo permite; el motivo queda en last_error().
+    [[nodiscard]] bool set_relative_mouse(bool enabled);
+
     // Crea la superficie de Vulkan de esta ventana: donde el swapchain presenta. La
     // instancia tiene que haberse creado con vulkan_library::instance_extensions().
     // VK_NULL_HANDLE si no se puede; el motivo queda en last_error(). La superficie es de

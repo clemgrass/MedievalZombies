@@ -316,7 +316,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | CA10 | cámara libre de depuración | 0031, 0021 | CA2, R11 | — | — |
 | IN8 | dispositivos: cambio en caliente, pausa al desconectar | 0032, 0026 | IN3 | — | — |
 | IN10 | vibración | 0032, 0024 | AU5 | — | — |
-| IN11 | panel de input | 0032 | R11 | — | — |
+| IN11 | panel de input; reemplaza la traza `MZ_INPUT_TRACE` del juego, que se borra aquí (#107) | 0032 | R11 | — | — |
 | C12 | contenido: el guardaespaldas y el alquimista, con el maniquí y su material, y sus clips (invocar, aturdido) | 0023, 0018, 0017, 0019 | C5 | — | — |
 | CB11 | corte especial: reglas y resolución al soltar | 0018 | CB3, CA4 | — | — |
 | IA9 | guardaespaldas y FSM del alquimista | 0023 | IA7, C12 | — | — |

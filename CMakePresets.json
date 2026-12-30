@@ -26,7 +26,8 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "MZ_SANITIZE": "ON",
                 "MZ_VULKAN_VALIDATION": "ON",
-                "MZ_FUNCTION_TRACE": "ON"
+                "MZ_FUNCTION_TRACE": "ON",
+                "MZ_INPUT_TRACE": "ON"
             }
         },
         {
@@ -46,7 +47,8 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "MZ_COVERAGE": "ON",
                 "MZ_VULKAN_VALIDATION": "ON",
-                "MZ_FUNCTION_TRACE": "ON"
+                "MZ_FUNCTION_TRACE": "ON",
+                "MZ_INPUT_TRACE": "ON"
             }
         },
         {
@@ -57,7 +59,8 @@
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "CMAKE_C_FLAGS": "-fno-omit-frame-pointer",
                 "CMAKE_CXX_FLAGS": "-fno-omit-frame-pointer",
-                "MZ_TRACY": "ON"
+                "MZ_TRACY": "ON",
+                "MZ_INPUT_TRACE": "ON"
             }
         },
         {

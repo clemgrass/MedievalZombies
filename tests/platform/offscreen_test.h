@@ -50,3 +50,26 @@ inline mz::platform::event next(mz::platform::context &platform) {
 
 // Mete un evento de SDL en la cola, como si viniera del sistema.
 inline void push(SDL_Event sdl_event) { ASSERT_TRUE(SDL_PushEvent(&sdl_event)); }
+
+// Mete un evento y devuelve lo que platform entrega por él: vacío si lo descarta. Deja la cola
+// vacía. Un poll_event() suelto no alcanza: SDL marca el final de cada ronda de lectura, y lo
+// que se mete después de esa marca recién se ve en la ronda siguiente.
+inline std::optional<mz::platform::event> deliver(mz::platform::context &platform,
+                                                  const SDL_Event &sdl_event) {
+    while (platform.poll_event()) {
+    }
+    push(sdl_event);
+    const std::optional<mz::platform::event> received = platform.poll_event();
+    while (platform.poll_event()) {
+    }
+    return received;
+}
+
+// Lo mismo, para un evento que platform tiene que entregar.
+inline mz::platform::event arrival(mz::platform::context &platform, const SDL_Event &sdl_event) {
+    const std::optional<mz::platform::event> received = deliver(platform, sdl_event);
+    if (!received) {
+        give_up("platform descartó el evento.");
+    }
+    return *received;
+}

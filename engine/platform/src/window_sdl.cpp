@@ -2,6 +2,7 @@
 
 #include "dependents.h"
 
+#include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_vulkan.h>
 
@@ -47,6 +48,10 @@ pixel_size window::size_in_pixels() const {
     SDL_GetWindowSizeInPixels(native_of(m_native), &width, &height);
     return {.m_width = static_cast<std::uint32_t>(width),
             .m_height = static_cast<std::uint32_t>(height)};
+}
+
+bool window::set_relative_mouse(bool enabled) {
+    return SDL_SetWindowRelativeMouseMode(native_of(m_native), enabled);
 }
 
 VkSurfaceKHR window::create_vulkan_surface(VkInstance instance) const {

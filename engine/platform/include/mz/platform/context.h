@@ -19,6 +19,19 @@
 
 namespace mz::platform {
 
+namespace detail {
+
+// Lo que hace falta recordar entre un evento y otro para traducir el movimiento del mouse.
+struct motion_state {
+    // Según los eventos ya entregados, no según el estado de SDL, que va adelantado a la cola.
+    bool m_window_has_focus = false;
+    // La parte de una cuenta que todavía no se entregó.
+    float m_fraction_x = 0.0F;
+    float m_fraction_y = 0.0F;
+};
+
+} // namespace detail
+
 class context {
 public:
     // Inicia el video de SDL (y con él, la cola de eventos). Vacío si el sistema no tiene
@@ -49,10 +62,20 @@ public:
     // nuevo vuelve a contar desde cero.
     [[nodiscard]] std::uint64_t now_ns() const;
 
+    // Lo que esa tecla escribe en la distribución de teclado de quien juega, en mayúscula y
+    // en UTF-8: key::w da "W" en un teclado en español y "Z" en uno francés. Para mostrarla en
+    // los menús, nunca para guardarla. Vacío si la tecla no escribe un símbolo (espacio,
+    // shift, F1...) o es del teclado numérico: esas las nombra la UI, en el idioma del juego.
+    //
+    // Si cambia la distribución, la respuesta cambia: se pide cada vez que se muestra. El
+    // texto vive mientras viva el context.
+    [[nodiscard]] std::string_view key_label(key which) const;
+
 private:
     context() = default;
 
     bool m_owns_sdl = true;
+    detail::motion_state m_motion;
 };
 
 // El último error de SDL en este hilo, como texto. Sirve justo después de una creación que

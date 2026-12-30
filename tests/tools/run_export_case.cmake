@@ -15,6 +15,9 @@
 #                            tocar el .blend reexporta y recocina.
 #   deterministic            dos builds del mismo .blend dan los mismos bytes, en el .glb y
 #                            en el .mzasset.
+#   own_profile              con cobertura, el cocinado deja sus contadores en un archivo del
+#                            asset, y no en uno que comparte con los demás. COOK tiene que
+#                            estar compilado con cobertura.
 #   wrong_version_configure  un Blender que dice otra versión hace fallar la configuración.
 #   wrong_version_script     el script de exportación, con otra versión esperada, falla y
 #                            no deja el .glb.
@@ -49,7 +52,8 @@ set(blend ${source_dir}/modelos/cubo.blend)
 set(glb_magic 676c5446)
 set(asset_magic 4d5a4153)
 
-# Configura el proyecto mínimo en build_dir, con el binario de Blender que se le pase.
+# Configura el proyecto mínimo en build_dir, con el binario de Blender que se le pase. Los
+# argumentos extra van a CMake.
 function(configure build_dir blender)
     execute_process(
         COMMAND ${CMAKE_COMMAND}
@@ -60,6 +64,7 @@ function(configure build_dir blender)
             -DMZ_CMAKE_DIR=${MZ_CMAKE_DIR}
             -DMZ_BLENDER=${blender}
             -DMZ_COOK_EXECUTABLE=${COOK}
+            ${ARGN}
         OUTPUT_VARIABLE output
         ERROR_VARIABLE output
         RESULT_VARIABLE result
@@ -83,7 +88,7 @@ endfunction()
 
 # Configura y compila; falla si algo de eso falla.
 function(configure_and_build build_dir)
-    configure(${build_dir} ${BLENDER})
+    configure(${build_dir} ${BLENDER} ${ARGN})
     if(NOT result EQUAL 0)
         message(FATAL_ERROR "La configuración falló:\n${output}")
     endif()
@@ -148,6 +153,17 @@ if(MODE STREQUAL "deterministic")
             message(FATAL_ERROR "Dos builds del mismo .blend dieron bytes distintos en ${file}.")
         endif()
     endforeach()
+endif()
+
+if(MODE STREQUAL "own_profile")
+    # El reporte de cobertura corre los tests con esta variable, y el build no la tiene.
+    unset(ENV{LLVM_PROFILE_FILE})
+    configure_and_build(${WORK_DIR}/build -DMZ_COVERAGE=ON)
+    file(GLOB_RECURSE profiles RELATIVE ${WORK_DIR}/build ${WORK_DIR}/build/*.profraw)
+    if(NOT profiles STREQUAL "modelos/cubo.mzasset.profraw")
+        message(FATAL_ERROR "El cocinado tenía que dejar sus contadores solo en "
+            "modelos/cubo.mzasset.profraw, y dejó: ${profiles}")
+    endif()
 endif()
 
 if(MODE STREQUAL "wrong_version_configure")

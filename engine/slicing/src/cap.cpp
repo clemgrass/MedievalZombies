@@ -1,5 +1,6 @@
 #include "mz/slicing/cap.h"
 
+#include "mz/core/zone.h"
 #include "mz/slicing/triangulate.h"
 
 #include <cmath>
@@ -28,6 +29,7 @@ plane_basis make_plane_basis(core::vec3 normal) {
 section_caps cap_contours(const core::plane &cut, const mesh_section &section,
                           const section_contours &contours, core::arena &out,
                           core::scratch_arenas &scratch) {
+    MZ_ZONE();
     const std::size_t points = section.m_points.size();
     // Un contorno de n puntos da n − 2 triángulos por lado.
     const std::size_t triangles = contours.m_segments.size() - 2 * contours.m_contours.size();

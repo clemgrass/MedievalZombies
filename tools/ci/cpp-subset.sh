@@ -11,7 +11,8 @@
 # También revisa las reglas de SDL de la capa de plataforma, que CMake no puede hacer
 # cumplir porque los headers del sistema se ven desde cualquier target: SDL solo se
 # incluye en los .cpp de engine/platform (y en sus tests), y su renderer y su API gráfica
-# no se usan.
+# no se usan. Y la de Tracy: solo lo nombra mz/core/zone.h, que lo deja a la vista de todo el
+# engine.
 #
 # Las excepciones y la RTTI no se buscan aquí: -fno-exceptions y -fno-rtti cambian el
 # lenguaje que acepta el compilador. std::shared_ptr y las corrutinas, en cambio, son C++
@@ -65,6 +66,12 @@ rules=(
     '\bSDL_[A-Za-z0-9_]*(GPU|Render)|SDL3/SDL_(gpu|render)\.h'
     'SDL_GPU y SDL_Renderer están prohibidos (ADR-0004): el renderer es propio, sobre Vulkan.'
     ''
+
+    # Su header, sus macros (ZoneScoped, FrameMark, TracyPlot...) y su API de C. MZ_TRACY, la
+    # macro propia, no cae en el patrón.
+    '#[[:space:]]*include[[:space:]]*[<"]tracy/|\b(Zone(Scoped|Named|Text)|FrameMark|Tracy[A-Z])|\b___tracy_'
+    'Tracy solo se nombra en mz/core/zone.h (ADR-0021): el resto del código usa MZ_ZONE, MZ_TRACE_ONLY y MZ_FRAME_MARK.'
+    '^engine/core/include/mz/core/zone\.h$'
 )
 
 failed=false

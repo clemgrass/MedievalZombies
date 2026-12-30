@@ -3,6 +3,7 @@
 #include "load.h"
 
 #include "mz/core/assert.h"
+#include "mz/core/zone.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/functions.h"
 #include "mz/gpu/instance.h"
@@ -98,6 +99,7 @@ swapchain::~swapchain() {
 }
 
 void swapchain::recreate(VkExtent2D window) {
+    MZ_ZONE();
     detail::check_call(m_functions.vkDeviceWaitIdle(m_device), "vkDeviceWaitIdle");
     build(window);
 }

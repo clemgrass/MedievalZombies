@@ -6,8 +6,8 @@
 #
 #   debug           Clang con ASan, UBSan y LSan: configurar, compilar y probar
 #   debug-gcc       lo mismo con GCC, el compilador secundario
-#   relwithdebinfo  configurar y compilar, sin tests
-#   release         configurar y compilar, sin tests
+#   relwithdebinfo  configurar y compilar, sin tests, y revisar las zonas (zones.sh)
+#   release         lo mismo
 #
 # Lo mismo corre sin el script, en cualquier máquina con el toolchain:
 #
@@ -27,3 +27,8 @@ fi
 # Desde la raíz: cmake --workflow busca CMakePresets.json en la carpeta actual.
 cd "$root"
 cmake --workflow --preset "$1"
+
+# Los presets que no corren tests: lo que dejan las macros de zona se revisa en los binarios.
+if [[ "$1" == release || "$1" == relwithdebinfo ]]; then
+    tools/ci/zones.sh "$1"
+fi

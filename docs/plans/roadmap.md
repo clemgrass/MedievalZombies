@@ -162,7 +162,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 
 | Fila | Qué entrega | ADRs | Depende de | TDD | Issue |
 |---|---|---|---|---|---|
-| CI8 | verificadores de diagramas (a), (e) a (i): índice de símbolos, AST de Clang y traza de `debug` | 0030, 0029, 0021 | CI3, D3, CT1 | — | — |
+| CI8 | verificadores de diagramas (a), (e) a (i): índice de símbolos, AST de Clang y traza de `debug`; anota con `MZ_ZONE` o `MZ_TRACE_ONLY` lo que falta de los diagramas de subida, del ECS y de carga, y decide qué hace (h) con las funciones de `platform`, que no pueden llevar la macro | 0030, 0029, 0021 | CI3, D3, CT1 | — | — |
 | CI9 | el resto de las reglas del ADR-0009 que el compilador no ve: STL por zonas (sin contenedores que asignan en el código de cada frame) y `virtual` solo en las fronteras | 0009, 0029, 0012 | F2, GL1, EC1 | — | — |
 | D4 | registro por frame (R1-R4) y memoria (statm + memory_budget); en M4 vive en memoria, y su escritura a disco espera al hilo de I/O (RE2), como D8. Con él se verifica por primera vez R1 en el escenario del corte de SK1 | 0021, 0020 | GL1, G2.2 | — | — |
 | D5 | dibujo de depuración immediate mode | 0021 | R1 | — | — |
@@ -366,3 +366,4 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | 2026-12-29 | CT5 (#151) arma los pedazos uniendo los triángulos por sus vértices soldados. Con agujeros en la tapa, dos partes pueden tocarse solo a través de ella, así que CT11 también une los pedazos por la tapa y pasa a depender de CT5 |
 | 2026-12-29 | F8 (#111) deja listo el allocator de offsets. CT6 suma medir su fragmentación con cortes reales, el punto que el ADR-0010 dejó abierto |
 | 2026-12-29 | R6 (#133) mete los shaders compilados en el ejecutable, porque dibuja antes de que exista el cargador. Su auditoría encontró que ninguna fila recogía quitarlos de ahí. Entra como RE12 en M3, después de RE1 y RE6. La cuenta de M3 pasa de 62 a 64: suma también F10 (#177), que ya tenía su fila |
+| 2026-12-30 | D3 (#95) crea la macro de zona y anota el corte y el frame mínimo. Su auditoría encontró que ninguna fila recogía el resto de las funciones ya dibujadas: las suma CI8, que es quien lee la traza |

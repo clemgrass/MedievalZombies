@@ -4,6 +4,7 @@
 #include "edge_table.h"
 
 #include "mz/core/assert.h"
+#include "mz/core/zone.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -26,6 +27,7 @@ std::size_t count_crossed(const sliceable_mesh &mesh, const signed_distances &di
 // El punto de corte de la arista entre dos vértices soldados.
 cut_point make_cut_point(const sliceable_mesh &mesh, const signed_distances &distances,
                          std::uint32_t low, std::uint32_t high) {
+    MZ_TRACE_ONLY();
     const float from_low = distances.m_values[low];
     const float from_high = distances.m_values[high];
     // Las dos distancias tienen lados distintos, así que son floats distintos, y la resta de
@@ -44,6 +46,7 @@ cut_point make_cut_point(const sliceable_mesh &mesh, const signed_distances &dis
 
 mesh_section find_section(const sliceable_mesh &mesh, const signed_distances &distances,
                           core::arena &out, core::scratch_arenas &scratch) {
+    MZ_ZONE();
     MZ_ASSERT(distances.m_values.size() == mesh.m_vertices.size(),
               "{} distancias para una malla de {} vértices", distances.m_values.size(),
               mesh.m_vertices.size());

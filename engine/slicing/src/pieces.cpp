@@ -1,6 +1,7 @@
 #include "mz/slicing/pieces.h"
 
 #include "mz/core/assert.h"
+#include "mz/core/zone.h"
 
 #include <algorithm>
 #include <array>
@@ -44,6 +45,7 @@ public:
     // La raíz del conjunto. De paso acorta el camino: cada elemento que visita pasa a colgar de su
     // abuelo (path halving), y las búsquedas siguientes son casi directas.
     std::uint32_t find(std::uint32_t element) {
+        MZ_TRACE_ONLY();
         while (m_parents[element] != element) {
             m_parents[element] = m_parents[m_parents[element]];
             element = m_parents[element];
@@ -51,7 +53,10 @@ public:
         return element;
     }
 
-    void unite(std::uint32_t a, std::uint32_t b) { m_parents[find(b)] = find(a); }
+    void unite(std::uint32_t a, std::uint32_t b) {
+        MZ_TRACE_ONLY();
+        m_parents[find(b)] = find(a);
+    }
 
 private:
     core::fixed_vector<std::uint32_t> m_parents;
@@ -128,6 +133,7 @@ private:
 
     // Llena m_piece_of y devuelve cuántos pedazos hay.
     std::size_t number_pieces(core::arena &temp) {
+        MZ_ZONE();
         const std::span<const std::uint32_t> weld = m_mesh.m_weld;
         disjoint_sets sets{temp, weld.size()};
         for (std::size_t i = 0; i < m_mesh.m_indices.size(); ++i) {
@@ -203,6 +209,7 @@ private:
 
     // Cuenta lo de cada pedazo y le da su lugar a cada vértice propio, en el orden en que aparece.
     void count() {
+        MZ_ZONE();
         for (std::size_t i = 0; i < m_mesh.m_indices.size(); i += 3) {
             const auto triangle = m_mesh.m_indices.subspan(i).first<3>();
             for (const std::uint32_t vertex : triangle) {
@@ -225,6 +232,7 @@ private:
     }
 
     void write_vertices(mesh_pieces &result) const {
+        MZ_ZONE();
         const auto write = [&](std::size_t source, std::uint32_t number,
                                const core::mesh_vertex &vertex, std::size_t origin) {
             // Un original lejos del corte, o un punto que ninguna tapa usa.
@@ -260,6 +268,7 @@ private:
     // Cada pedazo va llenando sus tramos: el comienzo de cada uno, que ya está copiado en el
     // resultado, avanza y pasa a ser el lugar del próximo índice.
     void write_indices(mesh_pieces &result) {
+        MZ_ZONE();
         for (std::size_t i = 0; i < m_mesh.m_indices.size(); i += 3) {
             const auto triangle = m_mesh.m_indices.subspan(i).first<3>();
             if (is_crossed(triangle)) {
@@ -299,6 +308,7 @@ core::result<mesh_pieces, oversized_piece>
 build_pieces(const sliceable_mesh &mesh, const signed_distances &distances,
              const mesh_section &section, const section_caps &caps, const split_mesh &split,
              core::arena &out, core::scratch_arenas &scratch) {
+    MZ_ZONE();
     MZ_CHECK(mesh.m_vertices.size() <= core::mesh_max_sliced_vertices,
              "una malla de {} vértices no cabe en índices de 16 bits", mesh.m_vertices.size());
     if (section.m_segments.empty()) {

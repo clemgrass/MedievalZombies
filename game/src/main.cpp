@@ -7,6 +7,7 @@
 #include "mz/core/projection.h"
 #include "mz/core/region.h"
 #include "mz/core/vec.h"
+#include "mz/core/zone.h"
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
@@ -294,6 +295,7 @@ int main() {
             mz::gpu::present_result::recreate_swapchain) {
             output.recreate(size);
         }
+        MZ_FRAME_MARK();
     }
 
     // La GPU puede estar dibujando el último frame: se la espera antes de soltar las mallas.

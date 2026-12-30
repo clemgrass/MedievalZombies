@@ -5,6 +5,7 @@
 
 #include "mz/core/assert.h"
 #include "mz/core/vec.h"
+#include "mz/core/zone.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +18,7 @@ namespace {
 // sin largo y su dirección es puro redondeo: se usa `low`. El umbral es sobre el largo al
 // cuadrado (un largo de 0.0001) y solo decide cómo se ilumina el vértice, no la topología.
 core::vec3 interpolate_normal(core::vec3 low, core::vec3 high, float t) {
+    MZ_TRACE_ONLY();
     constexpr float min_length_squared = 1e-8F;
     const core::vec3 normal = lerp(low, high, t);
     return length_squared(normal) > min_length_squared ? normalize(normal) : low;
@@ -27,6 +29,7 @@ core::vec3 interpolate_normal(core::vec3 low, core::vec3 high, float t) {
 split_mesh split_triangles(const sliceable_mesh &mesh, const signed_distances &distances,
                            const mesh_section &section, core::arena &out,
                            core::scratch_arenas &scratch) {
+    MZ_ZONE();
     // Sin costuras y con la malla cerrada, un vértice por segmento; en el peor caso, cada
     // triángulo tiene los dos suyos.
     const std::size_t max_vertices = 2 * section.m_segments.size();

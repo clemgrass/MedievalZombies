@@ -21,7 +21,7 @@ docs/
 ├── vision/          diseño del juego: premisa, pilares, alcance, enemigos; la historia
 │                    (con spoilers) y el mapa del castillo
 ├── process/         cómo trabajamos: tickets, convenciones git, la CI en local, los tests
-│                    y los sanitizers
+│                    y los sanitizers, y medir con Tracy
 ├── specs/           specs aprobadas
 ├── plans/           planes de implementación y el roadmap del código (documento vivo)
 ├── adr/             ADRs transversales y plantilla (template.md)

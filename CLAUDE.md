@@ -121,7 +121,9 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   Blender fijado (`cmake/mz_blender.cmake`, que lo verifica al configurar) y lo cocina a
   `.mzasset` con `mz_cook` (ADR-0017), y `mz_compile_shaders` (`cmake/mz_shaders.cmake`),
   que compila cada shader con `glslc` y en `debug` lo valida con `spirv-val`, junto a
-  `mz_embed_shaders`, que mete los compilados en el ejecutable;
+  `mz_embed_shaders`, que mete los compilados en el ejecutable, y `cmake/mz_tracy.cmake`, que
+  baja el cliente de Tracy en `relwithdebinfo` (ADR-0021). Las funciones se anotan con
+  `MZ_ZONE` y `MZ_TRACE_ONLY`, de `mz/core/zone.h` (guía: `docs/process/profiling.md`);
 - `docs/`: ADRs, investigación, specs, planes, guías y diagramas técnicos (ADR-0030);
 - `.github/`: formularios de issue, plantilla de PR y el workflow de la CI
   (`workflows/ci.yml`, con el agregador `ci-ok`);
@@ -130,15 +132,15 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   formato, subconjunto de C++ (ADR-0009), `clang-tidy`, `reuse`, `actionlint`,
   `build.sh <preset>` (la segunda etapa: los *workflow presets* `debug`, `debug-gcc`,
   `relwithdebinfo` y `release`), `coverage.sh` (la meta del 100 %, con las carpetas en
-  `tests/CMakeLists.txt`), `blender.sh` (el Blender fijado corre y es su versión), y
-  `lint.sh`, que corre los tres primeros en la máquina. También el pin de Blender
-  (`blender-version`: versión y `sha256`) y `install-blender.sh`, que lo instala desde el
-  tarball oficial en la CI y en la máquina, con caché. También la fecha del snapshot
-  del Arch Linux Archive (`archive-date`), las listas de paquetes, `install.sh` (instala
-  en el contenedor), `run.sh <job>` (corre un job en local, en el mismo contenedor) y
-  `compare-toolchain.sh`. Guía: `docs/process/ci.md`. `install-hooks.sh` instala el
-  hook de formato. Las reglas viven en la raíz:
-  `.clang-format`, `.clang-tidy` y `.editorconfig` (ADR-0013). `tools/sanitizers/` tiene
+  `tests/CMakeLists.txt`), `blender.sh` (el Blender fijado corre y es su versión),
+  `zones.sh` (las zonas de Tracy en los binarios; lo corre `build.sh`), y `lint.sh`, que
+  corre los tres primeros en la máquina. También el pin de Blender (`blender-version`:
+  versión y `sha256`) y `install-blender.sh`, que lo instala desde el tarball oficial en la
+  CI y en la máquina, con caché. También la fecha del snapshot del Arch Linux Archive
+  (`archive-date`), las listas de paquetes, `install.sh` (instala en el contenedor),
+  `run.sh <job>` (corre un job en local, en el mismo contenedor) y `compare-toolchain.sh`.
+  Guía: `docs/process/ci.md`. `install-hooks.sh` instala el hook de formato. Las reglas
+  viven en la raíz: `.clang-format`, `.clang-tidy` y `.editorconfig` (ADR-0013). `tools/sanitizers/` tiene
   la lista de supresiones de LSan para fugas de terceros, que va compilada dentro de cada
   ejecutable de `debug` (guía: `docs/process/testing.md`). `tools/blender/` tiene los
   scripts que corren dentro de Blender: `export_glb.py`, que usa el build, y

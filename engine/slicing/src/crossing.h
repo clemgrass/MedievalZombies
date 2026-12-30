@@ -10,6 +10,7 @@
 //         ╱        ╲
 //      next ──── previous
 
+#include "mz/core/zone.h"
 #include "mz/slicing/classify.h"
 
 #include <array>
@@ -33,6 +34,7 @@ struct crossing {
 // triángulo.
 [[nodiscard]] inline std::optional<crossing>
 find_crossing(std::span<const std::uint32_t, 3> corners, const signed_distances &distances) {
+    MZ_TRACE_ONLY();
     const std::array sides{side_of(distances.m_values[corners[0]]),
                            side_of(distances.m_values[corners[1]]),
                            side_of(distances.m_values[corners[2]])};

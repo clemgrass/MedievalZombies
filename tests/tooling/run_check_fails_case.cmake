@@ -2,13 +2,14 @@
 # sobre un archivo.
 #
 # Se llama con `cmake -DSCRIPT=<script> -DFILE=<archivo> -DEXPECT=<regex>
-# -P run_check_fails_case.cmake`.
+# -P run_check_fails_case.cmake`. Con -DPRESET=<preset>, el script lo recibe antes del
+# archivo, como zones.sh.
 #
 # Comprueba el código de salida y el mensaje. Con PASS_REGULAR_EXPRESSION, CTest ignora el
 # código de salida, y un script que imprime el error y sale con 0 pasaría.
 
 execute_process(
-    COMMAND bash ${SCRIPT} ${FILE}
+    COMMAND bash ${SCRIPT} ${PRESET} ${FILE}
     OUTPUT_VARIABLE output
     ERROR_VARIABLE output
     RESULT_VARIABLE result

@@ -10,6 +10,7 @@
 
 #include "mz/core/arena.h"
 #include "mz/core/fixed_vector.h"
+#include "mz/core/zone.h"
 
 #include <algorithm>
 #include <bit>
@@ -38,6 +39,7 @@ public:
     // dos extremos son distintos siempre: están en lados opuestos del plano.
     [[nodiscard]] std::uint32_t find_or_insert(std::uint32_t first, std::uint32_t second,
                                                std::uint32_t fresh) {
+        MZ_TRACE_ONLY();
         const std::uint64_t key = (std::uint64_t{first} << 32U) | second;
         // Hash de Fibonacci (Knuth, The Art of Computer Programming, tomo 3, sección 6.4):
         // multiplicar por 2^64 dividido por la razón áurea reparte las claves seguidas, y los

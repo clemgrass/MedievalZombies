@@ -2,6 +2,7 @@
 
 #include "mz/core/arena.h"
 #include "mz/core/assert.h"
+#include "mz/core/zone.h"
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/device.h"
 
@@ -48,6 +49,7 @@ void uploader::upload(const buffer_range &target, VkDeviceSize offset,
 }
 
 void uploader::record(VkCommandBuffer commands) {
+    MZ_ZONE();
     if (m_pending.empty()) {
         return;
     }

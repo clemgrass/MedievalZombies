@@ -25,6 +25,9 @@ mz_add_test_suite(core
         asset_format_test.cpp
         mesh_view_test.cpp
         package_format_test.cpp
+        zone_off_test.cpp
+        # En relwithdebinfo y release también se compilan los tests, y ahí no hay traza.
+        $<$<BOOL:${MZ_FUNCTION_TRACE}>:zone_trace_test.cpp>
     DEPS engine_core
 )
 

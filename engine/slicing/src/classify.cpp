@@ -1,6 +1,7 @@
 #include "mz/slicing/classify.h"
 
 #include "mz/core/assert.h"
+#include "mz/core/zone.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +10,7 @@ namespace mz::slicing {
 
 signed_distances classify_vertices(const sliceable_mesh &mesh, const core::plane &plane,
                                    core::arena &out) {
+    MZ_ZONE();
     MZ_ASSERT(mesh.m_weld.size() == mesh.m_vertices.size(),
               "el índice soldado tiene {} entradas, y la malla, {} vértices", mesh.m_weld.size(),
               mesh.m_vertices.size());

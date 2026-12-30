@@ -14,6 +14,8 @@ abajo:
 - [`slicing/diagramas/`](../slicing/diagramas/README.md): el corte de una malla estática en
   `engine/slicing` (clasificar, encontrar la sección, encadenar los contornos, partir, tapar y
   armar los pedazos).
+- [`resources/diagramas/`](../resources/diagramas/README.md): la carga de un recurso en
+  `engine/resources` (abrir el paquete, encontrar el recurso, leerlo y validarlo).
 
 El piloto de la investigación quedó como historial en
 [`research/diagramas-piloto/`](../research/diagramas-piloto/README.md).

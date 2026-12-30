@@ -1,33 +1,17 @@
 #include "mz/core/asset_format.h"
 
 #include "mz/core/assert.h"
+#include "raw_bytes.h"
 
 #include <algorithm>
-#include <cstring>
-#include <type_traits>
 
 namespace mz::core {
 
+using detail::load;
+using detail::store;
+using detail::store_bytes;
+
 namespace {
-
-// La cabecera y la tabla se copian a variables locales con memcpy, en vez de leerlas con un
-// reinterpret_cast sobre el búfer. En C++20, tratar unos bytes como un struct que nunca se
-// construyó ahí es terreno gris del modelo de objetos (C++23 lo resuelve con
-// std::start_lifetime_as), y copiar 24 bytes no cuesta nada: el compilador lo vuelve un par
-// de cargas. memcpy solo copia bien un tipo trivialmente copiable: el concept lo exige.
-template <typename T>
-    requires std::is_trivially_copyable_v<T>
-T load(std::span<const std::byte> bytes, std::size_t offset) {
-    T value{};
-    std::memcpy(&value, bytes.data() + offset, sizeof(T));
-    return value;
-}
-
-template <typename T>
-    requires std::is_trivially_copyable_v<T>
-void store(std::span<std::byte> out, std::size_t offset, const T &value) {
-    std::memcpy(out.data() + offset, &value, sizeof(T));
-}
 
 constexpr std::size_t entry_offset(std::size_t index) {
     return sizeof(asset_header) + (index * sizeof(section_entry));
@@ -163,11 +147,7 @@ void write_asset(std::span<std::byte> out, asset_kind kind,
                   .m_offset = offset,
                   .m_size = payload.size(),
               });
-        // Una sección vacía puede venir con data() nulo, y memcpy con un puntero nulo es
-        // comportamiento indefinido aunque copie 0 bytes.
-        if (!payload.empty()) {
-            std::memcpy(out.data() + offset, payload.data(), payload.size());
-        }
+        store_bytes(out, offset, payload);
         end = offset + payload.size();
     }
 }

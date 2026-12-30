@@ -19,6 +19,7 @@ mz_add_test_suite(core
         tlsf_index_test.cpp
         offset_allocator_test.cpp
         asset_format_test.cpp
+        package_format_test.cpp
     DEPS engine_core
 )
 

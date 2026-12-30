@@ -1,0 +1,20 @@
+mz_add_test_suite(resources
+    SOURCES
+        loader_test.cpp
+    DEPS engine_resources
+)
+
+# Los archivos que escriben los tests.
+set(output_dir ${CMAKE_CURRENT_BINARY_DIR}/output)
+file(MAKE_DIRECTORY ${output_dir})
+target_compile_definitions(tests_resources PRIVATE MZ_RESOURCES_OUTPUT="${output_dir}")
+
+# Los modelos del juego, cocinados por el build.
+add_dependencies(tests_resources assets)
+
+# El ejemplo del diagrama de la carga: el test lo escribe en el build y lo compara con la copia
+# del repo, que solo lee (docs/diagramas/README.md).
+target_compile_definitions(tests_resources PRIVATE
+    MZ_DIAGRAM_EXAMPLES_DIR="${CMAKE_CURRENT_BINARY_DIR}/diagramas"
+    MZ_DIAGRAMS_DIR="${PROJECT_SOURCE_DIR}/docs/resources/diagramas")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/diagramas")

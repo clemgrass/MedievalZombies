@@ -70,7 +70,7 @@ rules=(
     # Su header, sus macros (ZoneScoped, FrameMark, TracyPlot...) y su API de C. MZ_TRACY, la
     # macro propia, no cae en el patrón.
     '#[[:space:]]*include[[:space:]]*[<"]tracy/|\b(Zone(Scoped|Named|Text)|FrameMark|Tracy[A-Z])|\b___tracy_'
-    'Tracy solo se nombra en mz/core/zone.h (ADR-0021): el resto del código usa MZ_ZONE, MZ_TRACE_ONLY y MZ_FRAME_MARK.'
+    'Tracy solo se nombra en mz/core/zone.h (ADR-0021): el resto del código usa MZ_ZONE, MZ_TRACE_ONLY, MZ_FRAME_MARK y MZ_PLOT.'
     '^engine/core/include/mz/core/zone\.h$'
 )
 

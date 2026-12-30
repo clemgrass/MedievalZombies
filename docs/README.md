@@ -28,7 +28,8 @@ docs/
 ├── research/        notas de investigación de los ADRs transversales
 ├── diagramas/       diagramas técnicos transversales (el frame), la leyenda común y el
 │                    diagrama teórico del proyecto (lo que eligió cada ADR)
-├── core/            la base del engine (el ECS): README, diagramas/ (sus ADRs son transversales)
+├── core/            la base del engine (el ECS y el game loop): README, diagramas/ (sus ADRs son
+│                    transversales)
 ├── graphics/        renderer: README, adr/, research/, diagramas/
 ├── slicing/         corte de mallas: README, adr/, research/, diagramas/
 ├── animation/       animación: README, adr/, research/

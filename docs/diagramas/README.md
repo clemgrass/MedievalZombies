@@ -4,9 +4,34 @@ Diagramas que muestran cómo funciona el engine **tal como está construido**: q
 funciones recorre un dato, en qué orden, qué crea cada paso y con qué valores. Las
 reglas vienen del [ADR-0030](../adr/0030-diagramas-tecnicos.md).
 
-Un sistema nace con su diagrama en el primer PR que le da comportamiento. Todavía no hay
-un diagrama del frame completo: llega con el game loop. Los de cada área, el nivel de
-abajo:
+Un sistema nace con su diagrama en el primer PR que le da comportamiento.
+
+## El frame completo (frame)
+
+Una vuelta del loop: leer el reloj, correr los pasos de simulación que toquen, calcular el
+alfa y dibujar entre los dos últimos pasos.
+
+![El frame completo, nivel de frame](frame.svg)
+
+Fuente: [`frame.d2`](frame.d2).
+
+**Lo que se lee en el diagrama:**
+
+- **El tiempo entra una vez y sale de a pasos.** `advance()` lo suma al acumulador y saca
+  los pasos enteros. Lo que sobra no se pierde: espera al frame siguiente.
+- **Con un frame de 25 ms** corre un paso (16,7 ms) y sobran 8,3 ms, que son medio paso:
+  el alfa vale 0,5. Con otro igual hay 33,3 ms, justo dos pasos, y el alfa vuelve a 0.
+- **`save_previous()` va primero en cada paso,** antes de que un sistema mueva algo. En un
+  frame de 0 pasos no corre, y solo cambia el alfa: por eso el movimiento sigue siendo suave
+  cuando la pantalla va más rápido que la simulación.
+- **Las entidades marcadas se destruyen antes de vaciar la arena del paso,** porque los
+  eventos que viven ahí las pueden nombrar.
+- **La imagen va hasta un paso atrás de la simulación.** Es lo que cuesta interpolar.
+- **El tope de 8 pasos actúa antes que el de 250 ms:** 8 pasos son 133 ms.
+
+## Los diagramas de cada área
+
+El nivel de abajo:
 
 - [`core/diagramas/`](../core/diagramas/README.md): el ECS de `engine/core` (crear una entidad,
   darle un componente, marcarla, destruirla al terminar el paso y recorrer una tabla o varias en

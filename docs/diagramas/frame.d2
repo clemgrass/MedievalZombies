@@ -1,0 +1,99 @@
+# El frame completo, nivel de frame: el reloj, los pasos de simulación, el alfa y el render. Las
+# funciones son las de mz/core/game_loop.h, mz/core/fixed_timestep.h, mz/core/transform.h,
+# mz/core/world.h, mz/core/arena.h y game/src/scene.h. Los ejemplos van escritos a mano, como pide
+# el ADR-0030 en este nivel; sus números son los de FixedTimestepTest
+# (tests/core/fixed_timestep_test.cpp).
+...@leyenda
+
+direction: down
+
+title: |md
+  # El frame completo, nivel de frame
+
+  La simulación avanza en pasos de 1/60 s (3 a 6, de 0 a 8 veces) y el render dibuja una vez,
+  entre los dos últimos pasos (7 a 10).
+| {near: top-center; width: 720}
+
+now_ns: "now_ns\nla hora del reloj, leída\nuna vez por frame" {class: data}
+m_accumulated: "fixed_timestep::m_accumulated\nel tiempo que todavía\nno se simuló" {class: data}
+whole_steps: "whole_steps\ncuántos pasos tocan: de 0 a 8" {class: data}
+alpha: "alpha\nqué parte de un paso sobró,\nen [0, 1)" {class: data}
+transform: "transform\ndónde está cada entidad" {class: data}
+previous_transform: "previous_transform\ndónde estaba en el paso anterior;\nsolo en lo que se mueve" {class: data}
+m_step_memory: "game_loop::m_step_memory\nla arena del paso" {class: data}
+m_frame_memory: "game_loop::m_frame_memory\nla arena del frame" {class: data}
+mesh_instance: "mesh_instance\nlo que se dibuja: qué malla,\ny dónde" {class: data}
+
+run_frame: "1. game_loop::run_frame()\n\nfija el orden de todo lo de abajo\n\nsi el juego está detenido (ventana minimizada),\nllama a hold(): 0 pasos, y el tiempo no cuenta" {
+  class: func
+}
+advance: "2. fixed_timestep::advance()\n\nsuma el tiempo del frame, con tope de 250 ms,\ny saca los pasos enteros\n\nsi pasan de 8, corre 8 y descarta el resto" {
+  class: func
+}
+
+step: "Un paso, de 0 a 8 veces" {
+  class: system
+  label.near: top-left
+  save_previous: "3. save_previous()\n\ncopia el actual al anterior,\nantes de que nadie lo mueva" {
+    class: func
+  }
+  simulate_step: "4. simulate_step()\n\nlos sistemas del juego:\nhoy, solo mover el poste" {
+    class: func
+  }
+  destroy_marked: "5. world::destroy_marked()\n\ndestruye lo que el paso marcó" {
+    class: func
+  }
+  reset: "6. arena::reset()\n\nvacía la arena del paso" {
+    class: func
+  }
+  save_previous -> simulate_step
+  simulate_step -> destroy_marked
+  destroy_marked -> reset
+}
+
+alpha_of: "7. fixed_timestep::alpha()\n\nla sobra del acumulador,\ndividida por lo que dura un paso" {
+  class: func
+}
+instances_to_draw: "8. instances_to_draw()\n\npor cada entidad con malla: si tiene anterior,\ninterpolate(); si no, donde está" {
+  class: func
+}
+record: "9. mesh_pass::record()\n\ngraba el dibujo, con la cámara de este frame;\nel resto del render, hasta presentar,\nestá en frame-minimo.d2" {
+  class: func
+}
+frame_reset: "10. arena::reset()\n\nvacía la arena del frame" {
+  class: func
+}
+
+now_ns -> run_frame: {class: flow}
+run_frame -> advance
+advance -> m_accumulated: "guarda lo que sobra" {class: flow}
+advance -> whole_steps: {class: flow}
+whole_steps -> step.save_previous: "cuántas veces" {class: flow}
+
+transform -> step.save_previous: {class: flow}
+step.save_previous -> previous_transform: {class: flow}
+step.simulate_step -> transform: "lo mueve" {class: flow}
+step.simulate_step -> m_step_memory: "lo temporal\ndel paso" {class: flow}
+step.reset -> m_step_memory: "la vacía" {class: flow}
+
+step.reset -> alpha_of: "después del último paso"
+m_accumulated -> alpha_of: {class: flow}
+alpha_of -> alpha: {class: flow}
+alpha -> instances_to_draw: {class: flow}
+transform -> instances_to_draw: {class: flow}
+previous_transform -> instances_to_draw: {class: flow}
+instances_to_draw -> mesh_instance: {class: flow}
+mesh_instance -> m_frame_memory: "vive ahí" {class: flow}
+mesh_instance -> record: {class: flow}
+record -> frame_reset
+frame_reset -> m_frame_memory: "la vacía" {class: flow}
+
+example_accumulator: "dos frames de 25 ms (un paso: 16,7 ms)\n1.º: 25 → 1 paso, sobran 8,3\n2.º: 8,3 + 25 = 33,3 → 2 pasos, sobra 0" {class: example}
+example_steps: "un frame de 1 s: 8 pasos,\ny el acumulador vuelve a 0" {class: example}
+example_alpha: "1.º: 8,3 / 16,7 = 0,5\n2.º: 0" {class: example}
+example_instance: "alfa 0,5, anterior x = 0, actual x = 1:\nse dibuja en x = 0,5" {class: example}
+
+m_accumulated -- example_accumulator: {class: note}
+whole_steps -- example_steps: {class: note}
+alpha -- example_alpha: {class: note}
+mesh_instance -- example_instance: {class: note}

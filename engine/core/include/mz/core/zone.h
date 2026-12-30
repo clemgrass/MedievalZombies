@@ -5,14 +5,17 @@
 //   MZ_ZONE();         un sistema, un paso de un proceso: lo que corre pocas veces por frame
 //   MZ_TRACE_ONLY();   lo que corre por elemento: por vértice, por triángulo, por arista
 //   MZ_FRAME_MARK();   el fin de un frame, una sola vez, en el loop del juego
+//   MZ_PLOT("alfa", alpha);   un número que cambia con el tiempo, como un gráfico con ese nombre.
+//                             El nombre es un literal: Tracy guarda su dirección
 //
-// Van en la primera línea de la función. Qué hace cada una lo decide el preset
+// Las dos primeras van en la primera línea de la función. Qué hace cada una lo decide el preset
 // (MZ_FUNCTION_TRACE y MZ_TRACY, en CMakePresets.json):
 //
 //                      debug     relwithdebinfo          release
 //   MZ_ZONE            traza     zona de Tracy           nada
 //   MZ_TRACE_ONLY      traza     nada                    nada
 //   MZ_FRAME_MARK      nada      fin de frame de Tracy   nada
+//   MZ_PLOT            nada      gráfico de Tracy        nada
 //
 // Una zona cuesta unos nanosegundos. Alrededor de una función que tarda eso mismo, mediría sobre
 // todo a la propia zona, y miles por frame taparían lo que interesa ver: por eso hay dos.
@@ -36,6 +39,7 @@ void trace_function(const std::source_location &where);
 #define MZ_TRACE_ONLY() ::mz::core::detail::trace_function(::std::source_location::current())
 #define MZ_ZONE() MZ_TRACE_ONLY()
 #define MZ_FRAME_MARK() static_cast<void>(0)
+#define MZ_PLOT(name, value) static_cast<void>(0)
 
 #elif MZ_TRACY
 
@@ -79,11 +83,13 @@ private:
     const ::mz::core::detail::scoped_zone mz_zone { mz_zone_place }
 #define MZ_TRACE_ONLY() static_cast<void>(0)
 #define MZ_FRAME_MARK() ___tracy_emit_frame_mark(nullptr)
+#define MZ_PLOT(name, value) ___tracy_emit_plot_float(name, value)
 
 #else
 
 #define MZ_ZONE() static_cast<void>(0)
 #define MZ_TRACE_ONLY() static_cast<void>(0)
 #define MZ_FRAME_MARK() static_cast<void>(0)
+#define MZ_PLOT(name, value) static_cast<void>(0)
 
 #endif

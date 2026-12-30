@@ -20,6 +20,7 @@ constexpr int step_with_every_macro() {
     MZ_ZONE();
     MZ_TRACE_ONLY();
     MZ_FRAME_MARK();
+    MZ_PLOT("alfa", 0.5F);
     return 7;
 }
 

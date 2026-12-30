@@ -1,11 +1,14 @@
 #pragma once
 
-// Leer archivos en los tests.
+// Leer y escribir archivos en los tests, y contar los que el proceso tiene abiertos.
 
 #include <array>
 #include <cstddef>
 #include <cstdio>
+#include <filesystem>
+#include <iterator>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -29,6 +32,22 @@ inline std::vector<std::byte> read_file(const std::string &path) {
         bytes.insert(bytes.end(), chunk.begin(), chunk.begin() + static_cast<std::ptrdiff_t>(read));
     }
     return bytes;
+}
+
+// Escribe el archivo entero, pisando el que hubiera. false si no se pudo.
+inline bool write_file(const std::string &path, std::span<const std::byte> bytes) {
+    const file_ptr file{std::fopen(path.c_str(), "wb")};
+    return file != nullptr &&
+           std::fwrite(bytes.data(), 1, bytes.size(), file.get()) == bytes.size() &&
+           std::fflush(file.get()) == 0;
+}
+
+// Cuántos descriptores tiene abiertos el proceso: Linux muestra uno por entrada en
+// /proc/self/fd. Cuenta también el de recorrer esa carpeta, siempre uno, así que sirve para
+// comparar un antes y un después.
+inline std::ptrdiff_t open_descriptors() {
+    return std::distance(std::filesystem::directory_iterator{"/proc/self/fd"},
+                         std::filesystem::directory_iterator{});
 }
 
 } // namespace mz::test

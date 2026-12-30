@@ -1,0 +1,61 @@
+# La carga de un recurso en engine/resources, nivel de proceso: abrir el paquete una vez y,
+# por cada recurso, encontrarlo, leerlo y validarlo. Las funciones son las de
+# mz/resources/loader.h, mz/platform/file.h, mz/core/package_format.h y mz/core/asset_format.h;
+# el ejemplo lo escribe ResourcesDiagramTest.WritesTheDiagramExample
+# (tests/resources/loader_test.cpp).
+...@../../diagramas/leyenda
+...@"carga.ejemplo.d2"
+
+direction: down
+
+title: |md
+  # Carga de un recurso, nivel de proceso
+
+  Una vez, abrir el paquete (1). En cada loader::load(): encontrar → leer → validar (2 a 4).
+| {near: top-center; width: 720}
+
+package_view: "package_view\nla tabla, validada: todo recurso\ncae dentro del paquete" {class: data}
+string_view: "string_view\nel nombre del recurso: su ruta dentro\nde la carpeta de lo cocinado" {class: data}
+package_entry: "package_entry\ndónde empieza y cuánto mide" {class: data}
+file: "file\nel paquete, abierto mientras viva\nel cargador, o el archivo suelto" {class: data}
+arena: "arena\nla tabla del paquete y los bytes\nde cada recurso, como en el disco" {class: data}
+asset_view: "asset_view\nlas secciones del asset,\nsobre los bytes de la arena" {class: data}
+
+open_package: "1. loader::open_package()\n\nopen_file(), read_file_at() de los primeros\n16 408 bytes (lo más que ocupa la tabla)\ny read_package(), que la valida\nsin leer los recursos" {
+  class: func
+}
+find: "2a. package_view::find()\n\nen loader::load(), con un paquete:\nbusca el nombre en la tabla" {
+  class: func
+}
+open_loose: "2b. open_file()\n\nen loader::load(), sin paquete:\ncarpeta + \"/\" + nombre" {
+  class: func
+}
+read_resource: "3. read_file_at()\n\nel tramo del recurso, o el archivo suelto\nentero, que después cierra close_file();\nsi el archivo se acaba antes,\nda el error end_of_file" {
+  class: func
+}
+read_asset: "4. read_asset()\n\nvalida la cabecera y que cada\nsección caiga dentro del asset" {
+  class: func
+}
+
+open_package -> package_view: {class: flow}
+open_package -> file: {class: flow}
+open_package -> arena: "la tabla" {class: flow}
+
+package_view -> find: {class: flow}
+string_view -> find: {class: flow}
+find -> package_entry: {class: flow}
+string_view -> open_loose: {class: flow}
+open_loose -> file: {class: flow}
+
+file -> read_resource: {class: flow}
+package_entry -> read_resource: "qué tramo" {class: flow}
+read_resource -> arena: "el recurso" {class: flow}
+arena -> read_asset: "el recurso" {class: flow}
+read_asset -> asset_view: {class: flow}
+
+file -- example_file: {class: note}
+package_view -- example_package_view: {class: note}
+string_view -- example_string_view: {class: note}
+package_entry -- example_package_entry: {class: note}
+arena -- example_arena: {class: note}
+asset_view -- example_asset_view: {class: note}

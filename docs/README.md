@@ -38,13 +38,15 @@ docs/
 ├── ui/              HUD, subtítulos, menús, texto e idiomas: README, adr/, research/
 ├── levels/          niveles y escenas: README, adr/, research/
 ├── camera/          cámara: README, adr/, research/
+├── resources/       la carga de recursos: README, diagramas/ (su ADR, el 0028, es transversal)
 └── performance/     rendimiento: README y presupuestos por sistema (documento vivo)
 ```
 
 Las carpetas de área nuevas se crean cuando
 les toca su primer ADR y tienen la misma forma que `graphics/`. Cuando un área tiene
 código, suma una carpeta `diagramas/` con los diagramas de sus sistemas y procesos
-(ADR-0030).
+(ADR-0030). Si su ADR es transversal, como el de `resources/`, la carpeta nace con su
+primer diagrama y no tiene `adr/` ni `research/`.
 
 `performance/` no es una carpeta de área: guarda documentos vivos, que cambian con cada
 medición. Su ADR (el ADR-0020) vive en `adr/`, porque es transversal.

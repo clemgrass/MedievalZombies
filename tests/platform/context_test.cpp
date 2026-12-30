@@ -130,7 +130,7 @@ TEST_F(ContextTest, KeyRepeatIsMarked) {
 
 TEST_F(ContextTest, AnUnnamedKeyArrivesAsUnknown) {
     context platform = started();
-    push(key_event(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_A));
+    push(key_event(SDL_EVENT_KEY_DOWN, SDL_SCANCODE_F13));
     const event received = next(platform);
     EXPECT_EQ(received.m_type, event_type::key_down);
     EXPECT_EQ(received.m_key, key::unknown);

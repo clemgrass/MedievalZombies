@@ -2,6 +2,8 @@ mz_add_test_suite(platform
     SOURCES
         context_test.cpp
         file_test.cpp
+        input_test.cpp
+        key_test.cpp
         memory_test.cpp
         message_box_test.cpp
         vulkan_test.cpp

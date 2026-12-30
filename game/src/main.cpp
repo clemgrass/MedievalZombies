@@ -1,4 +1,5 @@
 #include "embedded_shaders.h"
+#include "input_trace.h"
 #include "models.h"
 #include "scene.h"
 
@@ -167,10 +168,15 @@ int main() {
         return fail_platform("No se encontró Vulkan. Revisa que el driver de la GPU esté "
                              "instalado");
     }
-    const std::optional<mz::platform::window> main_window =
+    std::optional<mz::platform::window> main_window =
         mz::platform::window::create(*platform, "MedievalZombies", 1280, 720);
     if (!main_window) {
         return fail_platform("No se pudo crear la ventana");
+    }
+    // El juego todavía no usa el mouse, así que solo lo captura la traza.
+    const bool trace_input = mz::game::input_trace_requested();
+    if (trace_input && !main_window->set_relative_mouse(true)) {
+        return fail_platform("No se pudo capturar el mouse");
     }
 
     message_buffer buffer{};
@@ -269,16 +275,22 @@ int main() {
     // El reloj del loop empieza aquí: lo que tardó la carga no cuenta como tiempo de juego.
     mz::core::game_loop loop{std::move(step_block).value(), std::move(frame_block).value(),
                              platform->now_ns()};
+    const auto receive = [&](const event &received) {
+        if (trace_input) {
+            mz::game::trace_event(*platform, received);
+        }
+        apply(received, state);
+    };
     while (true) {
         // Sin dibujar, nada frena la vuelta (con FIFO la frena el vsync): se espera el
         // próximo evento, hasta un frame.
         if (!drawing) {
             if (const std::optional<event> received = platform->wait_event(idle_frame_ms)) {
-                apply(*received, state);
+                receive(*received);
             }
         }
         while (const std::optional<event> received = platform->poll_event()) {
-            apply(*received, state);
+            receive(*received);
         }
         if (state.m_quit) {
             break;

@@ -1,10 +1,16 @@
+# Una herramienta de desarrollo (src/input_trace.h): cada preset dice si va, y release no la
+# lleva.
+option(MZ_INPUT_TRACE "Compilar la traza del input, que se pide con MZ_INPUT_TRACE=1" OFF)
+
 mz_add_module(game LAYER game EXECUTABLE
     SOURCES
+        $<$<BOOL:${MZ_INPUT_TRACE}>:src/input_trace.cpp>
         src/main.cpp
         src/models.cpp
         src/scene.cpp
     PRIVATE_DEPS engine_platform engine_core engine_gpu engine_renderer engine_resources
 )
+target_compile_definitions(game PRIVATE MZ_INPUT_TRACE=$<BOOL:${MZ_INPUT_TRACE}>)
 # Los modelos que lee al arrancar: compilar solo el juego también los cocina.
 add_dependencies(game assets)
 mz_embed_shaders(game HEADER embedded_shaders.h NAMESPACE mz::game

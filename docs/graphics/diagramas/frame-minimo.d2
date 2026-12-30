@@ -1,9 +1,10 @@
 # El frame mínimo, nivel de proceso: adquirir, dibujar a 640×360, agrandar a la ventana, enviar
-# y presentar. Es lo que hace cada vuelta del juego, y nada más: la memoria de cada frame
-# (frame_ring, release_queue) está en subida.d2. Las funciones son las de mz/gpu/frame_loop.h,
-# mz/gpu/swapchain.h (recreate), mz/renderer/frame_target.h, mz/renderer/test_pattern.h,
-# mz/renderer/placement.h y mz/renderer/window_blit.h; el ejemplo lo escribe
-# WindowBlitTest.WritesTheDiagramExample (tests/renderer/window_blit_test.cpp).
+# y presentar. Es lo que hace cada vuelta del juego, y nada más: cómo se reparte la memoria de
+# cada frame (frame_ring, release_queue) está en subida.d2. Las funciones son las de
+# mz/gpu/frame_loop.h, mz/gpu/swapchain.h (recreate), mz/gpu/uploader.h (record),
+# mz/renderer/frame_target.h, mz/renderer/mesh_pass.h, mz/renderer/placement.h y
+# mz/renderer/window_blit.h; el ejemplo lo escribe FrameDiagramTest.WritesTheDiagramExample
+# (tests/renderer/frame_diagram_test.cpp).
 ...@../../diagramas/leyenda
 ...@"frame-minimo.ejemplo.d2"
 
@@ -17,34 +18,40 @@ title: |md
 
 swapchain: "swapchain\nlas imágenes de la ventana" {class: data}
 frame: "frame\nel slot, su command buffer\ny la imagen que le tocó" {class: data}
+mesh_instance: "mesh_instance\nuna por objeto: qué malla,\ny dónde está" {class: data}
 placement: "placement\nel factor, y qué parte de la\nventana cubre la imagen" {class: data}
 present_result: "present_result\nsi hay que recrear el swapchain" {class: data}
 
 begin: "1. frame_loop::begin()\n\nespera la fence del slot,\nadquiere una imagen,\ny recién entonces resetea la fence\ny abre el command buffer" {
   class: func
 }
-target_begin: "2. frame_target::begin()\n\nbarreras: UNDEFINED →\nCOLOR_ATTACHMENT_OPTIMAL y\nDEPTH_STENCIL_ATTACHMENT_OPTIMAL,\ndespués del blit y del dibujo\ndel frame anterior\n\nlimpia el color, y la profundidad a 0" {
+upload_record: "2. uploader::record()\n\nlas copias pendientes y su barrera:\nen el primer frame, las mallas\n\nen la ruta directa no graba nada" {
   class: func
 }
-record: "3. test_pattern::record()\n\nun triángulo que cubre todo:\nel tablero, un píxel por casilla" {
+target_begin: "3. frame_target::begin()\n\nbarreras: UNDEFINED →\nCOLOR_ATTACHMENT_OPTIMAL y\nDEPTH_STENCIL_ATTACHMENT_OPTIMAL,\ndespués del blit y del dibujo\ndel frame anterior\n\nlimpia el color, y la profundidad a 0" {
   class: func
 }
-target_end: "4. frame_target::end()\n\nbarrera del color:\n→ TRANSFER_SRC_OPTIMAL" {
+record: "4. mesh_pass::record()\n\nescribe la cámara y las matrices\nen el slot del frame\n\nuna llamada por objeto, con su número\nen un push constant\n\nprofundidad: gana la mayor (GREATER)" {
   class: func
 }
-place_image: "5. place_image()\n\nel mayor factor entero que cabe,\ny la imagen centrada" {
+target_end: "5. frame_target::end()\n\nbarrera del color:\n→ TRANSFER_SRC_OPTIMAL" {
   class: func
 }
-record_blit: "6. record_blit()\n\nbarrera: UNDEFINED →\nTRANSFER_DST_OPTIMAL,\ndesde CLEAR y BLIT\n\nsi quedan bordes: clear a negro,\ny una barrera antes del blit\n\nblit nearest\n\nbarrera: → PRESENT_SRC_KHR" {
+place_image: "6. place_image()\n\nel mayor factor entero que cabe,\ny la imagen centrada" {
   class: func
 }
-end: "7. frame_loop::end()\n\nvkQueueSubmit2(): envía el command buffer\nvkQueuePresentKHR(): presenta la imagen" {
+record_blit: "7. record_blit()\n\nbarrera: UNDEFINED →\nTRANSFER_DST_OPTIMAL,\ndesde CLEAR y BLIT\n\nsi quedan bordes: clear a negro,\ny una barrera antes del blit\n\nblit nearest\n\nbarrera: → PRESENT_SRC_KHR" {
+  class: func
+}
+end: "8. frame_loop::end()\n\nvkQueueSubmit2(): envía el command buffer\nvkQueuePresentKHR(): presenta la imagen" {
   class: func
 }
 recreate: "swapchain::recreate()\n\nsolo cuando el swapchain ya no sirve:\nespera a la GPU (vkDeviceWaitIdle)\ny lo rehace con el tamaño de la ventana" {
   class: func
 }
 
+static_mesh: "static_mesh\nlos vértices y los índices,\nen el bloque permanente" {class: gpu}
+frame_memory: "el slot del frame\nla cámara y las matrices,\nque lee mesh.vert" {class: gpu}
 m_color: "color, 640×360\nR8G8B8A8_SRGB, una sola" {class: gpu}
 m_depth: "profundidad, 640×360\nD32_SFLOAT, una sola" {class: gpu}
 m_done: "fence del slot\nm_done, una por frame en vuelo" {class: gpu}
@@ -57,10 +64,16 @@ begin -> frame: "si hubo imagen\n(std::optional<frame>)" {class: flow}
 begin -> recreate: "vacío si OUT_OF_DATE:\nla fence queda señalada" {class: flow}
 present_result -> recreate: "recreate_swapchain" {class: flow}
 swapchain <- recreate: "lo rehace" {class: flow}
-frame -> target_begin: "dónde grabar" {class: flow}
+frame -> upload_record: "dónde grabar" {class: flow}
+frame -> target_begin: {class: flow}
+upload_record -> static_mesh: "las copia" {class: flow}
 target_begin -> m_color: "lo limpia" {class: flow}
 target_begin -> m_depth: "la limpia" {class: flow}
+mesh_instance -> record: {class: flow}
+static_mesh -> record: {class: flow}
+record -> frame_memory: "lo escribe la CPU" {class: flow}
 record -> m_color: "dibuja" {class: flow}
+record -> m_depth: "compara y escribe" {class: flow}
 m_color -> target_end: {class: flow}
 target_end -> record_blit: "el color, listo\npara copiar" {class: flow}
 frame -> place_image: "el tamaño\nde la ventana" {class: flow}
@@ -79,5 +92,7 @@ m_rendered -> end: {class: flow}
 
 swapchain -- example_swapchain: {class: note}
 frame -- example_frame: {class: note}
+static_mesh -- example_static_mesh: {class: note}
+mesh_instance -- example_mesh_instance: {class: note}
 placement -- example_placement: {class: note}
 present_result -- example_present_result: {class: note}

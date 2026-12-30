@@ -5,8 +5,8 @@
 #include "fake_loader.h"
 #include "gpu_test.h"
 #include "memory_test.h"
+#include "renderer_test.h"
 
-#include "mz/core/arena.h"
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
@@ -14,25 +14,16 @@
 #include "mz/gpu/memory_plan.h"
 #include "mz/gpu/swapchain.h"
 #include "mz/renderer/frame_target.h"
-#include "mz/renderer/placement.h"
 #include "mz/renderer/test_pattern.h"
 #include "mz/renderer/window_blit.h"
-#include "mz/test/diagram_example.h"
-#include "mz/test/files.h"
 
 #include <gtest/gtest.h>
 #include <vulkan/vulkan_core.h>
 
-#include <array>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
-#include <format>
 #include <optional>
-#include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -94,17 +85,6 @@ class WindowBlitTest : public RendererTest {};
 class FrameTargetTest : public RendererTest {};
 class TestPatternTest : public RendererTest {};
 
-std::vector<std::uint32_t> compiled(std::string_view shader) {
-    const std::vector<std::byte> bytes =
-        mz::test::read_file(std::string{MZ_COMPILED_SHADERS} + "/" + std::string{shader} + ".spv");
-    if (bytes.empty()) {
-        give_up("No se pudo leer el shader compilado.");
-    }
-    std::vector<std::uint32_t> words(bytes.size() / sizeof(std::uint32_t));
-    std::memcpy(words.data(), bytes.data(), bytes.size());
-    return words;
-}
-
 test_pattern pattern_for(const mz::gpu::device &gpu) {
     return test_pattern::create(gpu, compiled("fullscreen.vert"), compiled("checkerboard.frag"));
 }
@@ -130,12 +110,6 @@ void record_frame(const renderer_setup &setup, const frame &current) {
     setup.m_scene.end(current.m_commands);
     mz::renderer::record_blit(setup.m_base.m_gpu, current, setup.m_scene);
 }
-
-struct pixel {
-    int m_red = 0;
-    int m_green = 0;
-    int m_blue = 0;
-};
 
 // Los píxeles de una ventana de `size`, después de un frame. La ventana es una imagen propia, en
 // el formato del swapchain: la del swapchain no se puede leer.
@@ -209,25 +183,12 @@ screenshot shown_in(renderer_setup &setup, VkExtent2D size) {
     return taken;
 }
 
-// De lineal a los 8 bits de sRGB, con la fórmula de la especificación.
-int to_srgb(double linear) {
-    const double encoded =
-        linear <= 0.0031308 ? linear * 12.92 : (1.055 * std::pow(linear, 1.0 / 2.4)) - 0.055;
-    return static_cast<int>(std::lround(encoded * 255.0));
-}
-
 // Los colores de checkerboard.frag.
 pixel pattern_at(std::uint32_t x, std::uint32_t y) {
     if ((x + y) % 2 == 0) {
         return {.m_red = to_srgb(0.60), .m_green = to_srgb(0.60), .m_blue = to_srgb(0.55)};
     }
     return {.m_red = to_srgb(0.02), .m_green = to_srgb(0.03), .m_blue = to_srgb(0.05)};
-}
-
-// La GPU puede redondear la conversión a sRGB un paso para cada lado.
-bool alike(const pixel &one, const pixel &other) {
-    return std::abs(one.m_red - other.m_red) <= 1 && std::abs(one.m_green - other.m_green) <= 1 &&
-           std::abs(one.m_blue - other.m_blue) <= 1;
 }
 
 bool is_black(const pixel &color) {
@@ -376,53 +337,6 @@ TEST_F(WindowBlitTest, KeepsDrawingWhileTheWindowChanges) {
     EXPECT_EQ(validation_warnings(), before);
     // Solo la ventana con bordes se pinta de negro.
     EXPECT_EQ(seen().m_clears, static_cast<std::uint32_t>(many_frames));
-}
-
-// El ejemplo del diagrama del frame mínimo (docs/graphics/diagramas/frame-minimo.d2): seis
-// frames, más que los frames en vuelo y que las imágenes, para que se vea cómo se turnan, en una
-// ventana con bordes.
-TEST_F(WindowBlitTest, WritesTheDiagramExample) {
-    renderer_setup setup;
-    swapchain output = swapchain::create(setup.m_base.m_vulkan.m_instance, setup.m_base.m_gpu,
-                                         setup.m_base.m_vulkan.m_surface, bordered_window);
-    frame_loop frames = frame_loop::create(setup.m_base.m_gpu);
-
-    std::string turns;
-    int presented = 0;
-    constexpr int frame_count = 6;
-    for (int i = 0; i < frame_count; ++i) {
-        std::optional<frame> current = frames.begin(output);
-        if (!current) {
-            FAIL() << "No se pudo empezar el frame " << i << ".";
-        }
-        turns += std::format("{}frame {}: slot {}, imagen {}", i == 0 ? "" : "\\n", i,
-                             current->m_slot, current->m_image_index);
-        record_frame(setup, *current);
-        if (frames.end(*current, output, mz::renderer::blit_waits_image_at) ==
-            present_result::presented) {
-            ++presented;
-        }
-    }
-    EXPECT_EQ(presented, frame_count);
-
-    const mz::renderer::placement placed =
-        mz::renderer::place_image(mz::renderer::internal_size, output.extent());
-    const char *format_name =
-        output.format().format == VK_FORMAT_B8G8R8A8_SRGB ? "B8G8R8A8_SRGB" : "R8G8B8A8_SRGB";
-    const std::string example = std::format(
-        "# Generado por WindowBlitTest.WritesTheDiagramExample\n"
-        "# (tests/renderer/window_blit_test.cpp), con lavapipe y la ventana offscreen. No se "
-        "edita\n"
-        "# a mano.\n"
-        "example_swapchain: \"{}×{}, {}\\n{} imágenes\" {{class: example}}\n"
-        "example_frame: \"{}\" {{class: example}}\n"
-        "example_placement: \"factor {}: {}×{}\\ndesde el píxel ({}, {})\" {{class: example}}\n"
-        "example_present_result: \"presented en {} de {} frames\" {{class: example}}\n",
-        output.extent().width, output.extent().height, format_name, output.image_count(), turns,
-        placed.m_factor, placed.m_target.extent.width, placed.m_target.extent.height,
-        placed.m_target.offset.x, placed.m_target.offset.y, presented, frame_count);
-    mz::test::expect_diagram_example("frame-minimo.ejemplo.d2", example, MZ_DIAGRAM_EXAMPLES_DIR,
-                                     MZ_DIAGRAMS_DIR);
 }
 
 } // namespace

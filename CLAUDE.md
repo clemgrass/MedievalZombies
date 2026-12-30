@@ -101,9 +101,10 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   la misma ruta dentro del build. Hoy, los dos de M3 en `models/`: `training_post.blend` (lo
   que se corta) y `room.blend` (la sala);
 - `shaders/`: los shaders en GLSL (ADR-0006). El build los compila a `.spv` en la misma ruta
-  dentro del build. Hoy, `fullscreen.vert` (un triángulo que cubre la imagen) y
-  `checkerboard.frag` (el patrón para revisar el escalado), que es lo que muestra el juego. Hasta
-  que los lea el cargador (#195) van dentro del ejecutable, con `mz_embed_shaders`;
+  dentro del build. Hoy, `mesh.vert` y `mesh.frag` (las mallas estáticas, con una luz mínima), que
+  es lo que dibuja el juego, y `fullscreen.vert` (un triángulo que cubre la imagen) y
+  `checkerboard.frag` (el patrón para revisar el escalado), que solo usan los tests. Hasta que los
+  lea el cargador (#195), los del juego van dentro del ejecutable, con `mz_embed_shaders`;
 - `tests/`: las pruebas (ADR-0011): un ejecutable de GoogleTest por módulo
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
   generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas y la

@@ -1,7 +1,7 @@
 #pragma once
 
 // test_pattern: un tablero de ajedrez con casillas de un píxel, para revisar cómo se agranda la
-// imagen. Es lo que muestra el juego hasta que haya una malla que dibujar.
+// imagen. El juego no lo usa: lo dibujan los tests del blit.
 //
 //   const test_pattern pattern = test_pattern::create(*gpu, vertex_spirv, fragment_spirv);
 //   scene.begin(commands, background);

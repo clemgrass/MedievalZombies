@@ -32,6 +32,9 @@ Fuente: [`frame.d2`](frame.d2).
   junto en el primer paso.
 - **Las entidades marcadas se destruyen antes de vaciar la arena del paso,** porque los
   eventos que viven ahí las pueden nombrar.
+- **La simulación no sabe que existe la GPU.** Un corte deja los pedazos en el almacén de la CPU, y
+  `sync()` pone la GPU al día una vez por frame, comparando. Por eso da lo mismo que en el frame
+  hayan corrido 0 pasos u 8: un pedazo que nació y murió entre dos dibujos nunca se sube.
 - **La imagen va hasta un paso atrás de la simulación.** Es lo que cuesta interpolar.
 - **El tope de 8 pasos actúa antes que el de 250 ms:** 8 pasos son 133 ms.
 
@@ -48,7 +51,7 @@ El nivel de abajo:
   (elegir la ruta, reservar, repartir, escribir, copiar y, cuando la GPU terminó, liberar).
 - [`slicing/diagramas/`](../slicing/diagramas/README.md): el corte de una malla estática en
   `engine/slicing` (clasificar, encontrar la sección, encadenar los contornos, partir, tapar y
-  armar los pedazos).
+  armar los pedazos), y en el juego, desde el pedido hasta las entidades de los pedazos.
 - [`resources/diagramas/`](../resources/diagramas/README.md): la carga de un recurso en
   `engine/resources` (abrir el paquete, encontrar el recurso, leerlo y validarlo).
 - [`input/diagramas/`](../input/diagramas/README.md): el input en `engine/input` (guardar los

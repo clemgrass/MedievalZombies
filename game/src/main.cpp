@@ -1,8 +1,9 @@
 #include "cvar_arguments.h"
+#include "drawing.h"
 #include "embedded_shaders.h"
+#include "gpu_pieces.h"
 #include "input_trace.h"
 #include "models.h"
-#include "scene.h"
 
 #include "mz/core/arena.h"
 #include "mz/core/axes.h"
@@ -11,8 +12,12 @@
 #include "mz/core/mat.h"
 #include "mz/core/projection.h"
 #include "mz/core/region.h"
+#include "mz/core/scratch.h"
 #include "mz/core/vec.h"
 #include "mz/core/zone.h"
+#include "mz/game/cutting.h"
+#include "mz/game/game_world.h"
+#include "mz/game/simulation.h"
 #include "mz/gpu/allocator.h"
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_loop.h"
@@ -36,6 +41,7 @@
 #include "mz/renderer/mesh_pass.h"
 #include "mz/renderer/static_mesh.h"
 #include "mz/renderer/window_blit.h"
+#include "mz/slicing/piece_store.h"
 
 #include <vulkan/vulkan_core.h>
 
@@ -70,11 +76,28 @@ constexpr VkClearColorValue background{{0.02F, 0.03F, 0.05F, 1.0F}};
 
 // Los datos de los modelos en la CPU, con lugar de sobra: los dos de hoy pesan 14 KB.
 constexpr std::size_t models_size = std::size_t{1} << 20U;
-// Cuántas subidas a la GPU caben en un frame: dos por malla.
-constexpr std::uint32_t max_uploads = 8;
 
-// Lo que mide cada arena temporal del loop. Hoy sobra: se ajusta midiendo, dentro de los 16 MiB de
-// docs/performance/presupuestos.md.
+// Los pedazos: 32 MiB en docs/performance/presupuestos.md, la mitad en la CPU y la mitad en la GPU,
+// porque cada uno está en las dos.
+constexpr std::uint32_t max_pieces = 128;
+constexpr mz::gpu::allocator_sizes gpu_sizes{.m_pieces = std::uint32_t{16} << 20U};
+static_assert(mz::game::gpu_pieces::max_allocated(max_pieces) <= gpu_sizes.m_max_pieces);
+// El tope de lo que existe es menor que el bloque de la GPU: ahí ocupan lugar, además, los que ya
+// murieron y esperan a que la GPU termine con ellos, y los huecos que quedan entre unos y otros.
+constexpr std::uint32_t pieces_geometry_size = std::uint32_t{10} << 20U;
+static_assert(pieces_geometry_size < gpu_sizes.m_pieces);
+// La geometría y los datos de su reparto.
+constexpr std::size_t pieces_size = std::size_t{pieces_geometry_size} + (std::size_t{1} << 20U);
+
+// Cuántas subidas a la GPU caben en un frame: las de todos los pedazos. Al arrancar son menos, dos
+// por malla.
+constexpr std::uint32_t max_uploads = mz::game::gpu_pieces::max_uploads(max_pieces);
+// Los datos del reparto de la memoria de la GPU, la lista de subidas y la de los pedazos.
+constexpr std::size_t bookkeeping_size =
+    mz::gpu::allocator::bookkeeping_size + (std::size_t{64} << 10U);
+
+// Lo que mide cada arena temporal: la del paso, la del frame y las dos scratch. Hoy sobra: se
+// ajusta midiendo, dentro de los 16 MiB de docs/performance/presupuestos.md.
 constexpr std::size_t temporary_arena_size = std::size_t{4} << 20U;
 // El ECS entero, para esta cantidad de entidades.
 constexpr std::uint32_t max_entities = 4096;
@@ -233,13 +256,13 @@ int main(int argc, char **argv) {
 
     // Toda la memoria de la GPU que usa el juego se pide aquí. Si no alcanza, falla al arrancar y
     // no en medio de una partida.
-    auto bookkeeping_block =
-        mz::core::region::create("memoria de la GPU", mz::gpu::allocator::bookkeeping_size);
+    auto bookkeeping_block = mz::core::region::create("memoria de la GPU", bookkeeping_size);
     if (!bookkeeping_block) {
         return fail("No hay memoria suficiente para iniciar el juego.");
     }
     mz::core::arena bookkeeping{std::move(bookkeeping_block).value()};
-    auto gpu_memory = mz::gpu::allocator::create(vulkan.value(), gpu.value(), bookkeeping);
+    auto gpu_memory =
+        mz::gpu::allocator::create(vulkan.value(), gpu.value(), bookkeeping, gpu_sizes);
     if (!gpu_memory) {
         return fail(mz::gpu::describe(gpu_memory.error(), buffer));
     }
@@ -259,12 +282,16 @@ int main(int argc, char **argv) {
         return fail(models.error());
     }
 
-    // El mundo, el input y la memoria temporal del loop.
+    // El mundo, los pedazos, el input y la memoria temporal.
     auto world_block = mz::core::region::create("mundo", world_size);
+    auto pieces_block = mz::core::region::create("pedazos", pieces_size);
     auto input_block = mz::core::region::create("input", input_size);
     auto step_block = mz::core::region::create("arena del paso", temporary_arena_size);
     auto frame_block = mz::core::region::create("arena del frame", temporary_arena_size);
-    if (!world_block || !input_block || !step_block || !frame_block) {
+    auto first_scratch = mz::core::region::create("primera arena scratch", temporary_arena_size);
+    auto second_scratch = mz::core::region::create("segunda arena scratch", temporary_arena_size);
+    if (!world_block || !pieces_block || !input_block || !step_block || !frame_block ||
+        !first_scratch || !second_scratch) {
         return fail("No hay memoria suficiente para iniciar el juego.");
     }
 
@@ -281,13 +308,21 @@ int main(int argc, char **argv) {
     // Aquí las mallas quedan escritas, o anotadas para copiar: el primer frame graba esas copias
     // antes de dibujar. Desde aquí nada puede hacer fallar el arranque.
     mz::gpu::uploader uploads{gpu.value(), bookkeeping, gpu_memory.value().staging(), max_uploads};
-    const mz::renderer::static_mesh room =
-        mz::renderer::upload_mesh(gpu_memory.value(), uploads, models.value().m_room);
-    const mz::renderer::static_mesh training_post =
-        mz::renderer::upload_mesh(gpu_memory.value(), uploads, models.value().m_training_post);
+    mz::game::model_meshes model_meshes{};
+    for (std::size_t i = 0; i < model_meshes.size(); ++i) {
+        model_meshes[i] = mz::renderer::upload_mesh(gpu_memory.value(), uploads, models.value()[i]);
+    }
+    mz::game::gpu_pieces drawn_pieces{bookkeeping, max_pieces};
+
+    // La simulación, que no sabe nada de lo de arriba.
+    const mz::game::sliceable_meshes meshes_to_slice = mz::game::meshes_to_slice(models.value());
+    mz::core::arena pieces_memory{std::move(pieces_block).value()};
+    mz::slicing::piece_store pieces{pieces_memory, pieces_geometry_size, max_pieces};
+    mz::core::scratch_arenas scratch{std::move(first_scratch).value(),
+                                     std::move(second_scratch).value()};
     mz::core::arena world_memory{std::move(world_block).value()};
     mz::game::game_world world{world_memory, max_entities};
-    mz::game::create_scene(world, room, training_post);
+    mz::game::create_scene(world);
 
     mz::gpu::swapchain output =
         mz::gpu::swapchain::create(vulkan.value(), gpu.value(), target, pixels_of(*main_window));
@@ -339,13 +374,16 @@ int main(int argc, char **argv) {
             static_cast<void>(actions.step(pending.take_step(now_ns)));
         }
 
-        const auto simulate = [&](mz::core::arena &, std::uint64_t step_end_ns) {
-            // TODO(#152): simulate_step las recibe cuando exista el corte de prueba.
+        const auto simulate = [&](mz::core::arena &step_memory, std::uint64_t step_end_ns) {
             const mz::input::step_actions &step = actions.step(pending.take_step(step_end_ns));
             if (trace_input) {
                 mz::game::trace_actions(step);
             }
-            mz::game::simulate_step(world);
+            mz::game::simulate_step(world, step,
+                                    {.m_meshes = meshes_to_slice,
+                                     .m_pieces = pieces,
+                                     .m_step_memory = step_memory,
+                                     .m_scratch = scratch});
         };
         const auto render = [&](mz::core::arena &frame_memory, float alpha) {
             MZ_PLOT("alfa", alpha);
@@ -362,10 +400,17 @@ int main(int argc, char **argv) {
                 output.recreate(size);
                 return;
             }
-            const auto objects = mz::game::instances_to_draw(world, alpha, frame_memory);
             ring.begin_frame(current->m_slot);
-            // Va fuera de begin() y end(): dentro de una pasada no se puede copiar.
+            // Las copias van fuera de begin() y end(): dentro de una pasada no se puede copiar.
+            // Primero las mallas del arranque, que solo están anotadas en el primer frame.
             uploads.record(current->m_commands);
+            drawn_pieces.sync(pieces, {.m_memory = gpu_memory.value(),
+                                       .m_uploads = uploads,
+                                       .m_ring = ring,
+                                       .m_frames = frames,
+                                       .m_commands = current->m_commands});
+            const auto objects =
+                mz::game::instances_to_draw(world, model_meshes, drawn_pieces, alpha, frame_memory);
             scene.begin(current->m_commands, background);
             meshes.record(current->m_commands, ring, orbiting_camera(now_ns), objects.span());
             scene.end(current->m_commands);
@@ -384,7 +429,9 @@ int main(int argc, char **argv) {
 
     // La GPU puede estar dibujando el último frame: se la espera antes de soltar las mallas.
     frames.finish();
-    mz::renderer::destroy_mesh(gpu_memory.value(), training_post);
-    mz::renderer::destroy_mesh(gpu_memory.value(), room);
+    drawn_pieces.destroy(gpu_memory.value());
+    for (const mz::renderer::static_mesh &mesh : model_meshes) {
+        mz::renderer::destroy_mesh(gpu_memory.value(), mesh);
+    }
     return 0;
 }

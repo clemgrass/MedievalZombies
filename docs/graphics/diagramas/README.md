@@ -40,9 +40,10 @@ y la ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
   adquirir) y `present_result::recreate_swapchain` (`OUT_OF_DATE` o `SUBOPTIMAL` al
   presentar, o una imagen que llegó `SUBOPTIMAL`). El juego recrea también con el evento
   `resized`, porque en Wayland cambiar el tamaño no hace que la presentación avise.
-- **Las mallas suben con el primer frame,** en el mismo envío que las dibuja. No hace falta otro
-  envío ni esperar a la GPU: la barrera de `uploader::record()` ordena la copia antes de la
-  lectura. Va antes de `frame_target::begin()` porque dentro de una pasada no se puede copiar.
+- **Las mallas suben con el primer frame, y los pedazos de un corte, con el frame que los
+  estrena:** en el mismo envío que los dibuja. No hace falta otro envío ni esperar a la GPU: la
+  barrera de `uploader::record()` ordena la copia antes de la lectura. Va antes de
+  `frame_target::begin()` porque dentro de una pasada no se puede copiar.
 - **Qué objeto dibuja cada llamada** lo dice un número de 4 bytes en un push constant. Las matrices
   están todas juntas en el slot del frame. El descriptor set es uno solo: cambia el offset con que
   se liga, no lo que tiene escrito.

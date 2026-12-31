@@ -1,10 +1,13 @@
 # El corte de una malla estática, nivel de proceso: clasificar los vértices, encontrar la sección,
-# encadenar los contornos, partir los triángulos, tapar cada lado y armar los pedazos. Las
-# funciones son las de mz/slicing/classify.h, mz/slicing/section.h, mz/slicing/contours.h,
-# mz/slicing/split.h, mz/slicing/cap.h y mz/slicing/pieces.h; el ejemplo lo escribe
-# SlicingDiagramTest.WritesTheDiagramExample (tests/slicing/diagram_test.cpp).
+# encadenar los contornos, partir los triángulos, tapar cada lado, armar los pedazos, guardarlos y
+# darle a cada uno su entidad. Las funciones son las de mz/slicing/classify.h,
+# mz/slicing/section.h, mz/slicing/contours.h, mz/slicing/split.h, mz/slicing/cap.h,
+# mz/slicing/pieces.h, mz/slicing/piece_store.h y mz/game/cutting.h. El ejemplo lo escriben
+# SlicingDiagramTest.WritesTheDiagramExample (tests/slicing/diagram_test.cpp) y, desde el pedido y
+# hasta el ECS, GameDiagramTest.WritesTheDiagramExample (tests/game/diagram_test.cpp).
 ...@../../diagramas/leyenda
 ...@"corte.ejemplo.d2"
+...@"corte.juego.ejemplo.d2"
 
 direction: down
 
@@ -12,18 +15,24 @@ title: |md
   # Corte de una malla estática, nivel de proceso
 
   Clasificar → encontrar la sección → encadenar los contornos → partir → tapar →
-  armar los pedazos.
+  armar los pedazos → guardarlos → una entidad por pedazo.
 | {near: top-center; width: 640}
 
+slice_request: "slice_request\na qué entidad cortar\ny con qué plano, en el mundo" {class: queue}
 sliceable_mesh: "sliceable_mesh\nvértices, índices, índice soldado\ny cáscaras (del cocinador; no cambia)" {class: data}
-plane: "plane\nel plano del tajo" {class: data}
+plane: "plane\nel plano del tajo,\nen el espacio de la malla" {class: data}
 signed_distances: "signed_distances\nuna distancia por vértice,\nla misma en las copias de una costura" {class: data}
 mesh_section: "mesh_section\npuntos de corte numerados\ny segmentos que los nombran" {class: data}
 section_contours: "section_contours\nlos mismos segmentos, en vueltas cerradas,\ncada una con su cáscara" {class: data}
 split_mesh: "split_mesh\nvértices nuevos y triángulos partidos,\ncada uno con su lado" {class: data}
 section_caps: "section_caps\nlas dos tapas: vértices y triángulos,\ncada uno con su lado y su contorno" {class: data}
-mesh_pieces: "mesh_pieces\npor pedazo: índices sobre el modelo,\ny un buffer chico con vértices propios" {class: data}
+mesh_pieces: "mesh_pieces\npor pedazo: índices sobre el modelo,\ny un buffer chico con vértices propios;\nvive en la arena del paso" {class: data}
+piece_geometry: "piece_geometry\nla copia del pedazo que dura,\ny su piece_handle" {class: data}
+severed_piece: "severed_piece\nel componente de cada pedazo,\ncon el handle de su geometría" {class: data}
 
+to_local: "0. to_local()\n\nlleva el plano del mundo al espacio de la malla,\ncon el transform de la entidad:\nasí no hay que mover los vértices" {
+  class: func
+}
 classify_vertices: "1. classify_vertices()\n\nmide una vez cada vértice soldado;\nuna distancia de 0 cuenta como positiva" {
   class: func
 }
@@ -42,6 +51,15 @@ cap_contours: "5. cap_contours()\n\nlleva cada contorno a 2D\ny lo triangula una
 build_pieces: "6. build_pieces()\n\nune los vértices de cada arista sin cruzar:\nlos que quedan unidos son un pedazo;\ndespués le reparte los triángulos\n(si uno no cabe en 16 bits,\nda el error oversized_piece)" {
   class: func
 }
+create: "7. piece_store::create()\n\ncopia cada pedazo de la arena del paso\nal almacén de la CPU, y da su handle;\nel render lo sube a la GPU más tarde" {
+  class: func
+}
+slice: "8. slice()\n\nes quien llama a todo lo de arriba\n\ncrea una entidad por pedazo, con el transform\ndel blanco, y marca el blanco: se destruye\nal terminar el paso\n\nel lado al que apunta la normal\nrecibe además una velocidad (sliding)" {
+  class: func
+}
+
+slice_request -> to_local: {class: flow}
+to_local -> plane: {class: flow}
 
 sliceable_mesh -> classify_vertices: {class: flow}
 plane -> classify_vertices: {class: flow}
@@ -72,6 +90,14 @@ split_mesh -> build_pieces: {class: flow}
 section_caps -> build_pieces: {class: flow}
 build_pieces -> mesh_pieces: {class: flow}
 
+mesh_pieces -> create: {class: flow}
+create -> piece_geometry: {class: flow}
+piece_geometry -> slice: "su handle" {class: flow}
+slice -> severed_piece: {class: flow}
+
+slice_request -- example_slice_request: {class: note}
+piece_geometry -- example_piece_geometry: {class: note}
+severed_piece -- example_severed_piece: {class: note}
 sliceable_mesh -- example_sliceable_mesh: {class: note}
 plane -- example_plane: {class: note}
 signed_distances -- example_signed_distances: {class: note}

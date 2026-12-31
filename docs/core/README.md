@@ -16,11 +16,11 @@ otra por frame. Las de las CVars y el hash del estado, el
   terminar el paso las entidades marcadas.
 - **El hash del estado** (`state_hash.h`): todo el estado de la simulación en un número de 64 bits,
   para comprobar que dos corridas con el mismo input dan lo mismo. Cada componente dice qué campos
-  entran, o que es de presentación; el que no dice nada no compila. Todavía no lo llama el juego:
-  lo usan la prueba de #152 y después el *replay*.
+  entran, o que es de presentación; el que no dice nada no compila. Lo usan los tests del juego
+  (`tests/game`), que corren dos veces la misma traza de input, y después el *replay*.
 - **Las colas de eventos** (`event_queue.h`): las órdenes que un sistema le deja a otro dentro de
   un mismo paso, en la arena del paso. El primer evento es el pedido de corte
-  (`mz/slicing/slice_request.h`), que el juego va a usar desde #152.
+  (`mz/slicing/slice_request.h`), que hoy emite la tecla del corte de prueba.
 - **El game loop:** cuántos pasos tocan en cada frame (`fixed_timestep.h`), el orden de un frame
   (`game_loop.h`), y la posición de una entidad en el paso actual y en el anterior, que el render
   mezcla (`transform.h`).

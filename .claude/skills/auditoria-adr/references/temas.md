@@ -11,7 +11,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 | [proceso](#proceso) | 0001, 0002, 0014, 0020, 0033, 0037 (decisiones antes del código), 0038 (prueba a mano) | **Siempre** |
 | [docs-y-adrs](#docs-y-adrs) | 0001, 0014 (reglas 8 y 11), `CLAUDE.md` | **Siempre** |
 | [cpp-y-convenciones](#cpp-y-convenciones) | 0003, 0009, 0013, 0014 (reglas 8 y 10), 0036 (nombres de las tablas de Vulkan) | `*.cpp`, `*.hpp`, `*.h`, `*.inl`, `.clang-format`, `.clang-tidy`, `.editorconfig` |
-| [arquitectura](#arquitectura) | 0004, 0012, 0016 (consultas directas), 0020, 0039 | `engine/**`, `game/**`, cualquier `CMakeLists.txt`, `cmake/mz_module.cmake`, `docs/performance/**` |
+| [arquitectura](#arquitectura) | 0004, 0012, 0016 (consultas directas), 0020, 0039, 0040 | `engine/**`, `game/**`, cualquier `CMakeLists.txt`, `cmake/mz_module.cmake`, `docs/performance/**` |
 | [memoria](#memoria) | 0010 | `engine/core/**`, `engine/gpu/**`, o código que reserve, libere o guarde memoria (arenas, pools, allocators, contenedores) |
 | [build-y-licencias](#build-y-licencias) | 0006, 0013 (warnings), 0019, 0008 y 0009 (flags), 0035 (los builds de la CD: SDL3 estática, el loader de Vulkan en runtime, `-ffile-prefix-map`) | `CMakeLists.txt`, `CMakePresets.json`, `cmake/**`, `LICENSE*`, `LICENSES/**`, `REUSE.toml`, `CREDITS.md`, `assets/**`, `tools/third_party/**`, cualquier dependencia nueva |
 | [graficos](#graficos) | 0005, 0007 (frames en vuelo y subida de los pedazos), 0008 (proyección y buffers), 0010 (tamaño del *ring buffer*), 0022 (pipeline de render), 0035 (la carga de funciones de Vulkan) | `engine/gpu/**`, `engine/render*/**`, `shaders/**`, o código que llame a Vulkan |
@@ -222,7 +222,8 @@ Qué mirar:
 
 **ADRs:** 0004 (capa de plataforma), 0012 (arquitectura del engine), 0016 (consultas
 directas a la física), 0020 (reparto del frame por sistema), 0039 (las acciones de a un
-paso, que reemplaza una parte del orden del frame del 0012).
+paso, que reemplaza una parte del orden del frame del 0012), 0040 (un ejecutable puede
+enlazar bibliotecas de su capa, que reemplaza una parte de la Decisión 2 del 0012).
 
 Qué mirar:
 
@@ -231,8 +232,12 @@ Qué mirar:
   ese orden.
 - **Regla de capas en CMake:** cada módulo propio se declara con `mz_add_module` y su
   capa, y la configuración falla si un módulo enlaza con uno de su capa o de una
-  superior. Un target propio declarado con `add_library` o `add_executable` a mano queda
-  fuera del chequeo: es un hallazgo.
+  superior. **La única excepción es un ejecutable, que también puede enlazar bibliotecas de
+  su propia capa** (ADR-0040): dos bibliotecas de la misma capa siguen sin poder enlazarse.
+  Un target propio declarado con `add_library` o `add_executable` a mano queda fuera del
+  chequeo: es un hallazgo.
+- **Lo que es del engine va en `engine/`** (ADR-0040): el chequeo no lo distingue. Una
+  biblioteca de la capa `game` con algo que no nombra nada de este juego es un hallazgo.
 - **SDL3 solo detrás de la interfaz `platform::`.** Nada fuera de `engine/platform`
   incluye headers de SDL, salvo sus tests (`tests/platform`), que inyectan eventos de
   SDL. Los headers públicos de platform tampoco lo incluyen. `SDL_GPU` y `SDL_Renderer`

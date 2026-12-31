@@ -96,7 +96,9 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   actualiza `README.en.md`;
 - `engine/`: un módulo por carpeta (`platform`, `core`, `gpu` y los sistemas), cada uno
   un target de CMake con su capa (ADR-0012);
-- `game/`: el ejecutable del juego;
+- `game/`: el juego. `simulation/` es una biblioteca con lo que pasa en cada paso, sin ventana ni
+  GPU: la enlazan el ejecutable y `tests/game`. `src/` es el ejecutable: el loop, los modelos y lo
+  que se dibuja;
 - `assets/`: los modelos del juego, solo la fuente (`.blend`, ADR-0017). El build los cocina a
   la misma ruta dentro del build. Hoy, los dos de M3 en `models/`: `training_post.blend` (lo
   que se corta) y `room.blend` (la sala);
@@ -107,8 +109,9 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   lea el cargador (#195), los del juego van dentro del ejecutable, con `mz_embed_shaders`;
 - `tests/`: las pruebas (ADR-0011): un ejecutable de GoogleTest por módulo
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
-  generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas y la
-  lectura de los assets cocinados),
+  generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas, la
+  lectura de los assets cocinados y el `operator new` que cuenta),
+  `game/` (la simulación del juego sin ventana, desde los eventos del teclado),
   `core/` suma cuatro ejecutables chicos, uno por nivel de `-O0` a `-O3`, que comparan el hash del
   estado (`mz/core/state_hash.h`) contra uno guardado,
   `regression/` (los bugs, flujo *xfail*),
@@ -117,7 +120,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   cadena `.blend` → `.glb` → `.mzasset` con su cubo de prueba), y los casos del build y
   de las herramientas de análisis estático;
 - `cmake/`, `CMakeLists.txt` y `CMakePresets.json`: el build (ADR-0006), con
-  `mz_add_module` y la regla de capas (más la capa `tool`, fuera de la pila: una
+  `mz_add_module` y la regla de capas (un ejecutable también puede enlazar bibliotecas de su
+  capa, ADR-0040; más la capa `tool`, fuera de la pila: una
   herramienta enlaza solo `core`, y nada del engine ni del juego enlaza una herramienta),
   `mz_cook_blend` (`cmake/mz_cook.cmake`), que exporta cada `.blend` a `.glb` con el
   Blender fijado (`cmake/mz_blender.cmake`, que lo verifica al configurar) y lo cocina a

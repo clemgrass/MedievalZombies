@@ -10,6 +10,10 @@
 # configuración, sobre todos los enlaces de cada módulo, así que también atrapa un
 # target_link_libraries escrito a mano y no depende del orden en que se declaran.
 #
+# Una excepción: un ejecutable también puede enlazar bibliotecas de su propia capa. Así, lo
+# que un programa tiene para probar vive en una biblioteca que también enlazan sus tests.
+# No se pueden formar ciclos, porque nada enlaza un ejecutable.
+#
 # La capa tool queda fuera de la pila: es la de las herramientas de tools/, como el
 # cocinador de assets. Una herramienta enlaza solo con core (la matemática y el formato
 # de los assets, los mismos que usa el juego) y con otras herramientas. Ningún módulo del
@@ -91,6 +95,7 @@ function(_mz_check_layers)
     get_property(modules GLOBAL PROPERTY MZ_MODULES)
     foreach(module IN LISTS modules)
         get_target_property(layer ${module} MZ_LAYER)
+        get_target_property(type ${module} TYPE)
 
         get_target_property(own_links ${module} LINK_LIBRARIES)
         get_target_property(interface_links ${module} INTERFACE_LINK_LIBRARIES)
@@ -130,6 +135,9 @@ function(_mz_check_layers)
             else()
                 _mz_layer_rank(${layer} rank)
                 _mz_layer_rank(${dep_layer} dep_rank)
+                if(type STREQUAL "EXECUTABLE" AND dep_rank EQUAL rank)
+                    continue()
+                endif()
                 if(dep_rank GREATER_EQUAL rank)
                     message(SEND_ERROR
                         "${module} (capa ${layer}) enlaza con ${dep} (capa ${dep_layer}). "

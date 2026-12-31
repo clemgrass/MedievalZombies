@@ -70,7 +70,7 @@ mapa: "" {
   vulkan: "Vulkan 1.3 · ADR-0005\nallocator de la GPU propio, sin vk-bootstrap" {class: gpu}
 
   # Núcleo · engine/core: lo usan todas las piezas, así que no lleva esas flechas
-  arquitectura: "Arquitectura · ADR-0012\nECS sparse set, capas estrictas,\npaso fijo de 60 Hz con interpolación" {class: nucleo}
+  arquitectura: "Arquitectura · ADR-0012, 0040\nECS sparse set, capas estrictas\n(un ejecutable, también las de su capa),\npaso fijo de 60 Hz con interpolación" {class: nucleo}
   memoria: "Memoria · ADR-0010\nregiones tocadas al iniciar,\narenas por paso, TLSF para los pedazos" {class: nucleo}
   matematica: "Matemática · ADR-0008\npropia: Y arriba,\ncolumn-major, reverse-Z" {class: nucleo}
 

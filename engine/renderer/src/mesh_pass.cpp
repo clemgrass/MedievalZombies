@@ -177,16 +177,34 @@ void mesh_pass::record(VkCommandBuffer commands, gpu::frame_ring &ring,
     m_functions.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, m_layout, 0, 1,
                                         &m_set, static_cast<std::uint32_t>(offsets.size()),
                                         offsets.data());
-    for (std::uint32_t i = 0; i < objects.size(); ++i) {
-        const static_mesh &mesh = *objects[i].m_mesh;
-        const gpu::buffer_range &vertices = mesh.m_vertices.m_range;
-        const gpu::buffer_range &indices = mesh.m_indices.m_range;
+    // Dibuja `count` índices de `indices`, desde `first_byte`, sobre los vértices con que empieza
+    // `vertices`.
+    const auto draw = [&](const gpu::buffer_range &vertices, const gpu::buffer_range &indices,
+                          VkDeviceSize first_byte, VkIndexType type, std::uint32_t count) {
         m_functions.vkCmdBindVertexBuffers(commands, 0, 1, &vertices.m_handle, &vertices.m_offset);
-        m_functions.vkCmdBindIndexBuffer(commands, indices.m_handle, indices.m_offset,
-                                         VK_INDEX_TYPE_UINT32);
+        m_functions.vkCmdBindIndexBuffer(commands, indices.m_handle, indices.m_offset + first_byte,
+                                         type);
+        m_functions.vkCmdDrawIndexed(commands, count, 1, 0, 0, 0);
+    };
+    for (std::uint32_t i = 0; i < objects.size(); ++i) {
+        // Las dos llamadas de un pedazo son el mismo objeto.
         m_functions.vkCmdPushConstants(commands, m_layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(i),
                                        &i);
-        m_functions.vkCmdDrawIndexed(commands, mesh.m_index_count, 1, 0, 0, 0);
+        const static_mesh &mesh = *objects[i].m_mesh;
+        const piece_mesh *const piece = objects[i].m_piece;
+        if (piece == nullptr) {
+            draw(mesh.m_vertices.m_range, mesh.m_indices.m_range, 0, VK_INDEX_TYPE_UINT32,
+                 mesh.m_index_count);
+            continue;
+        }
+        const gpu::buffer_range &own = piece->m_memory.m_range;
+        if (piece->m_model_index_count != 0) {
+            draw(mesh.m_vertices.m_range, own, piece->m_model_indices_offset, VK_INDEX_TYPE_UINT16,
+                 piece->m_model_index_count);
+        }
+        if (piece->m_index_count != 0) {
+            draw(own, own, piece->m_indices_offset, VK_INDEX_TYPE_UINT16, piece->m_index_count);
+        }
     }
 }
 

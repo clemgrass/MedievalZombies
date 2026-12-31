@@ -8,7 +8,8 @@ Los diagramas de `engine/slicing`, tal como está construido. Las reglas y la le
 ## El corte de una malla estática (proceso)
 
 Los pasos que parten una malla con un plano: clasificar los vértices, encontrar la sección,
-encadenar los contornos, partir los triángulos, tapar cada lado y armar los pedazos.
+encadenar los contornos, partir los triángulos, tapar cada lado y armar los pedazos. Los corre
+`cut_mesh()` (`mz/slicing/cut.h`), en ese orden.
 
 ![El corte de una malla estática, nivel de proceso](corte.svg)
 

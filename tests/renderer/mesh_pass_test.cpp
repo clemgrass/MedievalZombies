@@ -8,6 +8,7 @@
 
 #include "mz/core/asset_format.h"
 #include "mz/core/mat.h"
+#include "mz/core/mesh_format.h"
 #include "mz/core/mesh_view.h"
 #include "mz/core/vec.h"
 #include "mz/gpu/allocator.h"
@@ -19,6 +20,7 @@
 #include "mz/gpu/uploader.h"
 #include "mz/renderer/frame_target.h"
 #include "mz/renderer/mesh_pass.h"
+#include "mz/renderer/piece_mesh.h"
 #include "mz/renderer/static_mesh.h"
 #include "mz/renderer/window_blit.h"
 #include "mz/test/files.h"
@@ -52,10 +54,13 @@ using mz::renderer::frame_target;
 using mz::renderer::internal_size;
 using mz::renderer::mesh_instance;
 using mz::renderer::mesh_pass;
+using mz::renderer::piece_data;
+using mz::renderer::piece_mesh;
 using mz::renderer::static_mesh;
 
 class MeshPassTest : public MemoryTest {};
 class MeshPassDeathTest : public MemoryTest {};
+class PieceMeshTest : public MemoryTest {};
 class StaticMeshTest : public MemoryTest {};
 
 constexpr VkClearColorValue background{{1.0F, 0.0F, 1.0F, 1.0F}};
@@ -238,6 +243,91 @@ TEST_F(MeshPassTest, BothRoutesDrawTheSame) {
     EXPECT_EQ(taken[0].m_bytes, taken[1].m_bytes);
 }
 
+// El cubo, repartido como un pedazo: las tres primeras caras son índices sobre los vértices del
+// modelo, y las otras tres, copias propias con sus índices contados desde 0.
+struct split_cube {
+    test_mesh m_model = cube();
+    std::vector<std::uint16_t> m_model_indices;
+    std::vector<mz::core::mesh_vertex> m_vertices{m_model.m_vertices.begin() + 12,
+                                                  m_model.m_vertices.end()};
+    std::vector<std::uint16_t> m_indices;
+
+    split_cube() {
+        for (std::size_t i = 0; i < m_model.m_indices.size(); ++i) {
+            const auto index = static_cast<std::uint16_t>(m_model.m_indices[i]);
+            if (i < 18) {
+                m_model_indices.push_back(index);
+            } else {
+                m_indices.push_back(static_cast<std::uint16_t>(index - 12));
+            }
+        }
+    }
+    [[nodiscard]] piece_data data() const {
+        return {
+            .m_vertices = m_vertices, .m_model_indices = m_model_indices, .m_indices = m_indices};
+    }
+};
+
+// Las dos partes juntas son el objeto entero. Desde dos esquinas opuestas se ven las seis caras.
+TEST_F(MeshPassTest, APieceDrawsItsTwoParts) {
+    const split_cube parts;
+    for (const route_request request : both_routes) {
+        calls_made() = {};
+        mesh_setup setup{request};
+        const static_mesh model =
+            mz::renderer::upload_mesh(setup.m_memory, setup.m_uploads, parts.m_model.view());
+        const piece_mesh piece =
+            mz::renderer::upload_piece(setup.m_memory, setup.m_uploads, parts.data());
+        for (const vec3 eye : {vec3{2.0F, 1.5F, 2.5F}, vec3{-2.0F, -1.5F, -2.5F}}) {
+            const std::array entire{mesh_instance{.m_mesh = &model, .m_transform = {}}};
+            const std::array split{
+                mesh_instance{.m_mesh = &model, .m_piece = &piece, .m_transform = {}}};
+            const picture whole = drawn(setup, camera_at(eye, center), entire);
+            const picture pieces = drawn(setup, camera_at(eye, center), split);
+            EXPECT_LT(whole.count(empty_pixel), pixel_count);
+            EXPECT_EQ(whole.m_bytes, pieces.m_bytes);
+        }
+        setup.m_memory.free_piece(piece.m_memory);
+        mz::renderer::destroy_mesh(setup.m_memory, model);
+    }
+}
+
+// Una cáscara que el plano no cruzó no tiene vértices propios, y un pedazo chico puede no tener
+// ningún triángulo entero del modelo. La cara 0 mira a +X y la 3, a −Y.
+TEST_F(MeshPassTest, APieceCanHaveASinglePart) {
+    const split_cube parts;
+    for (const route_request request : both_routes) {
+        calls_made() = {};
+        mesh_setup setup{request};
+        const static_mesh model =
+            mz::renderer::upload_mesh(setup.m_memory, setup.m_uploads, parts.m_model.view());
+        piece_data only_model = parts.data();
+        only_model.m_vertices = {};
+        only_model.m_indices = {};
+        piece_data only_own = parts.data();
+        only_own.m_model_indices = {};
+        const piece_mesh from_model =
+            mz::renderer::upload_piece(setup.m_memory, setup.m_uploads, only_model);
+        const piece_mesh own =
+            mz::renderer::upload_piece(setup.m_memory, setup.m_uploads, only_own);
+
+        const mat4 from_right = camera_at({3.0F, 0.0F, 0.0F}, center);
+        const mat4 from_below = camera_at({0.0F, -3.0F, 0.0F}, center);
+        const std::array first{
+            mesh_instance{.m_mesh = &model, .m_piece = &from_model, .m_transform = {}}};
+        const std::array second{
+            mesh_instance{.m_mesh = &model, .m_piece = &own, .m_transform = {}}};
+        EXPECT_TRUE(alike(drawn(setup, from_right, first).middle(), tone_of(face_normals[0])));
+        EXPECT_EQ(drawn(setup, from_below, first).count(tone_of(face_normals[3])), 0U);
+        EXPECT_TRUE(alike(drawn(setup, from_below, second).middle(), tone_of(face_normals[3])));
+        EXPECT_EQ(drawn(setup, from_right, second).count(tone_of(face_normals[0])), 0U);
+
+        setup.m_memory.free_piece(own.m_memory);
+        setup.m_memory.free_piece(from_model.m_memory);
+        mz::renderer::destroy_mesh(setup.m_memory, model);
+    }
+}
+
 // La cadena entera, de Blender a los píxeles: si el exportador o el cocinador dieran vuelta los
 // triángulos, aquí se vería el lado de adentro. La placa está en el frente del poste, en −Z.
 TEST_F(MeshPassTest, TheCookedPostShowsItsFront) {
@@ -337,6 +427,19 @@ TEST_F(MeshPassTest, DrawsManyFramesWithoutWarnings) {
         mz::renderer::destroy_mesh(setup.m_memory, box);
     }
     EXPECT_EQ(validation_warnings(), before);
+}
+
+// Cuánto pide un pedazo, para reservar de una vez el staging de todos los de un frame.
+TEST_F(PieceMeshTest, UploadsExactlyWhatItSays) {
+    const split_cube parts;
+    EXPECT_EQ(mz::renderer::upload_size(parts.data()), 12U * 32U + 18U * 2U + 18U * 2U);
+
+    mesh_setup setup{route_request::force_staging};
+    const piece_mesh piece =
+        mz::renderer::upload_piece(setup.m_memory, setup.m_uploads, parts.data());
+    EXPECT_EQ(setup.m_uploads.used(), mz::renderer::upload_size(parts.data()));
+    EXPECT_EQ(setup.m_memory.pieces().resource_count(), 1U);
+    setup.m_memory.free_piece(piece.m_memory);
 }
 
 TEST_F(StaticMeshTest, ReturnsItsMemory) {

@@ -27,4 +27,10 @@ mat4 to_mat4(const transform &t) {
     return result;
 }
 
+// Un punto p de la entidad está en R·p + posición. Puesto en dot(n, punto) = d, queda
+// dot(R⁻¹·n, p) = d − dot(n, posición).
+plane to_local(const plane &world, const transform &t) {
+    return {rotate(conjugate(t.m_rotation), world.normal()), -signed_distance(world, t.m_position)};
+}
+
 } // namespace mz::core

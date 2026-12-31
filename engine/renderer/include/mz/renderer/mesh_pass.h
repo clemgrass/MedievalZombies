@@ -1,6 +1,6 @@
 #pragma once
 
-// mesh_pass: dibuja mallas estáticas en un frame_target, con profundidad.
+// mesh_pass: dibuja mallas estáticas, enteras o cortadas, en un frame_target, con profundidad.
 //
 //   const mesh_pass meshes = mesh_pass::create(*gpu, *memory, vertex_spirv, fragment_spirv);
 //   ...
@@ -27,6 +27,7 @@
 #include "mz/gpu/device.h"
 #include "mz/gpu/frame_ring.h"
 #include "mz/gpu/functions.h"
+#include "mz/renderer/piece_mesh.h"
 #include "mz/renderer/static_mesh.h"
 
 #include <vulkan/vulkan_core.h>
@@ -39,6 +40,8 @@ namespace mz::renderer {
 // Un objeto en el mundo. Varios pueden usar la misma malla.
 struct mesh_instance {
     const static_mesh *m_mesh = nullptr;
+    // Si está, se dibuja solo este pedazo de m_mesh, con dos llamadas, y no la malla entera.
+    const piece_mesh *m_piece = nullptr;
     // Del espacio de la malla al mundo: rota, traslada y escala parejo.
     core::mat4 m_transform;
 };

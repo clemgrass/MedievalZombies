@@ -1,6 +1,7 @@
 #include "mz/core/arena.h"
 #include "mz/core/entity.h"
 #include "mz/core/mat.h"
+#include "mz/core/plane.h"
 #include "mz/core/quat.h"
 #include "mz/core/region.h"
 #include "mz/core/transform.h"
@@ -18,6 +19,7 @@ namespace {
 using mz::core::arena;
 using mz::core::entity;
 using mz::core::interpolate;
+using mz::core::plane;
 using mz::core::previous_transform;
 using mz::core::quat;
 using mz::core::region;
@@ -54,6 +56,32 @@ TEST(TransformTest, AlphaZeroIsThePreviousStep) {
     const transform before{.m_position = {1.0F, 2.0F, 3.0F}, .m_rotation = {}};
     const transform now{.m_position = {4.0F, 5.0F, 6.0F}, .m_rotation = {}};
     EXPECT_TRUE(nearly_equal(interpolate(before, now, 0.0F).m_position, before.m_position, 0.0F));
+}
+
+// El tajo llega en coordenadas del mundo, y la malla está en las suyas: medir un punto desde el
+// plano tiene que dar lo mismo en los dos espacios.
+TEST(TransformTest, APlaneInLocalSpaceMeasuresTheSame) {
+    const transform t{.m_position = {10.0F, -2.0F, 3.0F},
+                      .m_rotation =
+                          quat::from_axis_angle(normalize(vec3{1.0F, 2.0F, -1.0F}), 0.7F)};
+    const plane world =
+        plane::through_point(normalize(vec3{0.5F, 1.0F, 0.25F}), {9.0F, 0.0F, 1.0F});
+    const plane local = to_local(world, t);
+    for (const vec3 point : {vec3{0.0F, 0.0F, 0.0F}, vec3{1.0F, 0.0F, 0.0F}, vec3{0.0F, 2.0F, 0.0F},
+                             vec3{-1.0F, 0.5F, 3.0F}}) {
+        EXPECT_NEAR(signed_distance(local, point),
+                    signed_distance(world, transform_point(to_mat4(t), point)), 1e-5F);
+    }
+}
+
+// Un cuarto de vuelta alrededor de Y lleva el X del modelo al −Z del mundo: un plano que mira a −Z
+// en el mundo mira a X en el modelo. Está a 4 m del origen del mundo, y el modelo, a 3.
+TEST(TransformTest, APlaneInLocalSpaceTurnsTheOtherWay) {
+    const transform t{.m_position = {0.0F, 0.0F, -3.0F},
+                      .m_rotation = quat::from_axis_angle(up, half_turn / 2.0F)};
+    const plane local = to_local(plane{{0.0F, 0.0F, -1.0F}, 4.0F}, t);
+    EXPECT_TRUE(nearly_equal(local.normal(), vec3{1.0F, 0.0F, 0.0F}, 1e-6F));
+    EXPECT_NEAR(local.distance(), 1.0F, 1e-6F);
 }
 
 TEST(SavePreviousTest, CopiesOnlyTheEntitiesThatAskForIt) {

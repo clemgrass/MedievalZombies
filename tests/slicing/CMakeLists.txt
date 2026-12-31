@@ -4,7 +4,9 @@ mz_add_test_suite(slicing
         cap_test.cpp
         classify_test.cpp
         contours_test.cpp
+        cut_test.cpp
         diagram_test.cpp
+        piece_store_test.cpp
         pieces_test.cpp
         section_test.cpp
         slice_request_test.cpp

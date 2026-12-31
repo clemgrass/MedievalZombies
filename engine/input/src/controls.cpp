@@ -21,7 +21,7 @@ controls default_controls() {
     made[action::pause] = bind(key::escape);
     // Las mismas de aceptar en un menú.
     made[action::skip] = bind(key::enter, key::space);
-    // TODO(#152): la usa el corte de prueba, hasta que exista el tajo.
+    // La usa el corte de prueba, hasta que exista el tajo.
     made[action::test_cut] = bind(key::c);
 
     made[action::menu_up] = bind(key::arrow_up, key::w);

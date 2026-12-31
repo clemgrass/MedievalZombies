@@ -26,7 +26,7 @@ present_result: "present_result\nsi hay que recrear el swapchain" {class: data}
 begin: "1. frame_loop::begin()\n\nespera la fence del slot,\nadquiere una imagen,\ny recién entonces resetea la fence\ny abre el command buffer" {
   class: func
 }
-upload_record: "2. uploader::record()\n\nlas copias pendientes y su barrera:\nen el primer frame, las mallas\n\nen la ruta directa no graba nada" {
+upload_record: "2. uploader::record()\n\nlas copias pendientes y su barrera:\nen el primer frame, las mallas;\ndespués, los pedazos nuevos\n\nen la ruta directa no graba nada" {
   class: func
 }
 target_begin: "3. frame_target::begin()\n\nbarreras: UNDEFINED →\nCOLOR_ATTACHMENT_OPTIMAL y\nDEPTH_STENCIL_ATTACHMENT_OPTIMAL,\ndespués del blit y del dibujo\ndel frame anterior\n\nlimpia el color, y la profundidad a 0" {

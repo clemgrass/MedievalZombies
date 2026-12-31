@@ -6,6 +6,7 @@ mz_add_test_suite(slicing
         contours_test.cpp
         cut_test.cpp
         diagram_test.cpp
+        piece_cache_test.cpp
         piece_store_test.cpp
         pieces_test.cpp
         section_test.cpp

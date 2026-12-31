@@ -9,16 +9,31 @@ Los diagramas de `engine/slicing`, tal como está construido. Las reglas y la le
 
 Los pasos que parten una malla con un plano: clasificar los vértices, encontrar la sección,
 encadenar los contornos, partir los triángulos, tapar cada lado y armar los pedazos. Los corre
-`cut_mesh()` (`mz/slicing/cut.h`), en ese orden.
+`cut_mesh()` (`mz/slicing/cut.h`), en ese orden. Antes y después está lo que pone el juego con
+`mz::game::slice()` (`mz/game/cutting.h`): el pedido, la copia de los pedazos en el almacén y sus
+entidades.
 
 ![El corte de una malla estática, nivel de proceso](corte.svg)
 
-Fuente: [`corte.d2`](corte.d2). El ejemplo, [`corte.ejemplo.d2`](corte.ejemplo.d2), lo escribe
-el test `SlicingDiagramTest.WritesTheDiagramExample` (`tests/slicing/diagram_test.cpp`) y lo
-compara con el de esta carpeta (cómo funciona, en
-[`docs/diagramas/`](../../diagramas/README.md#el-ejemplo-de-un-diagrama-de-proceso)).
+Fuente: [`corte.d2`](corte.d2). El ejemplo lo escriben dos tests, cada uno su parte, y la comparan
+con la de esta carpeta (cómo funciona, en
+[`docs/diagramas/`](../../diagramas/README.md#el-ejemplo-de-un-diagrama-de-proceso)):
+
+- [`corte.ejemplo.d2`](corte.ejemplo.d2), los pasos 1 a 6:
+  `SlicingDiagramTest.WritesTheDiagramExample` (`tests/slicing/diagram_test.cpp`);
+- [`corte.juego.ejemplo.d2`](corte.juego.ejemplo.d2), el pedido y los pasos 7 y 8:
+  `GameDiagramTest.WritesTheDiagramExample` (`tests/game/diagram_test.cpp`).
 
 **Lo que se lee en el diagrama:**
+
+- **Se mueve el plano, no la malla.** El tajo llega en coordenadas del mundo, y el paso 0 lo lleva al
+  espacio de la malla. Es una sola cuenta, en vez de una por vértice.
+- **El resultado cambia de dueño en el paso 7.** `mesh_pieces` vive en la arena del paso y muere con
+  él. Lo que va a durar se copia al almacén, y la entidad guarda solo su handle.
+- **La simulación no toca la GPU.** Termina en `severed_piece`. El render compara el almacén con lo
+  que ya tiene, una vez por frame, y sube lo que falta (`game/src/gpu_pieces.h`).
+- **El blanco no desaparece en medio del paso:** queda marcado y se destruye al final. Si otro pedido
+  del mismo paso lo nombra, se salta.
 
 - **Las distancias se miden una sola vez.** Los pasos 2, 4 y 6 leen `signed_distances`, y
   ninguno vuelve a preguntarle al plano. Por eso dos triángulos vecinos nunca se contradicen sobre un

@@ -37,6 +37,10 @@ mz_add_cmake_case(cmake.layers.same_layer CASE layers_same
     EXPECT "engine_slicing \\(capa system\\) enlaza con engine_physics \\(capa system\\)")
 mz_add_cmake_case(cmake.layers.manual_link CASE layers_manual_link
     EXPECT "engine_platform \\(capa platform\\) enlaza con engine_core \\(capa core\\)")
+# Un ejecutable puede enlazar una biblioteca de su capa, pero no una de más arriba.
+mz_add_cmake_case(cmake.layers.executable_same CASE layers_executable_same)
+mz_add_cmake_case(cmake.layers.executable_upward CASE layers_executable_upward
+    EXPECT "core_viewer \\(capa core\\) enlaza con engine_gpu \\(capa gpu\\)")
 
 # La capa tool, fuera de la pila: una herramienta enlaza solo core y otras herramientas, y
 # nada del engine ni del juego enlaza una herramienta.

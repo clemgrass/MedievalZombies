@@ -1,8 +1,9 @@
 # El frame completo, nivel de frame: el reloj, los pasos de simulación, el alfa y el render. Las
 # funciones son las de mz/core/game_loop.h, mz/core/fixed_timestep.h, mz/core/transform.h,
-# mz/core/world.h, mz/core/arena.h, mz/input/pending_input.h, mz/input/action_map.h y
-# game/src/scene.h. Los ejemplos van escritos a mano, como pide el ADR-0030 en este nivel; sus
-# números son los de FixedTimestepTest (tests/core/fixed_timestep_test.cpp).
+# mz/core/world.h, mz/core/arena.h, mz/input/pending_input.h, mz/input/action_map.h,
+# mz/game/simulation.h, game/src/gpu_pieces.h y game/src/drawing.h. Los ejemplos van escritos a
+# mano, como pide el ADR-0030 en este nivel; sus números son los de FixedTimestepTest
+# (tests/core/fixed_timestep_test.cpp) y, el del corte, el de docs/slicing/diagramas/corte.juego.ejemplo.d2.
 ...@leyenda
 
 direction: down
@@ -11,7 +12,7 @@ title: |md
   # El frame completo, nivel de frame
 
   La simulación avanza en pasos de 1/60 s (3 a 7, de 0 a 8 veces) y el render dibuja una vez,
-  entre los dos últimos pasos (8 a 11).
+  entre los dos últimos pasos (8 a 12).
 | {near: top-center; width: 720}
 
 now_ns: "now_ns\nla hora del reloj, leída\nuna vez por frame" {class: data}
@@ -23,7 +24,9 @@ transform: "transform\ndónde está cada entidad" {class: data}
 previous_transform: "previous_transform\ndónde estaba en el paso anterior;\nsolo en lo que se mueve" {class: data}
 m_step_memory: "game_loop::m_step_memory\nla arena del paso" {class: data}
 m_frame_memory: "game_loop::m_frame_memory\nla arena del frame" {class: data}
-mesh_instance: "mesh_instance\nlo que se dibuja: qué malla,\ny dónde" {class: data}
+piece_geometry: "piece_geometry\nla geometría de cada pedazo,\nen el almacén de la CPU" {class: data}
+piece_mesh: "piece_mesh\nla misma geometría,\nen la memoria de la GPU" {class: gpu}
+mesh_instance: "mesh_instance\nlo que se dibuja: qué malla\no qué pedazo, y dónde" {class: data}
 
 run_frame: "1. game_loop::run_frame()\n\nfija el orden de todo lo de abajo\n\nsi el juego está detenido (ventana minimizada),\nllama a hold(): 0 pasos, y el tiempo no cuenta" {
   class: func
@@ -34,8 +37,8 @@ advance: "2. fixed_timestep::advance()\n\nsuma el tiempo del frame, con tope de 
 
 step: "Un paso, de 0 a 8 veces" {
   class: system
-  label.near: top-left
-  # Con el tamaño por defecto, la flecha de los eventos lo cruza.
+  # A la izquierda, o con el tamaño por defecto, lo cruzan las flechas que entran.
+  label.near: top-right
   style.font-size: 22
   save_previous: "3. save_previous()\n\ncopia el actual al anterior,\nantes de que nadie lo mueva" {
     class: func
@@ -43,7 +46,7 @@ step: "Un paso, de 0 a 8 veces" {
   build_actions: "4. pending_input::take_step()\ny action_map::step()\n\nsuma los eventos de este paso (step_input) y\narma sus acciones, con el contexto que dejó\nel paso anterior" {
     class: func
   }
-  simulate_step: "5. simulate_step()\n\nlos sistemas del juego:\nhoy, solo mover el poste" {
+  simulate_step: "5. simulate_step()\n\nlos sistemas del juego: la tecla del corte\nde prueba, el corte (corte.d2) y\nel deslizamiento de los pedazos" {
     class: func
   }
   destroy_marked: "6. world::destroy_marked()\n\ndestruye lo que el paso marcó" {
@@ -61,13 +64,16 @@ step: "Un paso, de 0 a 8 veces" {
 alpha_of: "8. fixed_timestep::alpha()\n\nla sobra del acumulador,\ndividida por lo que dura un paso" {
   class: func
 }
-instances_to_draw: "9. instances_to_draw()\n\npor cada entidad con malla: si tiene anterior,\ninterpolate(); si no, donde está" {
+sync: "9. gpu_pieces::sync()\n\ncompara el almacén con lo que hay en la GPU:\nsuelta los pedazos que murieron,\ncuando la GPU terminó con ellos,\ny sube los nuevos" {
   class: func
 }
-record: "10. mesh_pass::record()\n\ngraba el dibujo, con la cámara de este frame;\nel resto del render, hasta presentar,\nestá en frame-minimo.d2" {
+instances_to_draw: "10. instances_to_draw()\n\npor cada entidad con modelo: si tiene anterior,\ninterpolate(); si no, donde está" {
   class: func
 }
-frame_reset: "11. arena::reset()\n\nvacía la arena del frame" {
+record: "11. mesh_pass::record()\n\ngraba el dibujo, con la cámara de este frame;\nel resto del render, hasta presentar,\nestá en frame-minimo.d2" {
+  class: func
+}
+frame_reset: "12. arena::reset()\n\nvacía la arena del frame" {
   class: func
 }
 
@@ -87,6 +93,12 @@ step.reset -> m_step_memory: "la vacía" {class: flow}
 step.reset -> alpha_of: "después del último paso"
 m_accumulated -> alpha_of: {class: flow}
 alpha_of -> alpha: {class: flow}
+step.simulate_step -> piece_geometry: "un corte los crea" {class: flow}
+piece_geometry -> sync: {class: flow}
+alpha_of -> sync
+sync -> piece_mesh: {class: flow}
+sync -> instances_to_draw
+piece_mesh -> instances_to_draw: {class: flow}
 alpha -> instances_to_draw: {class: flow}
 transform -> instances_to_draw: {class: flow}
 previous_transform -> instances_to_draw: {class: flow}
@@ -99,9 +111,11 @@ frame_reset -> m_frame_memory: "la vacía" {class: flow}
 example_accumulator: "dos frames de 25 ms (un paso: 16,7 ms)\n1.º: 25 → 1 paso, sobran 8,3\n2.º: 8,3 + 25 = 33,3 → 2 pasos, sobra 0" {class: example}
 example_steps: "un frame de 1 s: 8 pasos,\ny el acumulador vuelve a 0" {class: example}
 example_alpha: "1.º: 8,3 / 16,7 = 0,5\n2.º: 0" {class: example}
+example_piece: "un cubo cortado al medio: 2 pedazos\nnuevos, de 1016 bytes cada uno.\nEl frame siguiente no sube nada" {class: example}
 example_instance: "alfa 0,5, anterior x = 0, actual x = 1:\nse dibuja en x = 0,5" {class: example}
 
 m_accumulated -- example_accumulator: {class: note}
 whole_steps -- example_steps: {class: note}
 alpha -- example_alpha: {class: note}
+piece_geometry -- example_piece: {class: note}
 mesh_instance -- example_instance: {class: note}

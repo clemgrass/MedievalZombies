@@ -6,11 +6,12 @@ mz_add_module(game LAYER game EXECUTABLE
     SOURCES
         $<$<BOOL:${MZ_CVARS}>:src/cvar_arguments.cpp>
         $<$<BOOL:${MZ_INPUT_TRACE}>:src/input_trace.cpp>
+        src/drawing.cpp
+        src/gpu_pieces.cpp
         src/main.cpp
         src/models.cpp
-        src/scene.cpp
-    PRIVATE_DEPS engine_platform engine_core engine_gpu engine_input engine_renderer
-                 engine_resources
+    PRIVATE_DEPS game_simulation engine_platform engine_core engine_gpu engine_input
+                 engine_renderer engine_resources engine_slicing
 )
 target_compile_definitions(game PRIVATE MZ_INPUT_TRACE=$<BOOL:${MZ_INPUT_TRACE}>)
 # Los modelos que lee al arrancar: compilar solo el juego también los cocina.

@@ -22,8 +22,8 @@ Tiene cuatro piezas:
   cuáles se escuchan; los controles (`controls.h`), qué teclas y botones las dan; y los
   disparadores (`triggers.h`), si basta con apretar, hay que mantener, se alterna o se repite.
 
-El juego ya arma las acciones de cada paso, pero la simulación todavía no las usa: el primero será
-el corte de prueba (#152). Para verlas, `MZ_INPUT_TRACE=1` las escribe en la terminal.
+El juego arma las acciones de cada paso y se las da a la simulación. Hoy usa una sola, el corte de
+prueba (la tecla C). Para verlas todas, `MZ_INPUT_TRACE=1` las escribe en la terminal.
 
 **Falta:** el mando (#211); guiar la espada y, con eso, capturar el mouse (IN5 del
 [roadmap](../plans/roadmap.md)); y usar el margen de una acción, que llega con esquivar.

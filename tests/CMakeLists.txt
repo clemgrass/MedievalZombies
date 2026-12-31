@@ -8,6 +8,7 @@ add_subdirectory(input)
 add_subdirectory(resources)
 add_subdirectory(slicing)
 add_subdirectory(renderer)
+add_subdirectory(game)
 add_subdirectory(toolchain)
 add_subdirectory(regression)
 add_subdirectory(cmake)
@@ -25,6 +26,7 @@ mz_add_coverage_target(
         engine/renderer
         engine/resources
         engine/slicing
+        game/simulation
         tools/cooker/include
         tools/cooker/src
 )

@@ -8,6 +8,7 @@
 #include "mz/platform/file.h"
 #include "mz/resources/loader.h"
 
+#include <array>
 #include <cstddef>
 #include <format>
 #include <span>
@@ -58,27 +59,41 @@ core::result<core::mesh_view, std::string_view> load_mesh(const resources::loade
 
 } // namespace
 
-core::result<models, std::string_view> load_models(core::arena &memory, std::span<char> message) {
+core::result<model_views, std::string_view> load_models(core::arena &memory,
+                                                        std::span<char> message) {
+    // En el orden de model_id.
+    constexpr std::array<std::string_view, model_count> names{"models/room.mzasset",
+                                                              "models/training_post.mzasset"};
     const resources::loader source{resources::cooked_folder};
-    const auto room = load_mesh(source, "models/room.mzasset", memory, message);
-    if (!room) {
-        return core::unexpected{room.error()};
+    model_views loaded{};
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        const auto mesh = load_mesh(source, names[i], memory, message);
+        if (!mesh) {
+            return core::unexpected{mesh.error()};
+        }
+        loaded[i] = mesh.value();
     }
-    const auto post = load_mesh(source, "models/training_post.mzasset", memory, message);
-    if (!post) {
-        return core::unexpected{post.error()};
-    }
-    return models{.m_room = room.value(), .m_training_post = post.value()};
+    return loaded;
 }
 #else
 // TODO(#134): leerlos del paquete que va a llevar el ejecutable. Hasta entonces, un build de
 // Release no tiene de dónde: no puede llevar una ruta de la máquina donde se compiló.
-core::result<models, std::string_view> load_models(core::arena & /*memory*/,
-                                                   std::span<char> /*message*/) {
+core::result<model_views, std::string_view> load_models(core::arena & /*memory*/,
+                                                        std::span<char> /*message*/) {
     return core::unexpected{
         std::string_view{"Este ejecutable es de Release y todavía no lleva los modelos adentro. "
                          "Usa el de debug o el de relwithdebinfo."}};
 }
 #endif
+
+sliceable_meshes meshes_to_slice(const model_views &models) {
+    constexpr auto post = static_cast<std::size_t>(model_id::training_post);
+    sliceable_meshes meshes{};
+    meshes[post] = {.m_vertices = models[post].m_vertices,
+                    .m_indices = models[post].m_indices,
+                    .m_weld = models[post].m_weld,
+                    .m_shells = models[post].m_shells};
+    return meshes;
+}
 
 } // namespace mz::game

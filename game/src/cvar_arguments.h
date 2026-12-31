@@ -2,7 +2,7 @@
 
 // --cvar nombre=valor: cambia una CVar al arrancar, las veces que haga falta.
 //
-//   ./build/debug/game/game --cvar game.orbit_radius=2 --cvar game.sway_reach=1
+//   ./build/debug/game/game --cvar game.orbit_radius=2 --cvar game.piece_speed=3
 //
 // Solo en los builds de desarrollo. En release las CVars son constantes y los argumentos no se
 // leen.

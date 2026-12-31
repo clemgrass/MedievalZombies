@@ -46,6 +46,10 @@ y la ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
 - **Qué objeto dibuja cada llamada** lo dice un número de 4 bytes en un push constant. Las matrices
   están todas juntas en el slot del frame. El descriptor set es uno solo: cambia el offset con que
   se liga, no lo que tiene escrito.
+- **Un pedazo de una malla cortada son hasta dos llamadas, con el mismo número.** La primera dibuja
+  los triángulos que el corte no tocó, sobre los vértices de la malla original, que no se copian.
+  La segunda dibuja el borde y la tapa, sobre los vértices propios del pedazo. El ejemplo no tiene
+  pedazos: su cubo está entero.
 - **La profundidad se limpia a 0 y gana la mayor** (reverse-Z): por eso no importa en qué orden se
   dibujen los objetos.
 - **Dibujar no espera a la pantalla.** El envío espera el semáforo de imagen adquirida recién

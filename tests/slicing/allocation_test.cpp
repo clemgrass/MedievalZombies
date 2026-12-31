@@ -5,16 +5,14 @@
 #include "test_meshes.h"
 
 #include "mz/core/plane.h"
-#include "mz/slicing/cap.h"
-#include "mz/slicing/classify.h"
-#include "mz/slicing/contours.h"
+#include "mz/slicing/cut.h"
+#include "mz/slicing/piece_store.h"
 #include "mz/slicing/pieces.h"
-#include "mz/slicing/section.h"
-#include "mz/slicing/split.h"
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <memory>
 #include <new>
@@ -62,27 +60,19 @@ TEST(SlicingAllocationTest, ACutTakesAllItsMemoryFromTheArenas) {
     mz::test::slicing_memory memory;
     const mz::test::test_mesh mesh = mz::test::torus(20, 10);
     const plane by{{0.0F, 1.0F, 0.0F}, 0.1F};
+    // Todo lo del almacén se pide al crearlo, y eso pasa al iniciar el juego.
+    mz::test::slicing_memory permanent;
+    mz::slicing::piece_store store{permanent.m_out, std::uint32_t{64} << 10U, 8};
 
     const std::size_t before = allocations;
-    const auto distances = mz::slicing::classify_vertices(mesh.view(), by, memory.m_out);
-    const auto section =
-        mz::slicing::find_section(mesh.view(), distances, memory.m_out, memory.m_scratch);
-    const auto contours =
-        mz::slicing::chain_contours(mesh.view(), section, memory.m_out, memory.m_scratch);
-    ASSERT_TRUE(contours.has_value());
-    const auto caps =
-        mz::slicing::cap_contours(by, section, contours.value(), memory.m_out, memory.m_scratch);
-    const auto split = mz::slicing::split_triangles(mesh.view(), distances, section, memory.m_out,
-                                                    memory.m_scratch);
-    const auto pieces = mz::slicing::build_pieces(mesh.view(), distances, section, caps, split,
-                                                  memory.m_out, memory.m_scratch);
+    const auto cut = mz::slicing::cut_mesh(mesh.view(), by, memory.m_out, memory.m_scratch);
+    ASSERT_TRUE(cut.has_value());
+    for (const mz::slicing::piece &one : cut.value().m_pieces) {
+        store.destroy(store.create(cut.value(), one));
+    }
     const std::size_t after = allocations;
 
-    EXPECT_FALSE(contours.value().m_contours.empty());
-    EXPECT_FALSE(caps.m_triangles.empty());
-    EXPECT_FALSE(split.m_triangles.empty());
-    ASSERT_TRUE(pieces.has_value());
-    EXPECT_FALSE(pieces.value().m_pieces.empty());
+    EXPECT_FALSE(cut.value().m_pieces.empty());
     EXPECT_EQ(after, before);
 }
 

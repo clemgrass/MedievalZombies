@@ -34,6 +34,7 @@ using mz::slicing::plane_side;
 using mz::slicing::section_caps;
 using mz::slicing::signed_distances;
 using mz::slicing::split_mesh;
+using mz::test::fan_of_sheets;
 using mz::test::is_closed;
 using mz::test::same_position;
 using mz::test::slicing_memory;
@@ -257,29 +258,6 @@ TEST(BuildPiecesTest, TheCapComesAfterTheSkin) {
             EXPECT_EQ(same_position(normal, outward), i >= half.m_skin_index_count);
         }
     }
-}
-
-// Láminas de dos caras que comparten vértices: 512 abajo y `above` arriba, hasta 170, y cada par de
-// uno de arriba y uno de abajo es una arista que el plano y = 0 cruza. El vértice i de arriba usa
-// los de abajo de a pares, j con j ^ (3i + 1): cada i arma pares distintos, así que ninguna arista
-// se repite y la malla es cerrada. Como esos números usan los 9 bits de j, los pares unen todo lo
-// de abajo en un solo pedazo, enorme para una malla de pocos vértices: 512 × (above + 1) propios.
-test_mesh fan_of_sheets(std::uint32_t above) {
-    constexpr std::uint32_t below = 512;
-    test_mesh mesh;
-    for (std::uint32_t j = 0; j < below; ++j) {
-        mesh.m_vertices.push_back(mz::test::at({static_cast<float>(j), -1.0F, 0.0F}));
-    }
-    for (std::uint32_t i = 0; i < above; ++i) {
-        mesh.m_vertices.push_back(mz::test::at({static_cast<float>(i), 1.0F, 1.0F}));
-        for (std::uint32_t j = 0; j < below; ++j) {
-            const std::uint32_t pair = j ^ (3 * i + 1);
-            // Los dos sentidos del par dan las dos caras.
-            mesh.m_indices.insert(mesh.m_indices.end(), {below + i, j, pair});
-        }
-    }
-    mz::test::cook(mesh);
-    return mesh;
 }
 
 constexpr std::size_t large = std::size_t{32} << 20U;

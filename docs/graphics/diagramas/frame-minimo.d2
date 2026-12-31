@@ -19,7 +19,7 @@ title: |md
 
 swapchain: "swapchain\nlas imágenes de la ventana" {class: data}
 frame: "frame\nel slot, su command buffer\ny la imagen que le tocó" {class: data}
-mesh_instance: "mesh_instance\nuna por objeto: qué malla,\ny dónde está" {class: data}
+mesh_instance: "mesh_instance\nuna por objeto: qué malla,\nqué pedazo, si está cortada,\ny dónde está" {class: data}
 placement: "placement\nel factor, y qué parte de la\nventana cubre la imagen" {class: data}
 present_result: "present_result\nsi hay que recrear el swapchain" {class: data}
 
@@ -32,7 +32,7 @@ upload_record: "2. uploader::record()\n\nlas copias pendientes y su barrera:\nen
 target_begin: "3. frame_target::begin()\n\nbarreras: UNDEFINED →\nCOLOR_ATTACHMENT_OPTIMAL y\nDEPTH_STENCIL_ATTACHMENT_OPTIMAL,\ndespués del blit y del dibujo\ndel frame anterior\n\nlimpia el color, y la profundidad a 0" {
   class: func
 }
-record: "4. mesh_pass::record()\n\nescribe la cámara y las matrices\nen el slot del frame\n\nuna llamada por objeto, con su número\nen un push constant\n\nprofundidad: gana la mayor (GREATER)" {
+record: "4. mesh_pass::record()\n\nescribe la cámara y las matrices\nen el slot del frame\n\nuna llamada por objeto (hasta dos\nsi es un pedazo), con su número\nen un push constant\n\nprofundidad: gana la mayor (GREATER)" {
   class: func
 }
 target_end: "5. frame_target::end()\n\nbarrera del color:\n→ TRANSFER_SRC_OPTIMAL" {
@@ -52,6 +52,7 @@ recreate: "swapchain::recreate()\n\nsolo cuando el swapchain ya no sirve:\nesper
 }
 
 static_mesh: "static_mesh\nlos vértices y los índices,\nen el bloque permanente" {class: gpu}
+piece_mesh: "piece_mesh\nlos vértices propios de un pedazo\ny sus índices de 16 bits,\nen el bloque de los pedazos" {class: gpu}
 frame_memory: "el slot del frame\nla cámara y las matrices,\nque lee mesh.vert" {class: gpu}
 m_color: "color, 640×360\nR8G8B8A8_SRGB, una sola" {class: gpu}
 m_depth: "profundidad, 640×360\nD32_SFLOAT, una sola" {class: gpu}
@@ -72,6 +73,8 @@ target_begin -> m_color: "lo limpia" {class: flow}
 target_begin -> m_depth: "la limpia" {class: flow}
 mesh_instance -> record: {class: flow}
 static_mesh -> record: {class: flow}
+upload_record -> piece_mesh: "los copia" {class: flow}
+piece_mesh -> record: "si hay pedazos" {class: flow}
 record -> frame_memory: "lo escribe la CPU" {class: flow}
 record -> m_color: "dibuja" {class: flow}
 record -> m_depth: "compara y escribe" {class: flow}

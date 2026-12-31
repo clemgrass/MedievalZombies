@@ -21,6 +21,7 @@
 
 #include "mz/core/component_table.h"
 #include "mz/core/mat.h"
+#include "mz/core/plane.h"
 #include "mz/core/quat.h"
 #include "mz/core/state_hasher.h"
 #include "mz/core/vec.h"
@@ -62,5 +63,9 @@ void save_previous(const component_table<transform> &transforms,
 
 // Del espacio de la entidad al mundo: primero rota y después traslada.
 [[nodiscard]] mat4 to_mat4(const transform &t);
+
+// Al revés: un plano del mundo, en el espacio de la entidad. Llevar un plano cuesta mucho menos que
+// llevar al mundo cada vértice de la malla que se mide contra él.
+[[nodiscard]] plane to_local(const plane &world, const transform &t);
 
 } // namespace mz::core

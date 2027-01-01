@@ -1,34 +1,53 @@
 #!/usr/bin/env bash
-# Comprueba que la release de Linux es reproducible: la compila dos veces desde cero, en rutas
-# distintas y una después de la otra, y compara los bytes del ejecutable y de sus símbolos.
+# Comprueba que una release es reproducible: la compila dos veces desde cero, en rutas distintas y
+# una después de la otra, y compara los bytes del ejecutable y de sus símbolos.
 #
-#   tools/cd/reproducible.sh
+#   tools/cd/reproducible.sh [cd-linux|cd-windows]
 #
-# El primer build es el normal, en build/cd-linux. El segundo ve el repo en otra ruta, de otro
-# largo, y queda en build/cd-linux-otra-ruta. Como cd-linux, necesita build/release cocinado.
+# Sin argumentos, las dos. El primer build es el normal, en build/<preset>. El segundo ve el repo
+# en otra ruta, de otro largo, y queda en build/<preset>-otra-ruta. Como los presets, necesita
+# build/release cocinado.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-first="$root/build/cd-linux"
-other_build="$root/build/cd-linux-otra-ruta"
-second="$other_build/cd-linux"
 
-# Desde cero: un archivo que no se recompila no prueba nada.
-rm -rf "$first" "$other_build"
-
-"$root/tools/cd/build.sh" cd-linux
-"$root/tools/cd/build.sh" cd-linux \
-    --source-dir /una/carpeta/bastante/mas/larga/que/la/original --build-dir "$other_build"
-
-failed=false
-for file in game game.debug; do
-    if ! cmp "$first/game/$file" "$second/game/$file"; then
-        failed=true
+presets=("$@")
+if [[ ${#presets[@]} -eq 0 ]]; then
+    presets=(cd-linux cd-windows)
+fi
+for preset in "${presets[@]}"; do
+    if [[ "$preset" != cd-linux && "$preset" != cd-windows ]]; then
+        echo "Uso: tools/cd/reproducible.sh [cd-linux|cd-windows]" >&2
+        exit 2
     fi
 done
-if $failed; then
-    echo "Dos builds del mismo commit dieron bytes distintos." >&2
-    exit 1
-fi
-echo "Reproducible: los dos builds dieron los mismos bytes."
-sha256sum "$first/game/game"
+
+for preset in "${presets[@]}"; do
+    first="$root/build/$preset"
+    other_build="$root/build/$preset-otra-ruta"
+    second="$other_build/$preset"
+    game=game
+    if [[ "$preset" == cd-windows ]]; then
+        game=game.exe
+    fi
+
+    # Desde cero: un archivo que no se recompila no prueba nada.
+    rm -rf "$first" "$other_build"
+
+    "$root/tools/cd/build.sh" "$preset"
+    "$root/tools/cd/build.sh" "$preset" \
+        --source-dir /una/carpeta/bastante/mas/larga/que/la/original --build-dir "$other_build"
+
+    failed=false
+    for file in "$game" "$game.debug"; do
+        if ! cmp "$first/game/$file" "$second/game/$file"; then
+            failed=true
+        fi
+    done
+    if $failed; then
+        echo "Dos builds de $preset del mismo commit dieron bytes distintos." >&2
+        exit 1
+    fi
+    echo "$preset es reproducible: los dos builds dieron los mismos bytes."
+    sha256sum "$first/game/$game"
+done

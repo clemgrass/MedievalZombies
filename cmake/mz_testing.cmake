@@ -14,10 +14,11 @@
 #                                                   ValidationDeathTest)
 #
 # `sanitizer` marca los tests que solo pasan con un sanitizer encendido; la suite sin
-# sanitizers (Windows bajo Wine) los excluye por esa etiqueta. `asan` marca, entre esos, los que
-# dependen de ASan: el build con UBSan solo (el preset cd-linux-debug) excluye nada más que esos.
-# `validation` marca los que necesitan la validation layer de Vulkan, que Wine tampoco tiene. Una
-# suite que no sigue ninguna convención queda como `unit`: ningún test queda sin registrar.
+# sanitizers (Windows bajo Wine, el preset cd-windows-debug) los excluye por esa etiqueta. `asan`
+# marca, entre esos, los que dependen de ASan: el build con UBSan solo (el preset cd-linux-debug)
+# excluye nada más que esos. `validation` marca los que necesitan la validation layer de Vulkan,
+# que Wine tampoco tiene. Una suite que no sigue ninguna convención queda como `unit`: ningún
+# test queda sin registrar.
 #
 #   mz_add_regression_test(BUG <N> [XFAIL] [SANITIZER] [ASAN])
 #
@@ -112,7 +113,7 @@ function(mz_add_test_suite module)
     endforeach()
 endfunction()
 
-#   mz_add_coverage_target(GOAL <carpeta>...)
+#   mz_add_coverage_target(GOAL <carpeta>... [UNMEASURED <archivo>...])
 #
 # Con MZ_COVERAGE, crea el target `coverage`: corre los tests de C++ y deja en
 # <build>/coverage/ el reporte HTML (líneas y ramas) y summary.txt, con un resumen por
@@ -120,16 +121,23 @@ endfunction()
 #
 # GOAL son las carpetas con la meta del 100 % en líneas y ramas, relativas a la raíz del
 # repo: el target falla si en ellas queda algo sin cubrir
-# (cmake/mz_coverage_goal.cmake). Las carpetas se validan siempre, también sin
-# MZ_COVERAGE: una carpeta mal escrita dejaría la meta vacía sin avisar.
+# (cmake/mz_coverage_goal.cmake). UNMEASURED son los archivos de esas carpetas que ningún
+# ejecutable de Linux puede enlazar, cada uno con su motivo donde se declara. Las dos listas
+# se validan siempre, también sin MZ_COVERAGE: una carpeta mal escrita dejaría la meta vacía
+# sin avisar, y un archivo que ya no existe, una excepción de más.
 function(mz_add_coverage_target)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "" "" "GOAL")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "" "GOAL;UNMEASURED")
     if(NOT arg_GOAL)
         message(FATAL_ERROR "mz_add_coverage_target: falta GOAL, las carpetas con meta.")
     endif()
     foreach(dir IN LISTS arg_GOAL)
         if(NOT IS_DIRECTORY ${PROJECT_SOURCE_DIR}/${dir})
             message(FATAL_ERROR "mz_add_coverage_target: la carpeta con meta ${dir} no existe.")
+        endif()
+    endforeach()
+    foreach(file IN LISTS arg_UNMEASURED)
+        if(NOT EXISTS ${PROJECT_SOURCE_DIR}/${file})
+            message(FATAL_ERROR "mz_add_coverage_target: el archivo sin medir ${file} no existe.")
         endif()
     endforeach()
     if(NOT MZ_COVERAGE)
@@ -146,6 +154,7 @@ function(mz_add_coverage_target)
 
     # Las listas viajan separadas por | : un ; partiría el argumento en varios.
     string(JOIN "|" goal ${arg_GOAL})
+    string(JOIN "|" unmeasured ${arg_UNMEASURED})
     add_custom_target(coverage
         COMMAND ${CMAKE_COMMAND}
             -DCTEST=${CMAKE_CTEST_COMMAND}
@@ -156,6 +165,7 @@ function(mz_add_coverage_target)
             -DOUTPUT_DIR=${PROJECT_BINARY_DIR}/coverage
             "-DOBJECTS=$<JOIN:${objects},|>"
             "-DGOAL=${goal}"
+            "-DUNMEASURED=${unmeasured}"
             -P ${PROJECT_SOURCE_DIR}/cmake/mz_coverage_report.cmake
         USES_TERMINAL
         VERBATIM

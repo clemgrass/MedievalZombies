@@ -1,11 +1,12 @@
 # La meta de cobertura del 100 % en líneas y ramas, en las carpetas que la tienen.
 #
-#   mz_coverage_goal_check(<lcov> <source_dir> <goal> <out_var>)
+#   mz_coverage_goal_check(<lcov> <source_dir> <goal> <unmeasured> <out_var>)
 #
 # <lcov> es el reporte que exporta `llvm-cov export -format=lcov`. <goal> es la lista de
-# carpetas con meta, relativas a <source_dir>. Deja en <out_var> una lista con una falta
-# por elemento, "archivo:línea: qué falta", con la ruta relativa a <source_dir>, en el
-# orden del reporte. Lista vacía: la meta se cumple.
+# carpetas con meta, relativas a <source_dir>, y <unmeasured>, la de los archivos de esas
+# carpetas que no se miden. Deja en <out_var> una lista con una falta por elemento,
+# "archivo:línea: qué falta", con la ruta relativa a <source_dir>, en el orden del reporte.
+# Lista vacía: la meta se cumple.
 #
 # De lcov solo se leen tres registros:
 #
@@ -21,8 +22,11 @@
 # Un .cpp de una carpeta con meta que no aparece en el reporte también es una falta: es
 # un archivo que ningún ejecutable de tests enlaza, y llvm-cov no lo ve. Los headers no
 # se buscan en disco: llvm-cov los ve cuando algún archivo que se mide los incluye.
+#
+# Los de <unmeasured> son la excepción: pueden no aparecer. Si uno aparece, es una falta,
+# porque ya se mide y sobra en la lista. Así la lista no sirve para esconder líneas.
 
-function(mz_coverage_goal_check lcov source_dir goal out_var)
+function(mz_coverage_goal_check lcov source_dir goal unmeasured out_var)
     set(failures "")
     set(reported "")
     set(in_goal FALSE)
@@ -66,7 +70,12 @@ function(mz_coverage_goal_check lcov source_dir goal out_var)
         file(GLOB_RECURSE sources RELATIVE ${source_dir} ${source_dir}/${dir}/*.cpp)
         list(SORT sources)
         foreach(source IN LISTS sources)
-            if(NOT source IN_LIST reported)
+            if(source IN_LIST unmeasured)
+                if(source IN_LIST reported)
+                    list(APPEND failures
+                        "${source}: está entre los que no se miden, pero el reporte lo mide")
+                endif()
+            elseif(NOT source IN_LIST reported)
                 list(APPEND failures
                     "${source}: no está en el reporte, ningún ejecutable de tests lo enlaza")
             endif()

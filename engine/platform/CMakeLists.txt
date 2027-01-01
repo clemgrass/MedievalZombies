@@ -1,12 +1,26 @@
-mz_add_module(engine_platform LAYER platform
-    SOURCES
-        src/context_sdl.cpp
+# Lo que SDL no da, en la versión de cada sistema. El código no pregunta en cuál está: lo decide
+# qué archivos se compilan.
+if(WIN32)
+    set(system_sources
+        src/embedded_package_windows.cpp
+        src/file_windows.cpp
+        src/memory_windows.cpp
+    )
+else()
+    set(system_sources
         src/embedded_package_linux.cpp
         src/file_linux.cpp
-        src/key_sdl.cpp
         src/memory_linux.cpp
+    )
+endif()
+
+mz_add_module(engine_platform LAYER platform
+    SOURCES
+        ${system_sources}
+        src/context_sdl.cpp
+        src/key_sdl.cpp
         src/message_box_sdl.cpp
-        # Se compila en Linux aunque solo Windows la use: así la prueban los tests de cada PR.
+        # En los dos, aunque solo Windows la use: así la prueban los tests de cada PR.
         src/pe_package.cpp
         src/vulkan_sdl.cpp
         src/window_sdl.cpp

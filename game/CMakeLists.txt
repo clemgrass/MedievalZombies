@@ -20,6 +20,10 @@ add_dependencies(game assets)
 # lee sueltos de la carpeta del build: cambiar un modelo no vuelve a enlazar el juego.
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     mz_embed_package(game ${PROJECT_BINARY_DIR}/assets/game.mzpak)
+    # En Windows, un programa dice al compilarse si usa la consola. Si la usara, al abrir el juego
+    # con doble clic quedaría una ventana de texto detrás. En debug sí la usa: ahí se lee stderr.
+    # En Linux, CMake ignora la propiedad.
+    set_target_properties(game PROPERTIES WIN32_EXECUTABLE ON)
 endif()
 mz_embed_shaders(game HEADER embedded_shaders.h NAMESPACE mz::game
     mesh.frag

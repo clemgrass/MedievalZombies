@@ -1,12 +1,12 @@
 # Soporte de los tests: el main propio, el generador de los tests de propiedades, lo que los tests
-# le preguntan al sistema operativo (system_linux.cpp), los ejemplos de los diagramas y la
+# le preguntan al sistema operativo (system_<sistema>.cpp), los ejemplos de los diagramas y la
 # lectura de archivos y de assets cocinados. mz/test/assets.h es solo para las suites que enlazan
 # engine_core: esta biblioteca no lo enlaza, para no dárselo a todas.
 add_library(mz_test_support STATIC
     src/diagram_example.cpp
     src/main.cpp
     src/property.cpp
-    src/system_linux.cpp
+    $<IF:$<BOOL:${WIN32}>,src/system_windows.cpp,src/system_linux.cpp>
 )
 target_include_directories(mz_test_support PUBLIC include)
 target_compile_features(mz_test_support PUBLIC cxx_std_20)
@@ -31,5 +31,5 @@ add_test(NAME support.property.prints_seed_and_reproduces
 set_tests_properties(support.property.prints_seed_and_reproduces PROPERTIES
     LABELS "support;property"
     PASS_REGULAR_EXPRESSION
-        "value = 2707161783.*semilla: 42 \\(reproducir: [^ ]*tests_support_failing --gtest_filter=FailingProperty\\.AlwaysBelowHalf --seed=42\\)"
+        "value = 2707161783.*semilla: 42 \\(reproducir: [^ ]*tests_support_failing(\\.exe)? --gtest_filter=FailingProperty\\.AlwaysBelowHalf --seed=42\\)"
 )

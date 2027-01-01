@@ -24,6 +24,8 @@ foreach(var IN ITEMS CTEST LLVM_PROFDATA LLVM_COV BUILD_DIR SOURCE_DIR OUTPUT_DI
 endforeach()
 string(REPLACE "|" ";" objects "${OBJECTS}")
 string(REPLACE "|" ";" goal "${GOAL}")
+# Puede venir vacía: los archivos de esas carpetas que no se miden.
+string(REPLACE "|" ";" unmeasured "${UNMEASURED}")
 include(${CMAKE_CURRENT_LIST_DIR}/mz_coverage_goal.cmake)
 
 set(profraw_dir ${OUTPUT_DIR}/profraw)
@@ -157,10 +159,18 @@ execute_process(
     OUTPUT_FILE ${OUTPUT_DIR}/coverage.lcov
     COMMAND_ERROR_IS_FATAL ANY
 )
-mz_coverage_goal_check(${OUTPUT_DIR}/coverage.lcov ${SOURCE_DIR} "${goal}" failures)
+mz_coverage_goal_check(
+    ${OUTPUT_DIR}/coverage.lcov ${SOURCE_DIR} "${goal}" "${unmeasured}" failures)
 
 list(JOIN goal ", " goal_text)
 string(APPEND summary "\nMeta del 100 % en líneas y ramas: ${goal_text}\n")
+# En el resumen se ve qué quedó afuera: el 100 % no los cuenta.
+if(unmeasured)
+    string(APPEND summary "Sin medir (el motivo está en tests/CMakeLists.txt):\n")
+    foreach(file IN LISTS unmeasured)
+        string(APPEND summary "  ${file}\n")
+    endforeach()
+endif()
 list(LENGTH failures failure_count)
 if(failure_count EQUAL 0)
     string(APPEND summary "Cumplida.\n")

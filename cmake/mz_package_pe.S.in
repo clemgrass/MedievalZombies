@@ -1,0 +1,7 @@
+// Mete un archivo, tal cual, en la sección .mzpak de un ejecutable de Windows (PE). Es la pareja
+// de mz_package_elf.S.in, con la sintaxis del otro formato.
+//
+// El nombre cabe en los 8 bytes que da el formato. "dr" son datos de solo lectura.
+
+    .section .mzpak, "dr"
+    .incbin "@file@"

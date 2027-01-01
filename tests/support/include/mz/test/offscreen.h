@@ -24,6 +24,8 @@
 // al destruirse cada context, borra las pistas, y un test que crea un segundo context
 // quedaría sin driver. Un test que quiere otro valor usa SDL_SetHintWithPriority con
 // SDL_HINT_OVERRIDE, la única prioridad que le gana al entorno.
+//
+// Eso es en Linux. En Windows las ventanas son las del sistema (mz/test/environment.h).
 class OffscreenTest : public ::testing::Test {
 protected:
     void SetUp() override { ASSERT_TRUE(mz::test::prepare_display()); }

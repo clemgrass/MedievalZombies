@@ -11,8 +11,8 @@
 # También revisa las reglas de SDL de la capa de plataforma, que CMake no puede hacer
 # cumplir porque los headers del sistema se ven desde cualquier target: SDL solo se
 # incluye en los .cpp de engine/platform (y en sus tests), y su renderer y su API gráfica
-# no se usan. Y la de Tracy: solo lo nombra mz/core/zone.h, que lo deja a la vista de todo el
-# engine.
+# no se usan. La de Windows: solo platform sabe que existe. Y la de Tracy: solo lo nombra
+# mz/core/zone.h, que lo deja a la vista de todo el engine.
 #
 # Las excepciones y la RTTI no se buscan aquí: -fno-exceptions y -fno-rtti cambian el
 # lenguaje que acepta el compilador. std::shared_ptr y las corrutinas, en cambio, son C++
@@ -66,6 +66,12 @@ rules=(
     '\bSDL_[A-Za-z0-9_]*(GPU|Render)|SDL3/SDL_(gpu|render)\.h'
     'SDL_GPU y SDL_Renderer están prohibidos (ADR-0004): el renderer es propio, sobre Vulkan.'
     ''
+
+    # El resto del código no pregunta en qué sistema está. Los tests le preguntan a Windows por su
+    # cuenta en un solo archivo.
+    '#[[:space:]]*include[[:space:]]*[<"]([Ww]indows|psapi)\.h|\b_WIN(32|64)\b'
+    'Windows solo se nombra en engine/platform/src (ADR-0004): el resto del código usa la interfaz de platform::, y qué archivos van en cada sistema lo decide CMake.'
+    '^(engine/platform/src/|tests/support/src/system_windows\.cpp$)'
 
     # Su header, sus macros (ZoneScoped, FrameMark, TracyPlot...) y su API de C. MZ_TRACY, la
     # macro propia, no cae en el patrón.

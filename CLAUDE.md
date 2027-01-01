@@ -111,17 +111,16 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
   generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas, la
   lectura de los assets cocinados, el `operator new` que cuenta y lo que los tests le preguntan
-  al sistema operativo),
+  a cada sistema operativo),
   `game/` (la simulación del juego sin ventana, desde los eventos del teclado),
   `core/` suma cuatro ejecutables chicos, uno por nivel de `-O0` a `-O3`, que comparan el hash del
   estado (`mz/core/state_hash.h`) contra uno guardado,
   `regression/` (los bugs, flujo *xfail*),
   `toolchain/` (los *sanitizers* y los *death tests*), `tools/` (el cocinador de assets:
   su biblioteca sobre los `.gltf` chicos de `fixtures/`, que genera `make_gltf.py`, y la
-  cadena `.blend` → `.glb` → `.mzasset` con su cubo de prueba), `cd/` (el programa mínimo que
-  prueba el *toolchain file* de Windows, fuera del build del juego), y los casos del build y
-  de las herramientas de análisis estático. Los `*_linux_test.cpp` prueban algo que en Windows no
-  existe (guía: `docs/process/testing.md`);
+  cadena `.blend` → `.glb` → `.mzasset` con su cubo de prueba), y los casos del build y
+  de las herramientas de análisis estático. Los mismos tests corren en Windows, bajo Wine: los
+  `*_linux_test.cpp` prueban algo que ahí no existe (guía: `docs/process/testing.md`);
 - `cmake/`, `CMakeLists.txt` y `CMakePresets.json`: el build (ADR-0006), con
   `mz_add_module` y la regla de capas (un ejecutable también puede enlazar bibliotecas de su
   capa, ADR-0040; más la capa `tool`, fuera de la pila: una
@@ -159,9 +158,10 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   (`archive-date`), las listas de paquetes, `install.sh` (instala en el contenedor),
   `run.sh <job>` (corre un job en local, en el mismo contenedor) y `compare-toolchain.sh`.
   Guía: `docs/process/ci.md`. `tools/cd/` tiene los builds de la CD (ADR-0035, ADR-0041):
-  `build.sh <preset>` corre `cd-linux`, `cd-linux-debug` o `cd-windows` en su imagen fijada
-  (`images`), con el CMake de `cmake-version`, y revisa lo que sale; `reproducible.sh` compila la
-  release de Linux dos veces y compara los bytes. Guía: `docs/process/cd.md`.
+  `build.sh <preset>` corre `cd-linux`, `cd-linux-debug`, `cd-windows` o `cd-windows-debug` (los
+  tests bajo Wine, con `with-wine.sh`) en su imagen fijada (`images`), con el CMake de
+  `cmake-version`, y revisa lo que sale; `reproducible.sh` compila las dos releases dos veces y
+  compara los bytes. Guía: `docs/process/cd.md`.
   `install-hooks.sh` instala el hook de formato. Las reglas viven en la raíz: `.clang-format`, `.clang-tidy` y `.editorconfig` (ADR-0013). `tools/sanitizers/` tiene
   la lista de supresiones de LSan para fugas de terceros, que va compilada dentro de cada
   ejecutable de `debug` (guía: `docs/process/testing.md`). `tools/blender/` tiene los

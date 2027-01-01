@@ -81,9 +81,9 @@ Ninguno de los dos corre bajo Wine, que no tiene *sanitizers*.
 
 ## Un test que solo vale en un sistema
 
-Los tests se escriben para que valgan en Linux y en Windows. Lo que le preguntan al sistema
-operativo por su cuenta (las variables de entorno, las páginas de memoria, los descriptores
-abiertos) está en `tests/support/src/system_linux.cpp`, detrás de headers que no lo nombran.
+Los tests son los mismos en Linux y en Windows. Lo que le preguntan al sistema operativo por su
+cuenta (las variables de entorno, las páginas de memoria, los descriptores abiertos) está en
+`tests/support/src/system_linux.cpp` y `system_windows.cpp`, detrás de los mismos headers.
 
 Un test de algo que en Windows no existe va en un archivo `*_linux_test.cpp`, que CMake no compila
 ahí, y su comentario inicial dice por qué:

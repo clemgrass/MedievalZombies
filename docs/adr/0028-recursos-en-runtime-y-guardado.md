@@ -3,7 +3,8 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-03
 - **Ticket:** #42
-- **Reemplaza / Reemplazado por:** —
+- **Reemplaza / Reemplazado por:** una parte de la Decisión 2 (qué lleva el paquete de Release: suma
+  los shaders compilados), por el ADR-0042
 - **Fe de erratas:** 2026-11-06 (#76): el ADR-0034 decide las cinemáticas. **Cada una va
   en la parte de la CPU del binario de su zona,** en una sección propia (las cámaras y
   los actores horneados a 30 Hz, y los eventos), **o en el global si la usan varias

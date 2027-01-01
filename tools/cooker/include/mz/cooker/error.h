@@ -41,13 +41,14 @@ enum class cook_error_kind : std::uint8_t {
     open_edge,            // una arista con un solo triángulo
     inverted_shell,       // una cáscara con todas sus caras hacia adentro, o sin volumen
 
-    cannot_write, // no se pudo escribir el asset cocinado
+    cannot_read_resource, // no se pudo leer un recurso que va en el paquete
+    cannot_write,         // no se pudo escribir el archivo de salida
 };
 
 struct cook_error {
     cook_error_kind m_kind;
-    // Dónde: el nodo de glTF (el objeto de Blender) o, si no se pudo escribir, el archivo de
-    // salida. Vacío si el error es del archivo de entrada entero.
+    // Dónde: el nodo de glTF (el objeto de Blender) o, si no se pudo leer un recurso o escribir la
+    // salida, ese archivo. Vacío si el error es del archivo de entrada entero.
     std::string m_object;
     // Los datos de este caso que el motivo no puede decir, como cuántos vértices hay. Vacío si
     // el motivo ya lo dice todo. El {} lo hace opcional: sin él, -Wmissing-field-initializers

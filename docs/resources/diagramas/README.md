@@ -7,8 +7,8 @@ en [`docs/diagramas/`](../../diagramas/README.md), el nivel de arriba
 
 ## La carga de un recurso (proceso)
 
-Abrir el paquete una vez y, por cada recurso, encontrarlo, leerlo a una arena y validarlo. Un
-archivo suelto entra por el paso 2b, sin paquete.
+Encontrar el paquete y abrirlo una vez; después, por cada recurso, encontrarlo, leerlo a una arena
+y validarlo. Un archivo suelto entra por el paso 2b, sin paquete.
 
 ![La carga de un recurso, nivel de proceso](carga.svg)
 
@@ -19,6 +19,10 @@ compara con el de esta carpeta (cómo funciona, en
 
 **Lo que se lee en el diagrama:**
 
+- **El paquete es un tramo de otro archivo.** En Release, el `file` del paso 0 es el ejecutable, y
+  recuerda dónde empieza la sección y cuánto mide. Desde ahí, todos los offsets se cuentan desde el
+  inicio del paquete, y `read_file_at()` no deja leer más allá de su final, aunque el ejecutable
+  siga. El ejemplo usa un paquete en un archivo aparte, que empieza en 0.
 - **Se valida dos veces, y cada una mira otra cosa.** `read_package()` asegura que todo recurso
   cae dentro del paquete; `read_asset()`, que toda sección cae dentro del recurso. Con las dos,
   ningún offset lleva fuera de los bytes leídos.

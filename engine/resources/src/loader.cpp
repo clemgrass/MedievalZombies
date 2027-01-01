@@ -68,8 +68,7 @@ result<asset_view, load_error> loader::load(std::string_view name, arena &memory
     return asset.value();
 }
 
-result<loader::package, load_error> loader::open(const char *path, arena &table_memory) {
-    const file source = platform::open_file(path);
+result<loader::package, load_error> loader::open(const file &source, arena &table_memory) {
     if (source.m_error != file_error::none) {
         return unexpected{load_error{source.m_error}};
     }

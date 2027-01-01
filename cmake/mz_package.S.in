@@ -1,0 +1,13 @@
+// Mete un archivo, tal cual, en la sección .mzpak del ejecutable. mz_embed_package
+// (cmake/mz_package.cmake) genera uno de estos por ejecutable, con la ruta de su archivo. Quien
+// encuentra la sección es mz/platform/embedded_package.h.
+//
+// El nombre cabe en los 8 bytes que da el formato de Windows. "a" es mapeada y de solo lectura.
+// Nadie la lee como memoria, pero sin mapear, el archivo de los símbolos (game.debug) llevaría
+// otra copia del paquete.
+
+    .section .mzpak, "a", @progbits
+    .incbin "@file@"
+
+// Sin esta sección vacía, el enlazador supone que el código necesita una pila ejecutable.
+    .section .note.GNU-stack, "", @progbits

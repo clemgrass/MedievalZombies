@@ -34,24 +34,31 @@ enum class file_error : std::uint8_t {
     end_of_file,
     // El sistema falló al leer.
     read_failed,
+    // Los dos de mz/platform/embedded_package.h.
+    not_an_executable,
+    package_not_found,
 };
 
-// Un archivo abierto para leer. Es un dato plano, sin dueño: quien lo abrió lo cierra con
-// close_file(). Si m_error no es none, no hay nada abierto.
+// Un archivo abierto para leer, o un tramo de uno. Es un dato plano, sin dueño: quien lo abrió
+// lo cierra con close_file(). Si m_error no es none, no hay nada abierto.
 struct file {
     // Lo que da el sistema operativo: en Linux, el descriptor. intptr_t, y no int, porque
     // un HANDLE de Windows es un puntero.
     std::intptr_t m_handle = -1;
-    // El tamaño al abrirlo, en bytes.
+    // Dónde empieza el tramo dentro del archivo. Es 0 salvo en el paquete que va dentro del
+    // ejecutable.
+    std::uint64_t m_start = 0;
+    // Cuánto mide el tramo, en bytes: si es el archivo entero, su tamaño al abrirlo.
     std::uint64_t m_size = 0;
     file_error m_error = file_error::none;
 };
 
 [[nodiscard]] file open_file(const char *path);
 
-// Llena `out` con los bytes que empiezan en `offset`. No hay cursor: el offset va en cada
-// llamada, así que dos lecturas del mismo archivo no se estorban. Si devuelve un error, lo que
-// quedó en `out` no sirve.
+// Llena `out` con los bytes que empiezan en `offset`, contado desde el inicio del tramo. Pedir
+// más allá de m_size es end_of_file, aunque el archivo siga: lo que viene después es de otro.
+// No hay cursor: el offset va en cada llamada, así que dos lecturas del mismo archivo no se
+// estorban. Si devuelve un error, lo que quedó en `out` no sirve.
 [[nodiscard]] file_error read_file_at(const file &source, std::uint64_t offset,
                                       std::span<std::byte> out);
 

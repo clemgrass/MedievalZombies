@@ -5,6 +5,7 @@
 #
 #   - solo depende de la glibc: ni SDL3 ni libstdc++ ni libvulkan, que el jugador puede no tener
 #     o tener en otra versión;
+#   - lleva adentro los recursos del juego, en la sección .mzpak;
 #   - no lleva símbolos, y los suyos están en game.debug;
 #   - ninguno de los dos guarda la ruta del repo: dos carpetas darían bytes distintos.
 set -euo pipefail
@@ -36,6 +37,12 @@ while IFS= read -r library; do
 done <<<"$needed"
 
 sections="$(readelf --section-headers --wide "$game")"
+# Ninguna parte del código la nombra, así que el enlazador la puede borrar sin avisar (con
+# --gc-sections, por ejemplo).
+if ! grep -q ' \.mzpak ' <<<"$sections"; then
+    echo "$game no lleva los recursos del juego: falta la sección .mzpak."
+    failed=true
+fi
 if grep -qE ' \.(symtab|debug_[a-z]+) ' <<<"$sections"; then
     echo "$game todavía tiene símbolos."
     failed=true

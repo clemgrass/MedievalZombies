@@ -73,8 +73,10 @@ std::string_view describe(cook_error_kind kind) {
     case cook_error_kind::inverted_shell:
         return "las caras de una cáscara miran hacia adentro, o la cáscara no tiene volumen: usa "
                "Mesh > Normals > Recalculate Outside, o dale grosor";
+    case cook_error_kind::cannot_read_resource:
+        return "no se pudo leer este recurso, que va en el paquete";
     case cook_error_kind::cannot_write:
-        return "no se pudo escribir el asset cocinado";
+        return "no se pudo escribir el archivo de salida";
     }
     // Todos los casos del enum vuelven arriba: -Wswitch avisa si se agrega uno sin su
     // mensaje. Esto es para un valor fuera del enum.

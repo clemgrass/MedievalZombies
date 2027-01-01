@@ -35,6 +35,11 @@ file open_file(const char *path) {
 }
 
 file_error read_file_at(const file &source, std::uint64_t offset, std::span<std::byte> out) {
+    // Con una resta y no con offset + size, que puede pasar de 2^64 y dar la vuelta.
+    if (offset > source.m_size || out.size() > source.m_size - offset) {
+        return file_error::end_of_file;
+    }
+    offset += source.m_start;
     // pread puede leer menos de lo pedido sin que sea un error (nunca pasa de ~2 GiB por
     // llamada), así que se repite con lo que falta. Solo un 0 es el final del archivo.
     while (!out.empty()) {

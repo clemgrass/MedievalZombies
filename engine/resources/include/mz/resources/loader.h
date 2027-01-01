@@ -3,16 +3,16 @@
 // El cargador: pide un recurso por su nombre, lo lee del disco a una arena y lo valida. Lo que
 // devuelve apunta a esos bytes, sin convertir nada.
 //
-//   const loader source{cooked_folder}; // o loader::open_package(ruta, memory)
+//   const loader source{cooked_folder}; // o loader::open_package(open_own_package(), memory)
 //   const auto room = source.load("models/room.mzasset", memory);
 //   if (!room) {
 //       // Falta, no se pudo leer, o está roto: room.error() dice cuál.
 //   }
 //
-// En desarrollo se cargan archivos sueltos, para no rearmar un paquete por cada asset que
-// cambia; en Release, un paquete. Un nombre vale lo mismo en los dos casos: es la ruta dentro
-// de la carpeta de lo cocinado, y el nombre de la entrada en el paquete. Quien carga no sabe de
-// dónde sale.
+// En desarrollo se cargan archivos sueltos, para no volver a enlazar el juego por cada asset que
+// cambia; en Release, el paquete que va dentro del ejecutable. Un nombre vale lo mismo en los dos
+// casos: es la ruta dentro de la carpeta de lo cocinado, y el nombre de la entrada en el paquete.
+// Quien carga no sabe de dónde sale.
 //
 // Cada carga espera al disco. Se usa antes del primer frame, cuando todavía no hay nada que
 // cortar.
@@ -50,15 +50,20 @@ public:
     // file_error::not_found.
     explicit loader(std::string_view folder);
 
-    // Carga del paquete que está en `path`, que queda abierto mientras viva el cargador. Lee y
-    // valida solo la tabla, en `table_memory`: hasta core::package_max_table_size bytes, que
+    // Carga de un paquete: el del propio ejecutable (platform::open_own_package) o un archivo
+    // aparte (platform::open_file). Recibe lo que devolvieron, sin revisar: si no se pudo abrir,
+    // ese es el error. Desde aquí el archivo es del cargador, que lo cierra al destruirse, o
+    // enseguida si el paquete no sirve.
+    //
+    // Lee y valida solo la tabla, en `table_memory`: hasta core::package_max_table_size bytes, que
     // tienen que vivir más que el cargador.
     //
     // Definida aquí, con el tipo de retorno deducido: result<loader, …> en una declaración
     // exigiría que loader ya fuera un tipo completo, y dentro de su propia clase no lo es.
-    [[nodiscard]] static auto open_package(const char *path, core::arena &table_memory) {
+    [[nodiscard]] static auto open_package(const platform::file &source,
+                                           core::arena &table_memory) {
         using opened = core::result<loader, load_error>;
-        auto package = open(path, table_memory);
+        auto package = open(source, table_memory);
         if (!package) {
             return opened{core::unexpected{package.error()}};
         }
@@ -91,7 +96,8 @@ private:
 
     explicit loader(const package &opened) : m_package(opened) {}
 
-    static core::result<package, load_error> open(const char *path, core::arena &table_memory);
+    static core::result<package, load_error> open(const platform::file &source,
+                                                  core::arena &table_memory);
 
     static bytes_or_error read_loose(std::string_view folder, std::string_view name,
                                      core::arena &memory);

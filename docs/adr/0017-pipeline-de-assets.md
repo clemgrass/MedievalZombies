@@ -3,7 +3,8 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-10-20
 - **Ticket:** #30
-- **Reemplaza / Reemplazado por:** —
+- **Reemplaza / Reemplazado por:** una parte de las Consecuencias (qué lleva el paquete de Release:
+  suma los shaders compilados), por el ADR-0042
 - **Fe de erratas:** 2026-10-28 (#43): el ADR-0021 decide la interfaz de las
   herramientas visuales dentro del engine: Dear ImGui, dibujado por el renderer propio.
   Cada herramienta (por ejemplo, el editor de cápsulas) necesita su ticket. Se corrige

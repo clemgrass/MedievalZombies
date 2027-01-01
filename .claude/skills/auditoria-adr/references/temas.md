@@ -18,7 +18,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 | [matematica](#matematica) | 0008 | `engine/core/math/**`, o código que defina o use vectores, matrices, cuaterniones o comparaciones de `float` |
 | [animacion](#animacion) | 0015 | `engine/animation/**`, shaders de skinning, o código que use esqueletos, poses, clips, IK o pesos de vértices |
 | [fisica](#fisica) | 0016 | `engine/physics/**`, o código que use cuerpos, formas de colisión, contactos, uniones, consultas o el controlador de personaje |
-| [assets](#assets) | 0017, 0007 (lo que el cocinador hace para el corte), 0022 (mipmaps), 0023 (la navmesh), 0024 (los sonidos), 0026 (las fuentes y los textos), 0027 (el mundo: zonas, marcadores y fases), 0028 (los binarios por zona y el global, el reparto y el paquete), 0031 (las cámaras fijas y los rieles), 0034 (las cinemáticas) | `assets/**`, las herramientas de assets en `tools/**`, las reglas de CMake que exportan o cocinan assets, o código que lea el binario cocinado |
+| [assets](#assets) | 0017, 0007 (lo que el cocinador hace para el corte), 0022 (mipmaps), 0023 (la navmesh), 0024 (los sonidos), 0026 (las fuentes y los textos), 0027 (el mundo: zonas, marcadores y fases), 0028 (los binarios por zona y el global, el reparto y el paquete), 0031 (las cámaras fijas y los rieles), 0034 (las cinemáticas), 0042 (los shaders en el paquete) | `assets/**`, las herramientas de assets en `tools/**`, las reglas de CMake que exportan o cocinan assets, o código que lea el binario cocinado |
 | [corte](#corte) | 0007 | `engine/slicing/**`, o código que parta mallas, arme tapas, cree pedazos o lea un `slice_request` |
 | [testing](#testing) | 0011, 0007, 0010, 0015, 0016, 0017, 0018, 0023, 0024, 0025, 0026, 0027, 0028, 0031, 0032, 0034, 0035 y 0041 (qué tests corren en la CD y con qué *sanitizers*; TDD en el corte, incluido el campo de distancia de la tapa, la memoria, la animación, la física, el cocinador de assets, incluidos la navmesh, los sonidos, las fuentes, los textos, el mundo, las cinemáticas y los binarios de la carga, la cola del audio, la lógica pura de la UI, el cargador, la tarjeta de memoria, el resorte y el barrido de la cámara, las piezas puras del input y el secuenciador de las cinemáticas; tests después en el combate, la IA, el resto del audio, los VFX, las pantallas de la UI, las fases, el sistema de cámara y la capa de acciones; el *replay* con tiempos de carga al azar y con otro horario de frames; el guardado con el proceso muerto a mitad) | `tests/**`, o cualquier cambio en `engine/**`, `game/**` o en las herramientas de `tools/**` (para ver si trae sus tests) |
 | [diagramas](#diagramas) | 0030 | `**/diagramas/**`, `*.d2`, o cualquier cambio en `engine/**` o `game/**` (para ver si cambió un flujo dibujado, o si un sistema nuevo trae su diagrama) |
@@ -28,7 +28,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 | [vfx](#vfx) | 0025 | `engine/vfx/**`, los shaders de partículas, marcas, estela o postproceso, `game/**`, o código que emita, integre o dibuje partículas, marcas de sangre, la estela, los *frames* de impacto o las capas de la tapa |
 | [ui](#ui) | 0026 | `engine/ui/**`, los shaders de la UI, `game/**`, los archivos de textos y las fuentes en `assets/**`, `docs/ui/**`, o código que dibuje el HUD, los subtítulos o los menús, mida o corte texto, mueva el foco o pause el juego |
 | [niveles](#niveles) | 0027 | `engine/world*/**`, `game/**`, los `.blend` y los textos de zona y de mundo en `assets/**`, `docs/levels/**`, o código que cargue, active o descargue zonas, cree las entidades de una zona, ejecute fases o triggers, elija las antorchas del frame o recorte por la niebla o las vecinas |
-| [recursos](#recursos) | 0028, 0035 (la sección en PE y las carpetas de Windows) | `engine/io*/**`, `engine/resource*/**`, `engine/save*/**`, `engine/platform/**`, `game/**`, `CMakePresets.json`, o código que lea o escriba archivos, pida o libere zonas, use el hilo de I/O o los slots, suba datos de una zona a la GPU, cree o guarde el `VkPipelineCache`, recargue en caliente, o lea o escriba la tarjeta de memoria o las opciones |
+| [recursos](#recursos) | 0028, 0035 (la sección en PE y las carpetas de Windows), 0042 (los shaders en el paquete) | `engine/io*/**`, `engine/resource*/**`, `engine/save*/**`, `engine/platform/**`, `game/**`, `CMakePresets.json`, o código que lea o escriba archivos, pida o libere zonas, use el hilo de I/O o los slots, suba datos de una zona a la GPU, cree o guarde el `VkPipelineCache`, recargue en caliente, o lea o escriba la tarjeta de memoria o las opciones |
 | [camara](#camara) | 0031 | `engine/camera*/**`, `game/**`, `docs/camera/**`, los marcadores de cámara en `assets/**`, o código que calcule la cámara, su colisión, la cámara del tajo, la herida que se abre o la sacudida, que apunte la espada o que lea la cámara desde la simulación |
 | [input](#input) | 0032, 0039 | `engine/input*/**`, el input de `engine/platform/**`, `game/**`, `docs/vision/**`, o código que lea eventos de teclado, mouse o gamepad, arme acciones, aplique zonas muertas o curvas, reparta el input entre los pasos, guarde o reasigne controles, cambie de dispositivo, haga vibrar el mando o espere la presentación antes de leer el input |
 | [cinematicas](#cinematicas) | 0034 | `game/**`, los `.blend` de cinemáticas y sus scripts de exportación en `assets/**` y `tools/**`, o código que reproduzca, salte o cocine una cinemática, detenga el mundo durante ella, mezcle su cámara con la del jugador o dibuje sus bandas |
@@ -621,7 +621,7 @@ Qué mirar:
 (mipmaps), 0023 (la navmesh), 0024 (los sonidos), 0026 (las fuentes y los textos), 0027
 (el mundo: zonas, marcadores y fases), 0028 (los binarios por zona y el global, el
 reparto y el paquete de Release), 0031 (las cámaras fijas y los rieles), 0034 (las
-cinemáticas).
+cinemáticas), 0042 (los shaders en el paquete).
 
 Qué mirar:
 
@@ -760,8 +760,8 @@ Qué mirar:
   archivo se escribe a un temporal y se renombra** (la recarga en caliente nunca lee uno
   a medias): escribirlo directo es `importante`. **Sin compresión:** la tabla de
   secciones guarda el codec (0 = crudo); comprimir es una decisión nueva. **En Release,**
-  el mundo, el global, las zonas, el binario de arranque y el de la música van en un
-  paquete dentro del ejecutable; en
+  el mundo, el global, las zonas, el binario de arranque, el de la música y los shaders
+  compilados (ADR-0042) van en un paquete dentro del ejecutable; en
   desarrollo quedan sueltos, junto al binario de cada asset.
 - **La definición del formato** (cabecera y secciones) vive en `engine/core`, sin lógica
   de carga.
@@ -1610,7 +1610,8 @@ Qué mirar:
 
 ## recursos
 
-**ADRs:** 0028 (recursos en runtime y guardado). También la fe de erratas que hizo en el
+**ADRs:** 0028 (recursos en runtime y guardado), 0042 (los shaders compilados van en el
+paquete; reemplaza una parte de la Decisión 2 del 0028). También la fe de erratas que hizo en el
 ADR-0004 (los archivos en `platform::`), el ADR-0006 (el paquete en Release), el ADR-0012
 (el hilo de I/O y el orden del frame), el ADR-0021 (el corte de la grabación), el
 ADR-0022 (la subida y el `VkPipelineCache`), el ADR-0024 (los sonidos en los slots), el
@@ -1677,7 +1678,9 @@ Qué mirar:
   ejecutable.** **En PE** (fe de erratas, ADR-0035), la sección se encuentra por la tabla
   de secciones y su tamaño es `VirtualSize`; usar `SizeOfRawData` (redondeado al
   `FileAlignment`) es `importante`: lee basura al final. El nombre de la sección cabe en
-  8 bytes.
+  8 bytes. **Los shaders compilados son una entrada más del paquete** (ADR-0042), con la ruta
+  de su `.spv` como nombre; en desarrollo se leen sueltos. Meter un shader nuevo como código
+  es un hallazgo. Los que ya van así con `mz_embed_shaders` los mueve #195.
 - **El arranque:** primero la etapa cero (`opciones.txt`, el binario de arranque y su
   pipeline, antes del primer frame); después, detrás de la pantalla de carga, el mundo,
   el global (su parte de la GPU, por los slots de zona), la música, los pipelines y la

@@ -1,6 +1,7 @@
 # La carga de un recurso en engine/resources, nivel de proceso: abrir el paquete una vez y,
 # por cada recurso, encontrarlo, leerlo y validarlo. Las funciones son las de
-# mz/resources/loader.h, mz/platform/file.h, mz/core/package_format.h y mz/core/asset_format.h;
+# mz/resources/loader.h, mz/platform/embedded_package.h, mz/platform/file.h,
+# mz/core/package_format.h y mz/core/asset_format.h;
 # el ejemplo lo escribe ResourcesDiagramTest.WritesTheDiagramExample
 # (tests/resources/loader_test.cpp).
 ...@../../diagramas/leyenda
@@ -11,17 +12,20 @@ direction: down
 title: |md
   # Carga de un recurso, nivel de proceso
 
-  Una vez, abrir el paquete (1). En cada loader::load(): encontrar → leer → validar (2 a 4).
+  Una vez, encontrar y abrir el paquete (0 y 1). En cada loader::load(): encontrar → leer → validar (2 a 4).
 | {near: top-center; width: 720}
 
 package_view: "package_view\nla tabla, validada: todo recurso\ncae dentro del paquete" {class: data}
 string_view: "string_view\nel nombre del recurso: su ruta dentro\nde la carpeta de lo cocinado" {class: data}
 package_entry: "package_entry\ndónde empieza y cuánto mide" {class: data}
-file: "file\nel paquete, abierto mientras viva\nel cargador, o el archivo suelto" {class: data}
+file: "file\nel tramo del paquete, abierto mientras\nviva el cargador, o el archivo suelto" {class: data}
 arena: "arena\nla tabla del paquete y los bytes\nde cada recurso, como en el disco" {class: data}
 asset_view: "asset_view\nlas secciones del asset,\nsobre los bytes de la arena" {class: data}
 
-open_package: "1. loader::open_package()\n\nopen_file(), read_file_at() de los primeros\n16 408 bytes (lo más que ocupa la tabla)\ny read_package(), que la valida\nsin leer los recursos" {
+open_package: "1. loader::open_package()\n\nrecibe el archivo ya abierto, lee con read_file_at()\nlos primeros 16 408 bytes (lo más que ocupa\nla tabla) y la valida con read_package(),\nsin leer los recursos" {
+  class: func
+}
+open_own: "0. open_own_package()\n\nabre el propio ejecutable y busca la sección\n.mzpak en su tabla de secciones; para un\npaquete aparte, open_file()" {
   class: func
 }
 find: "2a. package_view::find()\n\nen loader::load(), con un paquete:\nbusca el nombre en la tabla" {
@@ -37,8 +41,9 @@ read_asset: "4. read_asset()\n\nvalida la cabecera y que cada\nsección caiga de
   class: func
 }
 
+open_own -> file: {class: flow}
+file -> open_package: {class: flow}
 open_package -> package_view: {class: flow}
-open_package -> file: {class: flow}
 open_package -> arena: "la tabla" {class: flow}
 
 package_view -> find: {class: flow}

@@ -1,0 +1,2 @@
+Esto va dentro del ejecutable de tests_platform, en la sección .mzpak.
+El test lo busca en su propio ejecutable y lo compara con este archivo.

@@ -138,8 +138,8 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | AS9.2 | datos del corte: validación manifold que falla el build | 0007, 0017 | AS9.1 | estricto | #132 |
 | R6 | destino de 640x360 y blit al swapchain con factor entero | 0022, 0020, 0030 | G2.2, G3 | — | #133 |
 | C1 | contenido: malla estática simple y la sala en .blend, cerradas, manifold y con cáscaras convexas | 0017, 0019, 0007 | AS9.2 | — | #135 |
-| RE6 | paquete dentro del ejecutable en Release | 0028, 0035, 0004 | RE1, AS2.2, C1 | — | #134 |
-| RE12 | cargar los shaders sin incrustarlos | 0022, 0028, 0006 | RE1, RE6 | — | #195 |
+| RE6 | paquete dentro del ejecutable en Release | 0028, 0035, 0004, 0042 | RE1, AS2.2, C1 | — | #134 |
+| RE12 | cargar los shaders sin incrustarlos | 0022, 0028, 0006, 0042 | RE1, RE6 | — | #195 |
 | EC2.1 | ECS: destrucción diferida y consultas | 0012, 0010 | EC1 | estricto | #136 |
 | EC2.2 | ECS: hash del estado | 0021, 0012, 0029 | EC1, CI2 | estricto | #137 |
 | EC3 | colas de eventos entre sistemas en la arena del paso | 0012, 0010 | EC1, F6.2 | estricto | #138 |

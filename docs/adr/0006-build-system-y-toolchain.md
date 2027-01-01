@@ -3,7 +3,9 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-10-18
 - **Ticket:** #10
-- **Reemplaza / Reemplazado por:** —
+- **Reemplaza / Reemplazado por:** una parte de la Decisión 7 (en *sniper*, `debug` corre
+  con UBSan y sin ASan), por el ADR-0041, que también suma a la Decisión 5 de dónde salen CMake
+  y GoogleTest en la CD
 - **Fe de erratas:** 2026-10-28 (#43): el ADR-0021 agrega dos cosas a los presets.
   RelWithDebInfo se compila con `-fno-omit-frame-pointer`, para que `perf` arme las pilas
   con *frame pointers*. Y cada preset fija en `CMakePresets.json` qué herramientas de

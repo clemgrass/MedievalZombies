@@ -13,14 +13,14 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 | [cpp-y-convenciones](#cpp-y-convenciones) | 0003, 0009, 0013, 0014 (reglas 8 y 10), 0036 (nombres de las tablas de Vulkan) | `*.cpp`, `*.hpp`, `*.h`, `*.inl`, `.clang-format`, `.clang-tidy`, `.editorconfig` |
 | [arquitectura](#arquitectura) | 0004, 0012, 0016 (consultas directas), 0020, 0039, 0040 | `engine/**`, `game/**`, cualquier `CMakeLists.txt`, `cmake/mz_module.cmake`, `docs/performance/**` |
 | [memoria](#memoria) | 0010 | `engine/core/**`, `engine/gpu/**`, o código que reserve, libere o guarde memoria (arenas, pools, allocators, contenedores) |
-| [build-y-licencias](#build-y-licencias) | 0006, 0013 (warnings), 0019, 0008 y 0009 (flags), 0035 (los builds de la CD: SDL3 estática, el loader de Vulkan en runtime, `-ffile-prefix-map`) | `CMakeLists.txt`, `CMakePresets.json`, `cmake/**`, `LICENSE*`, `LICENSES/**`, `REUSE.toml`, `CREDITS.md`, `assets/**`, `tools/third_party/**`, cualquier dependencia nueva |
+| [build-y-licencias](#build-y-licencias) | 0006, 0013 (warnings), 0019, 0008 y 0009 (flags), 0035 (los builds de la CD: SDL3 estática, el loader de Vulkan en runtime, `-ffile-prefix-map`), 0041 (CMake, GoogleTest y *sanitizers* en la CD) | `CMakeLists.txt`, `CMakePresets.json`, `cmake/**`, `LICENSE*`, `LICENSES/**`, `REUSE.toml`, `CREDITS.md`, `assets/**`, `tools/third_party/**`, cualquier dependencia nueva |
 | [graficos](#graficos) | 0005, 0007 (frames en vuelo y subida de los pedazos), 0008 (proyección y buffers), 0010 (tamaño del *ring buffer*), 0022 (pipeline de render), 0035 (la carga de funciones de Vulkan) | `engine/gpu/**`, `engine/render*/**`, `shaders/**`, o código que llame a Vulkan |
 | [matematica](#matematica) | 0008 | `engine/core/math/**`, o código que defina o use vectores, matrices, cuaterniones o comparaciones de `float` |
 | [animacion](#animacion) | 0015 | `engine/animation/**`, shaders de skinning, o código que use esqueletos, poses, clips, IK o pesos de vértices |
 | [fisica](#fisica) | 0016 | `engine/physics/**`, o código que use cuerpos, formas de colisión, contactos, uniones, consultas o el controlador de personaje |
 | [assets](#assets) | 0017, 0007 (lo que el cocinador hace para el corte), 0022 (mipmaps), 0023 (la navmesh), 0024 (los sonidos), 0026 (las fuentes y los textos), 0027 (el mundo: zonas, marcadores y fases), 0028 (los binarios por zona y el global, el reparto y el paquete), 0031 (las cámaras fijas y los rieles), 0034 (las cinemáticas) | `assets/**`, las herramientas de assets en `tools/**`, las reglas de CMake que exportan o cocinan assets, o código que lea el binario cocinado |
 | [corte](#corte) | 0007 | `engine/slicing/**`, o código que parta mallas, arme tapas, cree pedazos o lea un `slice_request` |
-| [testing](#testing) | 0011, 0007, 0010, 0015, 0016, 0017, 0018, 0023, 0024, 0025, 0026, 0027, 0028, 0031, 0032, 0034 y 0035 (la suite de Windows sin *sanitizers*; TDD en el corte, incluido el campo de distancia de la tapa, la memoria, la animación, la física, el cocinador de assets, incluidos la navmesh, los sonidos, las fuentes, los textos, el mundo, las cinemáticas y los binarios de la carga, la cola del audio, la lógica pura de la UI, el cargador, la tarjeta de memoria, el resorte y el barrido de la cámara, las piezas puras del input y el secuenciador de las cinemáticas; tests después en el combate, la IA, el resto del audio, los VFX, las pantallas de la UI, las fases, el sistema de cámara y la capa de acciones; el *replay* con tiempos de carga al azar y con otro horario de frames; el guardado con el proceso muerto a mitad) | `tests/**`, o cualquier cambio en `engine/**`, `game/**` o en las herramientas de `tools/**` (para ver si trae sus tests) |
+| [testing](#testing) | 0011, 0007, 0010, 0015, 0016, 0017, 0018, 0023, 0024, 0025, 0026, 0027, 0028, 0031, 0032, 0034, 0035 y 0041 (qué tests corren en la CD y con qué *sanitizers*; TDD en el corte, incluido el campo de distancia de la tapa, la memoria, la animación, la física, el cocinador de assets, incluidos la navmesh, los sonidos, las fuentes, los textos, el mundo, las cinemáticas y los binarios de la carga, la cola del audio, la lógica pura de la UI, el cargador, la tarjeta de memoria, el resorte y el barrido de la cámara, las piezas puras del input y el secuenciador de las cinemáticas; tests después en el combate, la IA, el resto del audio, los VFX, las pantallas de la UI, las fases, el sistema de cámara y la capa de acciones; el *replay* con tiempos de carga al azar y con otro horario de frames; el guardado con el proceso muerto a mitad) | `tests/**`, o cualquier cambio en `engine/**`, `game/**` o en las herramientas de `tools/**` (para ver si trae sus tests) |
 | [diagramas](#diagramas) | 0030 | `**/diagramas/**`, `*.d2`, o cualquier cambio en `engine/**` o `game/**` (para ver si cambió un flujo dibujado, o si un sistema nuevo trae su diagrama) |
 | [gameplay](#gameplay) | 0018 | `game/**`, `docs/vision/**`, o código que cargue el tajo, gaste la fuerza, emita un `slice_request`, maneje la energía, la pausa de impacto, la espada clavada, los agarres o decida qué pedazo sigue vivo |
 | [ia](#ia) | 0023 | `engine/ai/**`, `engine/nav*/**`, `game/**`, o código que decida qué hace un zombie, perciba, reparta fichas de ataque, busque caminos, esquive (ORCA) o genere o lea la navmesh |
@@ -33,7 +33,7 @@ vez. **La guía orienta, pero manda el texto del ADR.**
 | [input](#input) | 0032, 0039 | `engine/input*/**`, el input de `engine/platform/**`, `game/**`, `docs/vision/**`, o código que lea eventos de teclado, mouse o gamepad, arme acciones, aplique zonas muertas o curvas, reparta el input entre los pasos, guarde o reasigne controles, cambie de dispositivo, haga vibrar el mando o espere la presentación antes de leer el input |
 | [cinematicas](#cinematicas) | 0034 | `game/**`, los `.blend` de cinemáticas y sus scripts de exportación en `assets/**` y `tools/**`, o código que reproduzca, salte o cocine una cinemática, detenga el mundo durante ella, mezcle su cámara con la del jugador o dibuje sus bandas |
 | [herramientas](#herramientas) | 0021 | `CMakePresets.json`, o código que use Dear ImGui, Tracy o RenderDoc, que loguee, que dibuje primitivas de depuración, que declare o lea CVars, que grabe o reproduzca un *replay*, o que mida tiempos o memoria |
-| [ci](#ci) | 0029 (CI), 0035 (CD y distribución) | `.github/workflows/**`, `.github/dependabot.yml`, `tools/ci/**`, el *toolchain file* de Windows, los recursos del `.exe` (ícono, `VERSIONINFO`, manifiesto), el `LEEME.txt` o la plantilla de las notas de release, o cualquier cambio en la versión de Blender, de D2, en la fecha del snapshot del toolchain o en el *digest* de las imágenes de la CD |
+| [ci](#ci) | 0029 (CI), 0035 (CD y distribución), 0041 (dónde corren los tests de la CD) | `.github/workflows/**`, `.github/dependabot.yml`, `tools/ci/**`, el *toolchain file* de Windows, los recursos del `.exe` (ícono, `VERSIONINFO`, manifiesto), el `LEEME.txt` o la plantilla de las notas de release, o cualquier cambio en la versión de Blender, de D2, en la fecha del snapshot del toolchain o en el *digest* de las imágenes de la CD |
 
 ### Activación por contenido
 
@@ -346,7 +346,8 @@ Qué mirar:
 
 **ADRs:** 0006 (build y toolchain), 0013 (warnings y análisis estático), 0019
 (licencias), 0008 (flags de punto flotante y CPU), 0009 (`-fno-exceptions` y
-`-fno-rtti`). Este tema es el **único dueño de las flags del compilador**.
+`-fno-rtti`), 0041 (CMake, GoogleTest y *sanitizers* en la CD). Este tema es el **único
+dueño de las flags del compilador**.
 
 Qué mirar:
 
@@ -381,6 +382,11 @@ Qué mirar:
   `CMAKE_CXX_FLAGS`), para que alcance a las dependencias; con `add_compile_options`
   después de `add_subdirectory`, no las alcanza. Estas banderas no son las de warnings:
   esas siguen por target.
+- **Las herramientas de la CD (ADR-0041):** CMake es el binario oficial de Kitware, con su
+  versión y su `sha256` en el repo. GoogleTest entra con `MZ_VENDOR_GTEST` (apagada por
+  defecto, encendida en los presets de la CD) y una versión fijada. **El preset de tests de
+  *sniper* lleva UBSan y no ASan**, que ahí falla hasta con un programa correcto. Un build sin
+  tests que pide GoogleTest, o bajar el mínimo de CMake de la 3.29, es un hallazgo.
 - **Shaders:** `glslc` y `spirv-val`.
 - **Dependencias:** una dependencia nueva necesita su ADR y su fila en `CREDITS.md`.
   Una dependencia **copiada en el repo** (como `tools/third_party/`) lleva además su
@@ -866,7 +872,7 @@ Qué mirar:
 ## testing
 
 **ADRs:** 0011, 0007, 0010, 0015, 0016, 0017, 0018, 0023, 0024, 0025, 0026, 0027, 0028,
-0031, 0032, 0034 y 0035 (la suite de Windows de la CD, bajo Wine y sin *sanitizers*;
+0031, 0032, 0034, 0035 y 0041 (qué tests corren en la CD y con qué *sanitizers*;
 reparto del TDD en el corte, la memoria, la animación, la física, el
 cocinador de assets, el cargador, la tarjeta de memoria, el resorte y el barrido de la
 cámara, las piezas puras del input y el secuenciador de las cinemáticas; los tests del
@@ -1036,7 +1042,12 @@ Qué mirar:
   del ADR-0011, por el ADR-0035):** la suite de Windows de la CD corre bajo Wine sin
   *sanitizers*; por eso **cada test que depende de un *sanitizer*** (los *death tests* de
   ASan) **lleva la etiqueta de CTest que lo excluye ahí**. Un *death test* de ASan sin la
-  etiqueta es `importante`: rompe la CD.
+  etiqueta es `importante`: rompe la CD. **En *sniper*** (ADR-0041) corren con UBSan y sin
+  ASan: los tests de ASan llevan además la etiqueta `asan`, la única que se excluye ahí, y el
+  test que comprueba UBSan corre. **Un test que pide la *validation layer*** lleva su propia
+  etiqueta, porque Wine no la tiene. Fuera de la CD quedan también los hashes guardados (salvo
+  `StateHashLevelsTest`), las etiquetas `cmake`, `tooling` y `assets` y, en Windows,
+  `cooker_file_test.cpp`. Excluir un test de C++ por otro motivo es un hallazgo.
 
 ## diagramas
 
@@ -2059,9 +2070,10 @@ Qué mirar:
 
 ## ci
 
-**ADRs:** 0029 (la CI) y 0035 (la CD y la distribución, que reemplazó la Decisión 10
-del ADR-0029). También el uso de `docs/performance/presupuestos.md` como límite del
-*replay*.
+**ADRs:** 0029 (la CI), 0035 (la CD y la distribución, que reemplazó la Decisión 10
+del ADR-0029) y 0041 (dónde corren los tests de la CD y de dónde salen sus herramientas,
+que reemplazó una parte de la Decisión 9 del ADR-0035). También el uso de
+`docs/performance/presupuestos.md` como límite del *replay*.
 
 Qué mirar:
 
@@ -2135,17 +2147,21 @@ Qué mirar:
   `clang-cl` en un runner de Windows, es una decisión nueva.
 - **CD: las pruebas.** Linux: los tests de `debug` en *sniper* **sin** las comparaciones
   contra un hash guardado (el *replay* y el render offline del audio, ADR-0024; la del
-  *replay* de dos ejecuciones en el mismo proceso sí corre). Windows: los tests bajo Wine,
-  sin *sanitizers*, sin hashes guardados y **sin los tests que dependen de un
-  *sanitizer*** (los *death tests* de ASan del ADR-0010, excluidos por una etiqueta de
-  CTest; un *death test* sin la etiqueta hace fallar la CD); configurar, compilar y
-  probar en la misma imagen. **El runner `windows-latest` es la única excepción a la D6
-  del ADR-0029:** solo corre la prueba de humo; compilar ahí, o sumar otro job que no se
-  repite en local, es un hallazgo. **Las pruebas de humo corren el ejecutable final**, el mismo que se empaqueta
-  (contenedores de la última Ubuntu LTS y de la Debian estable más vieja con soporte, y
-  un runner `windows-latest`); probar un binario recompilado aparte es un hallazgo:
-  rompe "lo que se publica es lo que se probó". Correr un hash guardado fuera de la CI, o
-  los tests en `release` (los *death tests* no pasan), es un hallazgo.
+  *replay* de dos ejecuciones en el mismo proceso sí corre), **con UBSan y sin ASan; los de
+  ventanas y Vulkan se compilan ahí y se corren en el contenedor de la CI** (ADR-0041):
+  recompilarlos en Arch es un hallazgo, porque ya no prueban lo que se publica. Windows: los
+  tests bajo Wine **con Xvfb** (ADR-0041), sin *sanitizers*, sin hashes guardados y **sin los
+  tests que dependen de un *sanitizer*** (los *death tests* de ASan del ADR-0010) **ni los
+  que piden la *validation layer***, excluidos por etiquetas de CTest (un *death test* sin la
+  etiqueta hace fallar la CD); configurar, compilar y probar en la misma imagen.
+  **El runner `windows-latest` es la única excepción a la D6 del ADR-0029:** solo corre la
+  prueba de humo; compilar ahí, o sumar otro job que no se repite en local, es un hallazgo.
+  **Las pruebas de humo corren el ejecutable final**, el mismo que se empaqueta (contenedores
+  de la última Ubuntu LTS y de la Debian estable más vieja con soporte, y un runner
+  `windows-latest`); probar un binario recompilado aparte es un hallazgo: rompe "lo que se
+  publica es lo que se probó". Correr un hash guardado fuera de la CI (salvo
+  `StateHashLevelsTest`, ADR-0041), o los tests en `release` (los *death tests* no pasan), es
+  un hallazgo.
 - **CD: reproducible.** El job exporta `SOURCE_DATE_EPOCH` con la fecha del commit (las
   banderas, como `-ffile-prefix-map`, las audita `build-y-licencias`). **Cada Release se
   compila dos veces en rutas distintas y el job falla si los bytes difieren;** que la

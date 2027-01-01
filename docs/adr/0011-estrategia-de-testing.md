@@ -3,7 +3,9 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-10-18
 - **Ticket:** #21
-- **Reemplaza / Reemplazado por:** —
+- **Reemplaza / Reemplazado por:** una parte de la Decisión 5 (en la CD, los tests de Linux
+  corren con UBSan y sin ASan, y los de Windows, sin los que piden la *validation layer*) y una
+  parte de Consecuencias (de dónde sale GoogleTest en la CD), por el ADR-0041
 - **Fe de erratas:** 2026-11-01 (#51): qué de todo esto corre en la CI y cuándo no lo
   decide el ADR-0014, sino el ADR-0029, que el ADR-0014 creó para eso. Se corrige en
   Contexto y en Consecuencias.

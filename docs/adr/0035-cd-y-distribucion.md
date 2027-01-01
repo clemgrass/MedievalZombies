@@ -3,8 +3,10 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-11-09
 - **Ticket:** #82
-- **Reemplaza / Reemplazado por:** — (reemplaza la Decisión 10 del ADR-0029, con fe de
-  erratas allá)
+- **Reemplaza / Reemplazado por:** reemplaza la Decisión 10 del ADR-0029, con fe de erratas
+  allá. Una parte de la Decisión 9 (con qué *sanitizers* y en qué contenedor corren los tests
+  de Linux, cuáles corren bajo Wine, y que `StateHashLevelsTest` sí compara su hash guardado en
+  la CD), por el ADR-0041, que también precisa qué Clang ofrece *sniper*
 - **Fe de erratas:** 2026-11-09 (#75): el ADR-0033 adelanta la CD al **esqueleto
   andante (M3, tag `v0.1.0`)**: el esqueleto también se despliega, y el riesgo de
   Windows se ve en el primer milestone. **La tabla propia de funciones de Vulkan sale del

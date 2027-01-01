@@ -6,8 +6,8 @@
 #
 #   debug           Clang con ASan, UBSan y LSan: configurar, compilar y probar
 #   debug-gcc       lo mismo con GCC, el compilador secundario
-#   relwithdebinfo  configurar y compilar, sin tests, y revisar las zonas (zones.sh)
-#   release         lo mismo
+#   relwithdebinfo  configurar y compilar, sin correr los tests, y revisar las zonas (zones.sh)
+#   release         lo mismo, y los tests ni se compilan
 #
 # Lo mismo corre sin el script, en cualquier máquina con el toolchain:
 #

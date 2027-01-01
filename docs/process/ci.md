@@ -41,7 +41,7 @@ compila y, en los dos `debug`, corre los tests:
 | `debug` | Clang | Compila con ASan, UBSan y LSan, y corre los tests |
 | `debug-gcc` | GCC | Lo mismo con el compilador secundario: hereda todo de `debug` menos el compilador |
 | `relwithdebinfo` | Clang | Compila, y `zones.sh` revisa que cada `MZ_ZONE` sea una zona de Tracy y ninguna `MZ_TRACE_ONLY` lo sea ([profiling.md](profiling.md)) |
-| `release` | Clang | Compila, y `zones.sh` revisa que no quede nada de Tracy, de la traza ni del registro de CVars |
+| `release` | Clang | Compila sin los tests, así que no pide GoogleTest, y `zones.sh` revisa que no quede nada de Tracy, de la traza ni del registro de CVars |
 
 Un warning es un error en los cuatro, así que un warning que solo da GCC también rompe
 la CI. El caso `cmake.warnings.gcc_only` (solo en el build de GCC) lo comprueba.
@@ -151,7 +151,8 @@ cocina cada `.glb` al `.mzasset` que carga el juego (`mz_cook_blend`, en
 `cmake/mz_cook.cmake`). Por eso toda la segunda etapa espera al job `blender` y restaura
 su caché: Blender se baja una sola vez por pin. Los tests de la cadena tienen la etiqueta
 `assets` (`ctest --preset debug -L assets`), y los de la biblioteca del cocinador, la
-etiqueta `tools`.
+etiqueta `tools`. Un build que recibe los archivos ya cocinados (`MZ_COOKED_DIR`) no
+necesita Blender: son los de la CD ([cd.md](cd.md)).
 
 En la CI, la carpeta instalada va a la caché de GitHub con el pin como clave.
 `tools/ci/run.sh` monta tu caché en el contenedor, así que un tarball bajado sirve para

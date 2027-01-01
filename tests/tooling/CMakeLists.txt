@@ -169,6 +169,8 @@ mz_changes_test(tooling.changes.blender_script tools/blender/export_glb.py "code
 mz_changes_test(tooling.changes.asset assets/models/a.blend "code=true")
 # Tampoco un shader: glslc lo compila en el build.
 mz_changes_test(tooling.changes.shader shaders/a.frag "code=true")
+# Los scripts de la CD: los prueban los tests de debug.
+mz_changes_test(tooling.changes.cd_script tools/cd/install-cmake.sh "code=true")
 # Sin base (un push a main), todo cuenta como cambiado.
 mz_tooling_test(tooling.changes.no_base
     COMMAND bash ${tools_dir}/changes.sh
@@ -218,6 +220,21 @@ mz_blender_test(bad_sha256
     EXPECT "El sha256 de blender-5\\.2\\.2-linux-x64\\.tar\\.xz no coincide")
 mz_blender_test(wrong_version
     EXPECT "Se esperaba Blender 5\\.2\\.2 y el binario dice: Blender 5\\.2\\.3 LTS")
+
+# El CMake de la CD, también por su tarball, y también sin red.
+foreach(mode IN ITEMS installs bad_sha256)
+    set(command ${CMAKE_COMMAND}
+        -DTOOLS_DIR=${PROJECT_SOURCE_DIR}/tools
+        -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/install_cmake_${mode}
+        -DMODE=${mode}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/run_install_cmake_case.cmake)
+    if(mode STREQUAL "bad_sha256")
+        mz_tooling_test(tooling.cd_cmake.${mode} COMMAND ${command}
+            EXPECT "El sha256 de cmake-4\\.4\\.4-linux-x86_64\\.tar\\.gz no coincide")
+    else()
+        mz_tooling_test(tooling.cd_cmake.${mode} COMMAND ${command})
+    endif()
+endforeach()
 
 # clang-tidy: prueba la configuración del repo, no solo que la herramienta corre.
 find_program(MZ_CLANG_TIDY clang-tidy)

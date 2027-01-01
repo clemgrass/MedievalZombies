@@ -23,6 +23,6 @@ fi
 
 # run-clang-tidy corre un clang-tidy por archivo, en paralelo, y falla si alguno falla. El
 # último argumento filtra los archivos de la base de compilación: solo el código propio.
-# Los fixtures de tests/cmake/ y tests/tooling/ no entran: no están en la base de
-# compilación, porque los compilan proyectos aparte o ninguno.
+# Los fixtures de tests/cmake/ y tests/tooling/ y el programa de tests/cd/ no entran: no están
+# en la base de compilación, porque los compilan proyectos aparte o ninguno.
 run-clang-tidy -quiet -p "$build_dir" "^$root/(engine|game|tests|tools/cooker)/"

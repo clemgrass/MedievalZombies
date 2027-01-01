@@ -32,7 +32,7 @@ mz_add_test_suite(core
         package_format_test.cpp
         zone_off_test.cpp
         cvar_constant_test.cpp
-        # Los tests se compilan en todos los presets, y no todos tienen la traza ni las CVars
+        # Los tests se compilan también en presets que no tienen la traza ni las CVars
         # editables.
         $<$<BOOL:${MZ_FUNCTION_TRACE}>:zone_trace_test.cpp>
         $<$<BOOL:${MZ_CVARS}>:cvar_test.cpp>

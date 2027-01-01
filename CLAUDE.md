@@ -117,7 +117,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   `regression/` (los bugs, flujo *xfail*),
   `toolchain/` (los *sanitizers* y los *death tests*), `tools/` (el cocinador de assets:
   su biblioteca sobre los `.gltf` chicos de `fixtures/`, que genera `make_gltf.py`, y la
-  cadena `.blend` → `.glb` → `.mzasset` con su cubo de prueba), y los casos del build y
+  cadena `.blend` → `.glb` → `.mzasset` con su cubo de prueba), `cd/` (el programa mínimo que
+  prueba el *toolchain file* de Windows, fuera del build del juego), y los casos del build y
   de las herramientas de análisis estático;
 - `cmake/`, `CMakeLists.txt` y `CMakePresets.json`: el build (ADR-0006), con
   `mz_add_module` y la regla de capas (un ejecutable también puede enlazar bibliotecas de su
@@ -128,7 +129,11 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   `.mzasset` con `mz_cook` (ADR-0017), y `mz_compile_shaders` (`cmake/mz_shaders.cmake`),
   que compila cada shader con `glslc` y en `debug` lo valida con `spirv-val`, junto a
   `mz_embed_shaders`, que mete los compilados en el ejecutable, y `cmake/mz_tracy.cmake`, que
-  baja el cliente de Tracy en `relwithdebinfo` (ADR-0021). Las funciones se anotan con
+  baja el cliente de Tracy en `relwithdebinfo` (ADR-0021). Tres piezas son para los presets
+  `cd-*`: `MZ_COOKED_DIR` (`cmake/mz_cooked.cmake`) copia los modelos y los shaders que ya
+  cocinó otro build, sin Blender ni `glslc`; `mz_distribute` (`cmake/mz_distribution.cmake`)
+  separa los símbolos del ejecutable; y `cmake/toolchains/llvm-mingw.cmake` compila para
+  Windows. Las funciones se anotan con
   `MZ_ZONE` y `MZ_TRACE_ONLY`, de `mz/core/zone.h` (guía: `docs/process/profiling.md`). Los
   valores que se ajustan jugando son CVars (`MZ_CVAR`, de `mz/core/cvar.h`): se declaran en el
   módulo que las usa, se cambian con `--cvar nombre=valor` y en `release` son constantes;
@@ -148,8 +153,11 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   CI y en la máquina, con caché. También la fecha del snapshot del Arch Linux Archive
   (`archive-date`), las listas de paquetes, `install.sh` (instala en el contenedor),
   `run.sh <job>` (corre un job en local, en el mismo contenedor) y `compare-toolchain.sh`.
-  Guía: `docs/process/ci.md`. `install-hooks.sh` instala el hook de formato. Las reglas
-  viven en la raíz: `.clang-format`, `.clang-tidy` y `.editorconfig` (ADR-0013). `tools/sanitizers/` tiene
+  Guía: `docs/process/ci.md`. `tools/cd/` tiene los builds de la CD (ADR-0035, ADR-0041):
+  `build.sh <preset>` corre `cd-linux`, `cd-linux-debug` o `cd-windows` en su imagen fijada
+  (`images`), con el CMake de `cmake-version`, y revisa lo que sale; `reproducible.sh` compila la
+  release de Linux dos veces y compara los bytes. Guía: `docs/process/cd.md`.
+  `install-hooks.sh` instala el hook de formato. Las reglas viven en la raíz: `.clang-format`, `.clang-tidy` y `.editorconfig` (ADR-0013). `tools/sanitizers/` tiene
   la lista de supresiones de LSan para fugas de terceros, que va compilada dentro de cada
   ejecutable de `debug` (guía: `docs/process/testing.md`). `tools/blender/` tiene los
   scripts que corren dentro de Blender: `export_glb.py`, que usa el build, y

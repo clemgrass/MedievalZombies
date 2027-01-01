@@ -161,7 +161,7 @@ primera vez, CMake baja el tarball oficial (366 MiB), verifica su `sha256` y lo 
 de la misma versión instalado en otra carpeta: `-DMZ_BLENDER=<ruta>` (no verifica el
 `sha256`).
 
-Hay cinco presets: `debug` (con AddressSanitizer y UndefinedBehaviorSanitizer),
+Para desarrollar hay cinco presets: `debug` (con AddressSanitizer y UndefinedBehaviorSanitizer),
 `debug-gcc` (lo mismo con GCC, el compilador secundario), `relwithdebinfo` (optimizado,
 con símbolos y *frame pointers*, para perfilar con `perf` o con
 [Tracy](docs/process/profiling.md), que CMake baja la primera vez), `release` y `coverage`.

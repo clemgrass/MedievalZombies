@@ -20,3 +20,4 @@ mz_embed_shaders(game HEADER embedded_shaders.h NAMESPACE mz::game
     mesh.frag
     mesh.vert
 )
+mz_distribute(game)

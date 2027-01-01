@@ -196,8 +196,9 @@ fija al clasificar el bug (puede ser distinta).
    - se registra en CTest con `mz_add_regression_test(BUG <N> XFAIL)` en
      `tests/regression/CMakeLists.txt`: `XFAIL` es `WILL_FAIL` (falla esperada), para
      que la suite siga en verde. Si solo falla con un *sanitizer* encendido, también
-     `SANITIZER`. La función registra además `regression.bug<N>.selected`, que se pone en
-     rojo si el filtro no encuentra el test (por ejemplo, con el número mal escrito);
+     `SANITIZER`, o `ASAN` si depende de ASan. La función registra además
+     `regression.bug<N>.selected`, que se pone en rojo si el filtro no encuentra el test
+     (por ejemplo, con el número mal escrito);
    - si el bug hace caer el proceso (un `assert`, un *segfault*), la sentencia va dentro
      de `EXPECT_EXIT({ …; std::exit(0); }, ::testing::ExitedWithCode(0), "")`: CTest
      marca en rojo un proceso muerto por una señal aunque tenga `WILL_FAIL`, y así la

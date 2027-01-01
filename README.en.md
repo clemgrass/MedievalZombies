@@ -159,7 +159,7 @@ it in `~/.cache/medievalzombies/`. It never uses the system `blender`. To use an
 Blender of the same version installed in another folder: `-DMZ_BLENDER=<path>` (it
 doesn't check the `sha256`).
 
-There are five presets: `debug` (with AddressSanitizer and UndefinedBehaviorSanitizer),
+There are five presets for development: `debug` (with AddressSanitizer and UndefinedBehaviorSanitizer),
 `debug-gcc` (the same with GCC, the secondary compiler), `relwithdebinfo` (optimized,
 with symbols and frame pointers, for profiling with `perf` or with
 [Tracy](docs/process/profiling.md), which CMake downloads the first time), `release` and

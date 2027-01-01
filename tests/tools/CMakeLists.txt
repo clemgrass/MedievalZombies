@@ -38,6 +38,11 @@ target_compile_definitions(tests_tools PRIVATE
 # compilarlos.
 add_dependencies(tests_tools tools_fixtures assets)
 
+# Lo que sigue prueba la cadena del build, que con lo ya cocinado no existe.
+if(MZ_COOKED_DIR)
+    return()
+endif()
+
 function(mz_asset_case group mode)
     add_test(NAME tools.${group}.${mode}
         COMMAND ${CMAKE_COMMAND}

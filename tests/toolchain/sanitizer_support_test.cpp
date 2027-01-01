@@ -1,5 +1,5 @@
 // El soporte de los sanitizers que cada ejecutable del preset debug lleva adentro. Solo se
-// compila con MZ_SANITIZE: sin sanitizers, ese soporte no existe.
+// compila con MZ_SANITIZE y MZ_SANITIZE_ADDRESS: sin ASan, ese soporte no existe.
 
 #include <gtest/gtest.h>
 

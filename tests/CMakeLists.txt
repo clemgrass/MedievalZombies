@@ -11,9 +11,13 @@ add_subdirectory(renderer)
 add_subdirectory(game)
 add_subdirectory(toolchain)
 add_subdirectory(regression)
-add_subdirectory(cmake)
-add_subdirectory(tooling)
 add_subdirectory(tools)
+# Los del build y los de las herramientas usan Blender, glslc y clang-tidy: con lo ya cocinado,
+# que es cuando no están, solo quedan los de C++.
+if(NOT MZ_COOKED_DIR)
+    add_subdirectory(cmake)
+    add_subdirectory(tooling)
+endif()
 
 # Las carpetas con la meta del 100 % en líneas y ramas: el core y las zonas
 # con TDD. Esta es la única lista; cada zona nueva con TDD se suma aquí en su ticket.

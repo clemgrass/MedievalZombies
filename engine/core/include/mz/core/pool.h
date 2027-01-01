@@ -9,6 +9,7 @@
 //       const handle<slice_request> h = requests.create(request).value();
 //       ...
 //       if (slice_request *r = requests.get(h)) { ... } // nullptr si ya no existe
+//       slice_request &sure = requests.at(h);           // aborta si ya no existe
 //       requests.destroy(h);
 //   }
 //
@@ -131,6 +132,18 @@ public:
         return is_live(h) ? &m_slots[h.index()].m_value : nullptr;
     }
 
+    // El objeto de `h`, para quien sabe que existe: el handle lo acaba de dar el pool, o lo guarda
+    // una estructura que lo suelta antes de destruirlo. Si no existe es un bug, y aborta en todos
+    // los builds: `*get(h)` leería memoria por un puntero nulo.
+    [[nodiscard]] T &at(handle<T> h) {
+        check_live(h);
+        return m_slots[h.index()].m_value;
+    }
+    [[nodiscard]] const T &at(handle<T> h) const {
+        check_live(h);
+        return m_slots[h.index()].m_value;
+    }
+
     // El handle del objeto que vive en ese slot, o el nulo si está libre o no es del pool. Para
     // quien recorre slots por índice.
     [[nodiscard]] handle<T> handle_at(std::uint32_t index) const {
@@ -183,6 +196,12 @@ private:
     [[nodiscard]] bool is_live(handle<T> h) const {
         return h.index() < m_capacity && h.generation() == m_generations[h.index()] &&
                is_live_generation(h.generation());
+    }
+
+    void check_live(handle<T> h) const {
+        MZ_CHECK(is_live(h),
+                 "pool \"{}\": at de un handle que no está vivo (índice {}, generación {})", m_name,
+                 h.index(), h.generation());
     }
 
     slot *m_slots;

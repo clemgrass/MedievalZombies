@@ -6,6 +6,7 @@
 //   component_table<transform> transforms{permanent, entities};
 //   transforms.add(e, {...});
 //   if (transform *t = transforms.get(e)) { ... } // nullptr si no lo tiene
+//   transform &t = transforms.at(e);              // aborta si no lo tiene
 //   transforms.for_each([](entity e, transform &t) { ... }); // en orden de id
 //   transforms.remove(e);
 //
@@ -114,6 +115,17 @@ public:
         return contains(e) ? &m_components[m_positions[e.index()]] : nullptr;
     }
 
+    // El componente de una entidad que tiene que tenerlo. Si no lo tiene es un bug, y aborta en
+    // todos los builds. Vale lo mismo que el de get().
+    [[nodiscard]] T &at(entity e) {
+        check_contains(e);
+        return component_at(e.index());
+    }
+    [[nodiscard]] const T &at(entity e) const {
+        check_contains(e);
+        return component_at(e.index());
+    }
+
     // Llama a function(entidad, componente) por cada uno, en orden de id (el índice de la
     // entidad), y salta las marcadas para destruirse. La función no puede agregar ni quitar en
     // esta tabla; Debug lo revisa. Para varios componentes a la vez está query.h.
@@ -152,6 +164,11 @@ private:
     [[nodiscard]] T &component_at(std::uint32_t index) { return m_components[m_positions[index]]; }
     [[nodiscard]] const T &component_at(std::uint32_t index) const {
         return m_components[m_positions[index]];
+    }
+
+    void check_contains(entity e) const {
+        MZ_CHECK(contains(e), "tabla \"{}\": at de la entidad {}, que no tiene el componente",
+                 name(), e.index());
     }
 
     void check_unchanged(std::uint64_t changes_at_start) const {

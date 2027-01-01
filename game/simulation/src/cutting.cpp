@@ -47,8 +47,8 @@ std::optional<slicing::cut_error> slice(const slicing::slice_request &request, g
         return std::nullopt;
     }
 
-    const transform at = *world.table<transform>().get(target);
-    const model from = *world.table<model>().get(target);
+    const transform at = world.table<transform>().at(target);
+    const model from = world.table<model>().at(target);
     const auto cut = slicing::cut_mesh(resources.m_meshes[static_cast<std::size_t>(from.m_id)],
                                        core::to_local(request.m_plane, at), resources.m_step_memory,
                                        resources.m_scratch);

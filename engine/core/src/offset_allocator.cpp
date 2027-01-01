@@ -85,7 +85,7 @@ result<allocation, offset_error> offset_allocator::allocate(std::uint32_t size,
 
     // El bloque se parte en tres: [relleno libre][lo pedido][resto libre]. Los de los costados
     // no se unen con nadie: el vecino de un bloque libre siempre está ocupado.
-    offset_block &block = *m_blocks.get(taken);
+    offset_block &block = m_blocks.at(taken);
     const std::uint32_t begin = block.m_offset;
     const std::uint32_t end = begin + block.m_size;
     const auto offset = static_cast<std::uint32_t>(align_up(begin, alignment));
@@ -185,7 +185,7 @@ void offset_allocator::add_free_block(handle<offset_block> previous, handle<offs
 }
 
 void offset_allocator::remove_from_free_list(handle<offset_block> removed) {
-    const offset_block &block = *m_blocks.get(removed);
+    const offset_block &block = m_blocks.at(removed);
     offset_block *before = m_blocks.get(block.m_previous_free);
     offset_block *after = m_blocks.get(block.m_next_free);
     if (after != nullptr) {

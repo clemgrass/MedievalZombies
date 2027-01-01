@@ -137,6 +137,17 @@ TEST(PieceStoreDeathTest, DestroyingTwiceAborts) {
     EXPECT_DEATH(store.destroy(old), "almacén de pedazos: destroy de un pedazo que ya no existe");
 }
 
+TEST(PieceStoreDeathTest, AtOfADestroyedPieceAborts) {
+    slicing_memory memory;
+    slicing_memory permanent;
+    piece_store store{permanent.m_out, 64 * kib, 8};
+    const mesh_pieces cut = halves_of_a_cube(memory);
+    const piece_handle old = store.create(cut, cut.m_pieces[0]);
+    EXPECT_EQ(&store.at(old), store.get(old));
+    store.destroy(old);
+    EXPECT_DEATH(static_cast<void>(store.at(old)), "at de un handle que no está vivo");
+}
+
 // Su tamaño es un contrato: el juego descarta pedazos antes de llegar.
 TEST(PieceStoreDeathTest, TooManyPiecesAbort) {
     slicing_memory memory;

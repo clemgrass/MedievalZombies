@@ -64,6 +64,9 @@ public:
     // El pedazo, o nullptr si ya no existe.
     [[nodiscard]] const piece_geometry *get(piece_handle h) const { return m_pieces.get(h); }
 
+    // El pedazo de un handle que tiene que valer. Si ya no existe, aborta en todos los builds.
+    [[nodiscard]] const piece_geometry &at(piece_handle h) const { return m_pieces.at(h); }
+
     // El pedazo que está en ese lugar, de 0 a capacity() − 1, o el handle nulo si está libre.
     [[nodiscard]] piece_handle handle_at(std::uint32_t index) const {
         return m_pieces.handle_at(index);

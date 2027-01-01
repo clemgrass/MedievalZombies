@@ -110,6 +110,16 @@ TEST_F(ComponentTableTest, GetWritesAndConstGetReads) {
     static_assert(std::is_same_v<decltype(read_only.get(e[0])), const health *>);
 }
 
+TEST_F(ComponentTableTest, AtWritesAndConstAtReads) {
+    const auto e = create(2);
+    m_table.add(e[0], {.m_points = 3});
+    m_table.add(e[1], {.m_points = 4});
+    m_table.at(e[1]).m_points = 9;
+    const auto &read_only = m_table;
+    EXPECT_EQ(read_only.at(e[0]).m_points, 3);
+    EXPECT_EQ(read_only.at(e[1]).m_points, 9);
+}
+
 // Lo que no nombra a una entidad con el componente no encuentra nada: el handle nulo, un
 // índice fuera de la tabla, y el índice correcto con otra generación.
 TEST_F(ComponentTableTest, OtherHandlesFindNothing) {
@@ -203,6 +213,15 @@ TEST_F(ComponentTableDeathTest, AddToAnEntityThatIsNotAliveAborts) {
 TEST_F(ComponentTableDeathTest, RemoveWithoutTheComponentAborts) {
     const auto e = create(1);
     EXPECT_DEATH(m_table.remove(e[0]), "tabla \"vida\": la entidad 0 no tiene el componente");
+}
+
+TEST_F(ComponentTableDeathTest, AtWithoutTheComponentAborts) {
+    const auto e = create(1);
+    const auto &read_only = m_table;
+    EXPECT_DEATH(static_cast<void>(m_table.at(e[0])),
+                 "tabla \"vida\": at de la entidad 0, que no tiene el componente");
+    EXPECT_DEATH(static_cast<void>(read_only.at(e[0])),
+                 "tabla \"vida\": at de la entidad 0, que no tiene el componente");
 }
 
 // Solo Debug lo revisa: mientras se recorre, la tabla no puede cambiar.

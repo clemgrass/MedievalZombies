@@ -108,6 +108,17 @@ TEST(PoolTest, ConstPoolReadsThroughAHandle) {
     EXPECT_EQ(read_only.get(h), nullptr);
 }
 
+TEST(PoolTest, AtWritesAndConstAtReads) {
+    arena memory = make_arena("pool", 4 * kib);
+    pool<piece> p{memory, 2, "pedazos"};
+    const handle<piece> first = create_piece(p, 1);
+    const handle<piece> second = create_piece(p, 2);
+    p.at(second).m_id = 9;
+    const pool<piece> &read_only = p;
+    EXPECT_EQ(read_only.at(first).m_id, 1);
+    EXPECT_EQ(read_only.at(second).m_id, 9);
+}
+
 TEST(PoolTest, DestroyRunsTheDestructorAndFreesTheSlot) {
     arena memory = make_arena("pool", 4 * kib);
     int destroyed = 0;
@@ -328,6 +339,26 @@ TEST(PoolDeathTest, DestroyWithANullHandleAborts) {
     arena memory = make_arena("pool", 4 * kib);
     pool<piece> p{memory, 2, "nulo"};
     EXPECT_DEATH(p.destroy(handle<piece>{}), "pool \"nulo\": destroy de un handle");
+}
+
+TEST(PoolDeathTest, AtWithAStaleHandleAbortsWithTheName) {
+    arena memory = make_arena("pool", 4 * kib);
+    pool<piece> p{memory, 1, "pedazos"};
+    const handle<piece> old = create_piece(p, 1);
+    p.destroy(old);
+    // El slot tiene a otro vivo: leerlo daría un objeto equivocado, no un fallo.
+    static_cast<void>(create_piece(p, 2));
+    const pool<piece> &read_only = p;
+    EXPECT_DEATH(static_cast<void>(p.at(old)),
+                 "pool \"pedazos\": at de un handle que no está vivo .índice 0, generación 1.");
+    EXPECT_DEATH(static_cast<void>(read_only.at(old)),
+                 "pool \"pedazos\": at de un handle que no está vivo");
+}
+
+TEST(PoolDeathTest, AtWithANullHandleAborts) {
+    arena memory = make_arena("pool", 4 * kib);
+    pool<piece> p{memory, 2, "nulo"};
+    EXPECT_DEATH(static_cast<void>(p.at(handle<piece>{})), "pool \"nulo\": at de un handle");
 }
 
 // Secuencias al azar de crear y destruir contra un modelo simple: una lista de lo vivo (con

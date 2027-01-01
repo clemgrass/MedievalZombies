@@ -66,7 +66,7 @@ public:
         for (std::uint32_t i = 0; i < store.capacity(); ++i) {
             const piece_handle living = store.handle_at(i);
             if (m_entries[i].m_piece != living && !living.is_null()) {
-                function(*store.get(living));
+                function(store.at(living));
             }
         }
     }
@@ -83,7 +83,7 @@ public:
             if (m_entries[i].m_piece != living) {
                 MZ_ASSERT(m_entries[i].m_piece.is_null(),
                           "caché de pedazos: add_missing antes de drop_dead, en el lugar {}", i);
-                m_entries[i] = {.m_piece = living, .m_value = make(*store.get(living))};
+                m_entries[i] = {.m_piece = living, .m_value = make(store.at(living))};
             }
         }
     }

@@ -8,12 +8,16 @@
 
 #include <cstdint>
 #include <span>
+#include <type_traits>
 
 namespace mz::platform::detail {
 
 inline file failed(file_error error) { return {.m_error = error}; }
 
+// Los bytes del archivo caen directo sobre `out`. Eso solo vale con un tipo trivialmente copiable:
+// con otro sería comportamiento indefinido, y el requires no lo deja compilar.
 template <typename T>
+    requires std::is_trivially_copyable_v<T>
 [[nodiscard]] file_error read_struct(const file &source, std::uint64_t offset, T &out) {
     return read_file_at(source, offset, std::as_writable_bytes(std::span{&out, 1}));
 }

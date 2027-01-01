@@ -95,7 +95,7 @@ ahí, y su comentario inicial dice por qué:
 | `tests/platform/raw_mouse_linux_test.cpp` | Una ventana que no puede capturar el mouse |
 | `tests/renderer/frame_diagram_linux_test.cpp` | La ventana `offscreen`, de donde salen los números del ejemplo del diagrama |
 | `tests/resources/loader_linux_test.cpp` | sysfs, donde un archivo puede decir un tamaño y terminar antes |
-| `tests/tools/cooker_file_test.cpp` | `setrlimit`, con el que se llena el disco a propósito (ADR-0041) |
+| `tests/tools/cooker_file_test.cpp` | `setrlimit`, con el que se llena el disco a propósito. Conserva su nombre porque lo cita el ADR-0041 |
 
 Un test que falla en Windows porque el sistema se comporta distinto no va ahí: se arregla. El caso
 más común es el tamaño de la ventana. La `offscreen` no le da uno a Vulkan, y el swapchain toma el

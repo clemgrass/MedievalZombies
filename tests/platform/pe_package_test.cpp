@@ -1,9 +1,8 @@
 // La búsqueda del paquete en un ejecutable de Windows. Corre también en Linux: el lector no usa
 // nada de Windows, así que aquí lo prueban ASan y la cobertura.
 
-#include "pe_package.h"
-
 #include "mz/platform/file.h"
+#include "mz/platform/pe_package.h"
 #include "mz/test/files.h"
 #include "mz/test/property.h"
 

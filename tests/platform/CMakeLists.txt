@@ -23,8 +23,6 @@ mz_add_test_suite(platform
     # SDL3 directo: los tests de platform inyectan eventos de SDL y miran sus ventanas.
     DEPS engine_platform SDL3::SDL3
 )
-# Los headers internos de platform: pe_package.h no es parte de su interfaz.
-target_include_directories(tests_platform PRIVATE ${PROJECT_SOURCE_DIR}/engine/platform/src)
 
 # Los archivos que escriben los tests.
 set(output_dir ${CMAKE_CURRENT_BINARY_DIR}/output)

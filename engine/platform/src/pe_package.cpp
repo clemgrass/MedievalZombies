@@ -1,4 +1,4 @@
-#include "pe_package.h"
+#include "mz/platform/pe_package.h"
 
 #include "package_section.h"
 

@@ -126,6 +126,51 @@ mz_add_shader_case(missing_glslc
 mz_add_shader_case(missing_validator
     "No se encontró spirv-val.*spirv-tools")
 
+# Lo ya cocinado (cmake/mz_cooked.cmake) y el ejecutable que se publica
+# (cmake/mz_distribution.cmake): los dos módulos que solo usan los presets de la CD.
+function(mz_add_cd_case group mode)
+    add_test(NAME cmake.${group}.${mode}
+        COMMAND ${CMAKE_COMMAND}
+            -DMZ_CMAKE_DIR=${PROJECT_SOURCE_DIR}/cmake
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/cases/cmake.${group}.${mode}
+            -DGENERATOR=${CMAKE_GENERATOR}
+            -DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}
+            -DCXX_COMPILER=${CMAKE_CXX_COMPILER}
+            -DMODE=${mode}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/run_${group}_case.cmake
+    )
+    set_tests_properties(cmake.${group}.${mode} PROPERTIES LABELS cmake)
+    if(ARGN)
+        set_tests_properties(cmake.${group}.${mode} PROPERTIES PASS_REGULAR_EXPRESSION "${ARGN}")
+    endif()
+endfunction()
+
+mz_add_cd_case(cooked copies)
+# CMake pone la ruta, que es larga, en su propia línea.
+mz_add_cd_case(cooked missing "Falta[ \n]+/[^\n]*/assets/mesh\\.vert\\.spv")
+mz_add_cd_case(distribution splits_symbols)
+mz_add_cd_case(distribution off)
+mz_add_cd_case(distribution missing_epoch "MZ_DISTRIBUTION necesita SOURCE_DATE_EPOCH")
+
+# El proyecto real con el preset release, y el compilador de este build: sin tests no busca
+# GoogleTest, y con lo ya cocinado (lo de este mismo build) no busca Blender ni glslc. Los tres
+# se dan como ausentes.
+add_test(NAME cmake.project.release_without_tools
+    COMMAND ${CMAKE_COMMAND}
+        --preset release
+        -S ${PROJECT_SOURCE_DIR}
+        -B ${CMAKE_CURRENT_BINARY_DIR}/cases/cmake.project.release_without_tools
+        -G ${CMAKE_GENERATOR}
+        -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}
+        -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+        -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+        -DCMAKE_DISABLE_FIND_PACKAGE_GTest=ON
+        -DMZ_COOKED_DIR=${PROJECT_BINARY_DIR}
+        -DMZ_BLENDER=/no/existe/blender
+        -DMZ_GLSLC=/no/existe/glslc
+)
+set_tests_properties(cmake.project.release_without_tools PROPERTIES LABELS cmake)
+
 # Vulkan sin enlazar el loader. Con VK_NO_PROTOTYPES, llamar a una función de Vulkan
 # directo no compila: todas pasan por la tabla de engine/gpu. GCC cita el nombre antes del
 # mensaje, con comillas que dependen del locale (ver no_rtti).

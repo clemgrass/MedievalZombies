@@ -7,7 +7,8 @@
 #      comportamiento correcto, así que falla mientras el bug existe.
 #   2. El archivo va en `sources`, y los módulos que prueba en `deps`.
 #   3. mz_add_regression_test(BUG <N> XFAIL): falla esperada, la suite sigue en verde.
-#      SANITIZER si solo falla con un sanitizer encendido (un uso después de liberar).
+#      ASAN si solo falla con ASan encendido (un uso después de liberar), y SANITIZER si
+#      alcanza con UBSan.
 #   4. En el PR que lo arregla, el test pasa de forma inesperada: se quita XFAIL.
 #
 # Un bug que hace caer el proceso (un assert, un segfault) no puede ir directo en el

@@ -30,10 +30,11 @@ para saber de dónde vino cada archivo.
 | [libvorbis](https://xiph.org/vorbis/) | BSD-3-Clause | Codificar la música en Vorbis, solo en el cocinador de assets (ADR-0024) |
 | [libogg](https://xiph.org/ogg/) | BSD-3-Clause | Contenedor Ogg de la música, solo en el cocinador de assets (ADR-0024) |
 | [Tracy](https://github.com/wolfpld/tracy) | BSD-3-Clause | Profiler: el cliente se compila dentro del juego solo en `relwithdebinfo`; no se distribuye (ADR-0021) |
-| [GoogleTest](https://github.com/google/googletest) | BSD-3-Clause | Tests del engine, solo en los ejecutables de tests; no se distribuye (ADR-0011) |
+| [GoogleTest](https://github.com/google/googletest) | BSD-3-Clause | Tests del engine, solo en los ejecutables de tests; en la CD se baja con la versión fijada; no se distribuye (ADR-0011, ADR-0041) |
 | [lavapipe](https://docs.mesa3d.org/drivers/llvmpipe.html) (Mesa) | MIT | Driver de Vulkan por software: los tests de la ventana corren sin GPU y sin pantalla; no se distribuye (ADR-0011) |
 | [Vulkan-Loader](https://github.com/KhronosGroup/Vulkan-Loader) | Apache-2.0 | Carga el driver de Vulkan en los tests; no se distribuye: el juego usa el loader del sistema del jugador, que SDL3 carga en runtime (ADR-0035) |
 | [Blender](https://www.blender.org) | GPL-3.0-or-later | Herramienta: exporta los `.blend` a glTF en el build, con la versión fijada; se baja aparte (tarball oficial con su `sha256`) y no se distribuye (ADR-0017) |
+| [CMake](https://cmake.org) | BSD-3-Clause | Herramienta: configura los builds de la CD, con la versión fijada; se baja aparte (tarball oficial con su `sha256`) y no se distribuye (ADR-0041) |
 | [Vulkan-ValidationLayers](https://github.com/KhronosGroup/Vulkan-ValidationLayers) | Apache-2.0 | Revisa cada llamada a Vulkan en los builds de desarrollo (`debug`) y en sus tests; no se distribuye (ADR-0005) |
 | [shaderc](https://github.com/google/shaderc) | Apache-2.0 | Herramienta: `glslc` compila los shaders a SPIR-V en el build; no se distribuye (ADR-0006) |
 | [SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) | Apache-2.0 | Herramienta: `spirv-val` valida los shaders compilados en los builds de `debug`; no se distribuye (ADR-0006) |

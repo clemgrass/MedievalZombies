@@ -68,11 +68,74 @@
         },
         {
             "name": "release",
-            "displayName": "Release",
+            "displayName": "Release (sin tests: no pide GoogleTest)",
             "inherits": "base",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
+                "CMAKE_BUILD_TYPE": "Release",
+                "BUILD_TESTING": "OFF"
             }
+        },
+        {
+            "name": "cd-base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "MZ_VENDOR_SDL3": "ON",
+                "MZ_VENDOR_VULKAN_HEADERS": "ON"
+            }
+        },
+        {
+            "name": "cd-release",
+            "hidden": true,
+            "inherits": "cd-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_C_FLAGS": "-g -ffile-prefix-map=${sourceDir}=.",
+                "CMAKE_CXX_FLAGS": "-g -ffile-prefix-map=${sourceDir}=.",
+                "MZ_DISTRIBUTION": "ON",
+                "MZ_COOKED_DIR": "${sourceDir}/build/release",
+                "BUILD_TESTING": "OFF"
+            }
+        },
+        {
+            "name": "cd-sniper",
+            "hidden": true,
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "gcc-14",
+                "CMAKE_CXX_COMPILER": "g++-14"
+            }
+        },
+        {
+            "name": "cd-linux",
+            "displayName": "CD: la release de Linux, en sniper (tools/cd/build.sh)",
+            "inherits": ["cd-release", "cd-sniper"],
+            "cacheVariables": {
+                "CMAKE_EXE_LINKER_FLAGS": "-static-libstdc++ -static-libgcc"
+            }
+        },
+        {
+            "name": "cd-linux-debug",
+            "displayName": "CD: los tests de Linux, en sniper, con UBSan y sin ASan (tools/cd/build.sh)",
+            "inherits": ["cd-base", "cd-sniper"],
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_STANDARD_LIBRARIES": "-ldl -lpthread",
+                "MZ_VENDOR_GTEST": "ON",
+                "MZ_COOKED_DIR": "${sourceDir}/build/debug",
+                "MZ_SANITIZE": "ON",
+                "MZ_SANITIZE_ADDRESS": "OFF",
+                "MZ_VULKAN_VALIDATION": "ON",
+                "MZ_FUNCTION_TRACE": "ON",
+                "MZ_INPUT_TRACE": "ON",
+                "MZ_CVARS": "ON"
+            }
+        },
+        {
+            "name": "cd-windows",
+            "displayName": "CD: la release de Windows, con llvm-mingw (tools/cd/build.sh)",
+            "inherits": "cd-release",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-mingw.cmake"
         }
     ],
     "buildPresets": [
@@ -81,7 +144,9 @@
         { "name": "coverage", "configurePreset": "coverage" },
         { "name": "coverage-report", "configurePreset": "coverage", "targets": ["coverage"] },
         { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo" },
-        { "name": "release", "configurePreset": "release" }
+        { "name": "release", "configurePreset": "release" },
+        { "name": "cd-linux", "configurePreset": "cd-linux" },
+        { "name": "cd-linux-debug", "configurePreset": "cd-linux-debug" }
     ],
     "testPresets": [
         {
@@ -93,7 +158,23 @@
         { "name": "debug", "inherits": "base", "configurePreset": "debug" },
         { "name": "debug-gcc", "inherits": "base", "configurePreset": "debug-gcc" },
         { "name": "relwithdebinfo", "inherits": "base", "configurePreset": "relwithdebinfo" },
-        { "name": "release", "inherits": "base", "configurePreset": "release" }
+        {
+            "name": "cd-linux-debug",
+            "displayName": "Lo que corre en sniper: sin ventanas ni Vulkan",
+            "inherits": "base",
+            "configurePreset": "cd-linux-debug",
+            "filter": { "exclude": { "label": "^(asan|gpu|platform|renderer)$" } }
+        },
+        {
+            "name": "cd-linux-ubsan",
+            "displayName": "Que UBSan esté encendido: si no queda ningún test suyo, falla",
+            "inherits": "base",
+            "configurePreset": "cd-linux-debug",
+            "filter": {
+                "include": { "label": "^sanitizer$" },
+                "exclude": { "label": "^asan$" }
+            }
+        }
     ],
     "workflowPresets": [
         {
@@ -137,6 +218,31 @@
             "steps": [
                 { "type": "configure", "name": "release" },
                 { "type": "build", "name": "release" }
+            ]
+        },
+        {
+            "name": "cd-linux",
+            "displayName": "CD, Linux: configurar y compilar la release",
+            "steps": [
+                { "type": "configure", "name": "cd-linux" },
+                { "type": "build", "name": "cd-linux" }
+            ]
+        },
+        {
+            "name": "cd-linux-debug",
+            "displayName": "CD, Linux: configurar, compilar y probar con UBSan",
+            "steps": [
+                { "type": "configure", "name": "cd-linux-debug" },
+                { "type": "build", "name": "cd-linux-debug" },
+                { "type": "test", "name": "cd-linux-ubsan" },
+                { "type": "test", "name": "cd-linux-debug" }
+            ]
+        },
+        {
+            "name": "cd-windows",
+            "displayName": "CD, Windows: configurar la release",
+            "steps": [
+                { "type": "configure", "name": "cd-windows" }
             ]
         }
     ]

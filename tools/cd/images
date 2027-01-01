@@ -1,0 +1,10 @@
+# Las imágenes donde compila la CD, una línea nombre=imagen@digest. Las lee tools/cd/build.sh.
+#
+# Van por digest y no por tag: un tag se puede mover a otra imagen, y el digest es el hash del
+# contenido. Otra imagen trae otro compilador, y con otro compilador cambian los bytes del
+# ejecutable. La guía para cambiarlas está en docs/process/cd.md.
+
+# El SDK del Steam Linux Runtime 3.0 (3.0.20261021.266025): glibc 2.31, GCC 14.2.0, ld 2.35.2.
+sniper=registry.gitlab.steamos.cloud/steamrt/sniper/sdk@sha256:bb30053d3cd19d35c76ae69b2790dbaa1430448006f8240cb6d7e723f2d1940e
+# llvm-mingw sobre Ubuntu 24.04: Clang y lld 23.1.5.
+llvm-mingw=mstorsjo/llvm-mingw@sha256:b2a697af8fc50c5cc56011143453d02168ccfcff635d12ca76a1c363f5f6b0c6

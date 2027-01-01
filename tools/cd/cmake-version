@@ -1,0 +1,8 @@
+# El CMake de los builds de la CD, y el sha256 de su tarball oficial para Linux
+# (cmake-<versión>-linux-x86_64.tar.gz). tools/cd/install-cmake.sh lo baja de las releases de
+# Kitware en GitHub y falla si el sha256 no coincide. La guía para cambiarlo está en
+# docs/process/cd.md.
+#
+# Una línea clave=valor por dato. Se lee como texto, nunca con source.
+version=4.4.4
+sha256=e5bb807f7728cb60cd8b27ebc97a2edb469b68655f21e844a600c3575b76f5bb

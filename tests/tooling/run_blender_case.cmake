@@ -25,7 +25,8 @@ set(tarball ${WORK_DIR}/mirror/Blender5.2/${name}.tar.xz)
 file(REMOVE_RECURSE ${WORK_DIR})
 
 # El script calcula la carpeta del pin desde su propia ubicación: tools/ci/.
-file(COPY ${TOOLS_DIR}/install-blender.sh ${TOOLS_DIR}/blender.sh
+file(COPY
+    ${TOOLS_DIR}/install-blender.sh ${TOOLS_DIR}/pinned-tarball.sh ${TOOLS_DIR}/blender.sh
     DESTINATION ${WORK_DIR}/tools/ci)
 
 # El tarball falso, con la misma carpeta de primer nivel que el oficial.

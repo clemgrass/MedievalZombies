@@ -25,24 +25,37 @@
 #
 # Un warning de glslc es un error en todas, también con --compile-no-warning-as-error, que es
 # solo para el C++.
+#
+# Con MZ_COOKED_DIR (cmake/mz_cooked.cmake) los .spv se copian de otro build, y no hace falta
+# ninguna de las dos herramientas.
 
 include_guard(GLOBAL)
 
-find_program(MZ_GLSLC glslc DOC "El compilador de GLSL a SPIR-V")
-if(NOT MZ_GLSLC)
-    message(FATAL_ERROR "No se encontró glslc (en Arch, el paquete shaderc).\n"
-        "El build lo necesita para compilar los shaders.")
-endif()
+include(${CMAKE_CURRENT_LIST_DIR}/mz_cooked.cmake)
 
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    find_program(MZ_SPIRV_VAL spirv-val DOC "El validador de SPIR-V, solo en Debug")
-    if(NOT MZ_SPIRV_VAL)
-        message(FATAL_ERROR "No se encontró spirv-val (en Arch, el paquete spirv-tools).\n"
-            "El build de Debug lo necesita para validar los shaders.")
+if(NOT MZ_COOKED_DIR)
+    find_program(MZ_GLSLC glslc DOC "El compilador de GLSL a SPIR-V")
+    if(NOT MZ_GLSLC)
+        message(FATAL_ERROR "No se encontró glslc (en Arch, el paquete shaderc).\n"
+            "El build lo necesita para compilar los shaders.")
+    endif()
+
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        find_program(MZ_SPIRV_VAL spirv-val DOC "El validador de SPIR-V, solo en Debug")
+        if(NOT MZ_SPIRV_VAL)
+            message(FATAL_ERROR "No se encontró spirv-val (en Arch, el paquete spirv-tools).\n"
+                "El build de Debug lo necesita para validar los shaders.")
+        endif()
     endif()
 endif()
 
 function(mz_compile_shaders target)
+    if(MZ_COOKED_DIR)
+        list(TRANSFORM ARGN APPEND .spv OUTPUT_VARIABLE files)
+        _mz_copy_cooked(${target} ${files})
+        return()
+    endif()
+
     # El destino va siempre: por defecto, glslc escribe SPIR-V 1.0, el de Vulkan 1.0.
     set(environment vulkan1.3)
 

@@ -17,12 +17,30 @@
 # El cocinador es el target mz_cook, que tiene que existir antes de llamar a la función. Un
 # proyecto sin ese target (los proyectos de prueba de tests/tools/) da en
 # MZ_COOK_EXECUTABLE la ruta de un mz_cook ya compilado.
+#
+# Con MZ_COOKED_DIR (cmake/mz_cooked.cmake) nada de esto corre: los dos archivos de cada .blend
+# se copian de otro build, sin Blender ni cocinador.
 
 include_guard(GLOBAL)
 
-include(${CMAKE_CURRENT_LIST_DIR}/mz_blender.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/mz_cooked.cmake)
+if(NOT MZ_COOKED_DIR)
+    include(${CMAKE_CURRENT_LIST_DIR}/mz_blender.cmake)
+endif()
 
 function(mz_cook_blend target)
+    if(MZ_COOKED_DIR)
+        set(files)
+        foreach(blend IN LISTS ARGN)
+            foreach(extension IN ITEMS .glb .mzasset)
+                cmake_path(REPLACE_EXTENSION blend LAST_ONLY ${extension} OUTPUT_VARIABLE file)
+                list(APPEND files ${file})
+            endforeach()
+        endforeach()
+        _mz_copy_cooked(${target} ${files})
+        return()
+    endif()
+
     # Con el nombre del target en DEPENDS, CMake lo compila antes, y recocina cuando cambia. En
     # COMMAND va su ruta: el nombre solo sirve como primera palabra, y con cobertura no lo es.
     if(TARGET mz_cook)

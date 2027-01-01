@@ -59,14 +59,25 @@ tapa nada en ninguna máquina se borra.
 ### Cómo funciona
 
 CMake incrusta la lista en `sanitizer_support.cpp` (desde
-`tools/sanitizers/sanitizer_support.cpp.in`), que solo existe con `MZ_SANITIZE` y se
-enlaza a cada ejecutable. Define dos cosas:
+`tools/sanitizers/sanitizer_support.cpp.in`), que solo existe con ASan (`MZ_SANITIZE` y
+`MZ_SANITIZE_ADDRESS`) y se enlaza a cada ejecutable. Define dos cosas:
 
 - `__lsan_default_suppressions()`, la función que LSan llama al arrancar para leer las
   supresiones compiladas;
 - un constructor que corre antes de `main` y pone
   `VK_LOADER_DISABLE_DYNAMIC_LIBRARY_UNLOADING=1`, para que el loader de Vulkan no
   descargue sus drivers antes de que LSan reporte.
+
+## Un test que necesita un *sanitizer*
+
+El nombre de la suite le da su etiqueta de CTest (`cmake/mz_testing.cmake`):
+
+| La suite termina en | Etiquetas | Dónde corre |
+|---|---|---|
+| `AsanDeathTest` | `sanitizer` y `asan` | Donde hay ASan: `debug` y `debug-gcc` |
+| `SanitizerDeathTest` | `sanitizer` | También con UBSan solo, en la CD de Linux ([cd.md](cd.md#ubsan-sin-asan)) |
+
+Ninguno de los dos corre bajo Wine, que no tiene *sanitizers*.
 
 ## Los tests de Vulkan
 

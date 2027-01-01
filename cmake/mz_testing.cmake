@@ -9,12 +9,15 @@
 #   Vec3Test               -> unit
 #   Vec3Property           -> property            (termina en Property)
 #   ArenaSanitizerDeathTest -> unit;sanitizer     (termina en SanitizerDeathTest)
+#   ArenaAsanDeathTest     -> unit;sanitizer;asan (termina en AsanDeathTest)
 #
 # `sanitizer` marca los tests que solo pasan con un sanitizer encendido; la suite sin
-# sanitizers (Windows bajo Wine) los excluye con `ctest -LE sanitizer`. Una suite que no
-# sigue ninguna convención queda como `unit`: ningún test queda sin registrar.
+# sanitizers (Windows bajo Wine) los excluye con `ctest -LE sanitizer`. `asan` marca, entre
+# esos, los que dependen de ASan: el build con UBSan solo (el preset cd-linux-debug) excluye
+# nada más que esos. Una suite que no sigue ninguna convención queda como `unit`: ningún test
+# queda sin registrar.
 #
-#   mz_add_regression_test(BUG <N> [XFAIL] [SANITIZER])
+#   mz_add_regression_test(BUG <N> [XFAIL] [SANITIZER] [ASAN])
 #
 # Registra el test de regresión del bug #N, que vive en el ejecutable tests_regression,
 # como regression.bug<N>, más regression.bug<N>.selected, que comprueba que el filtro
@@ -25,9 +28,7 @@ include_guard(GLOBAL)
 
 include(GoogleTest)
 include(${CMAKE_CURRENT_LIST_DIR}/mz_flags.cmake)
-
-# 1.18: la primera versión con --gtest_fail_if_no_test_selected (mz_add_regression_test).
-find_package(GTest 1.18 REQUIRED)
+include(${CMAKE_CURRENT_LIST_DIR}/mz_gtest.cmake)
 
 # Los ejecutables de tests, para el reporte de cobertura.
 set_property(GLOBAL PROPERTY MZ_TEST_EXECUTABLES "")
@@ -76,19 +77,23 @@ function(mz_add_test_suite module)
     mz_add_test_executable(${target} SOURCES ${arg_SOURCES} DEPS ${arg_DEPS})
 
     # Una llamada por tipo, cada una con su filtro de GoogleTest (positivo-negativo). Los
-    # tres filtros no se pisan y entre los tres cubren todo. PRE_TEST lista los tests al
+    # cuatro filtros no se pisan y entre los cuatro cubren todo. PRE_TEST lista los tests al
     # correr CTest, no al compilar: un test que se cae al listarse no rompe el build.
     set(property_filter "*Property.*")
     set(sanitizer_filter "*SanitizerDeathTest.*")
-    foreach(kind IN ITEMS property sanitizer unit)
+    set(asan_filter "*AsanDeathTest.*")
+    foreach(kind IN ITEMS property sanitizer asan unit)
         if(kind STREQUAL "property")
-            set(filter "${property_filter}-${sanitizer_filter}")
+            set(filter "${property_filter}-${sanitizer_filter}:${asan_filter}")
             set(labels ${module} property)
         elseif(kind STREQUAL "sanitizer")
             set(filter "${sanitizer_filter}")
             set(labels ${module} unit sanitizer)
+        elseif(kind STREQUAL "asan")
+            set(filter "${asan_filter}")
+            set(labels ${module} unit sanitizer asan)
         else()
-            set(filter "-${property_filter}:${sanitizer_filter}")
+            set(filter "-${property_filter}:${sanitizer_filter}:${asan_filter}")
             set(labels ${module} unit)
         endif()
         gtest_discover_tests(${target}
@@ -152,7 +157,7 @@ function(mz_add_coverage_target)
 endfunction()
 
 function(mz_add_regression_test)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "XFAIL;SANITIZER" "BUG" "")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "XFAIL;SANITIZER;ASAN" "BUG" "")
     if(NOT arg_BUG MATCHES "^[0-9]+$")
         message(FATAL_ERROR "mz_add_regression_test: BUG tiene que ser el número del issue.")
     endif()
@@ -168,8 +173,11 @@ function(mz_add_regression_test)
         COMMAND tests_regression --gtest_filter=Bug${arg_BUG}_*
             --gtest_fail_if_no_test_selected)
     set(labels regression)
-    if(arg_SANITIZER)
+    if(arg_SANITIZER OR arg_ASAN)
         list(APPEND labels sanitizer)
+    endif()
+    if(arg_ASAN)
+        list(APPEND labels asan)
     endif()
     set_tests_properties(${test_name} PROPERTIES LABELS "${labels}")
     if(arg_XFAIL)

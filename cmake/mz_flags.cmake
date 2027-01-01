@@ -43,7 +43,8 @@ target_compile_options(mz_engine_flags INTERFACE
 # las dos van tanto al compilar como al enlazar: el runtime de cada una se enlaza en el
 # ejecutable. Los targets existen siempre y quedan vacíos con la opción apagada, para que
 # quien los enlaza no tenga que preguntar.
-option(MZ_SANITIZE "Compilar el código propio con ASan y UBSan" OFF)
+option(MZ_SANITIZE "Compilar el código propio con UBSan y, salvo que se apague, con ASan" OFF)
+option(MZ_SANITIZE_ADDRESS "Con MZ_SANITIZE, incluir ASan. Apagada, queda UBSan solo" ON)
 option(MZ_COVERAGE "Compilar el código propio con la cobertura de Clang" OFF)
 
 if(MZ_SANITIZE AND MZ_COVERAGE)
@@ -56,16 +57,24 @@ endif()
 # punteros nulos, desalineados…). UBSan solo informa y deja seguir, salvo con
 # -fno-sanitize-recover, que hace que cualquier error aborte el proceso. Los frame
 # pointers dan stack traces completos en los reportes.
+#
+# MZ_SANITIZE_ADDRESS=OFF es para el SDK de sniper, donde ASan no funciona con GCC 14: un
+# programa correcto de una línea se cae al arrancar.
 add_library(mz_sanitizers INTERFACE)
 if(MZ_SANITIZE)
     set(sanitize_flags
-        -fsanitize=address,undefined
+        -fsanitize=undefined
         -fno-sanitize-recover=all
         -fno-omit-frame-pointer
     )
+    if(MZ_SANITIZE_ADDRESS)
+        list(PREPEND sanitize_flags -fsanitize=address)
+    endif()
     target_compile_options(mz_sanitizers INTERFACE ${sanitize_flags})
     target_link_options(mz_sanitizers INTERFACE ${sanitize_flags})
+endif()
 
+if(MZ_SANITIZE AND MZ_SANITIZE_ADDRESS)
     # El soporte de los sanitizers que va dentro de cada ejecutable (lo enlazan
     # mz_add_module y mz_add_test_executable): las supresiones de LSan para las fugas de
     # terceros, y los drivers de Vulkan cargados hasta el final para que LSan los

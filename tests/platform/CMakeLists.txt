@@ -1,6 +1,7 @@
 mz_add_test_suite(platform
     SOURCES
         context_test.cpp
+        embedded_package_test.cpp
         file_test.cpp
         input_test.cpp
         key_test.cpp
@@ -16,3 +17,9 @@ mz_add_test_suite(platform
 set(output_dir ${CMAKE_CURRENT_BINARY_DIR}/output)
 file(MAKE_DIRECTORY ${output_dir})
 target_compile_definitions(tests_platform PRIVATE MZ_PLATFORM_OUTPUT="${output_dir}")
+
+# Lo que busca embedded_package_test.cpp en su propio ejecutable. No es un paquete de verdad:
+# platform no mira qué hay adentro.
+set(embedded_file ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/embedded.txt)
+mz_embed_package(tests_platform ${embedded_file})
+target_compile_definitions(tests_platform PRIVATE MZ_EMBEDDED_FILE="${embedded_file}")

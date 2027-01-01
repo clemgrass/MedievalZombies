@@ -37,8 +37,10 @@ inline std::vector<std::byte> read_file(const std::string &path) {
 // Escribe el archivo entero, pisando el que hubiera. false si no se pudo.
 inline bool write_file(const std::string &path, std::span<const std::byte> bytes) {
     const file_ptr file{std::fopen(path.c_str(), "wb")};
+    // Sin bytes, data() puede ser nulo, y fwrite no lo acepta ni con tamaño 0.
     return file != nullptr &&
-           std::fwrite(bytes.data(), 1, bytes.size(), file.get()) == bytes.size() &&
+           (bytes.empty() ||
+            std::fwrite(bytes.data(), 1, bytes.size(), file.get()) == bytes.size()) &&
            std::fflush(file.get()) == 0;
 }
 

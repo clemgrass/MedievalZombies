@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
@@ -77,16 +78,39 @@ TEST(ReadFileAtTest, RangePastTheEndIsEndOfFile) {
     ASSERT_EQ(source.m_error, file_error::none);
     std::array<std::byte, 2> out{};
     EXPECT_EQ(read_file_at(source, 4, out), file_error::end_of_file);
+    // Con este offset, sumarle el largo da la vuelta a los 64 bits y parecería caber.
+    EXPECT_EQ(read_file_at(source, ~std::uint64_t{0}, out), file_error::end_of_file);
     close_file(source);
 }
 
-// 2^63 no cabe en el offset con signo del sistema.
-TEST(ReadFileAtTest, OffsetTheSystemRejectsIsAReadError) {
-    const file source = open_file(written("bad_offset.bin").c_str());
+// El archivo se acorta después de abrirlo: el tamaño que se vio ya no vale.
+TEST(ReadFileAtTest, FileCutAfterOpeningIsEndOfFile) {
+    const std::string path = written("cut.bin");
+    const file source = open_file(path.c_str());
     ASSERT_EQ(source.m_error, file_error::none);
-    std::array<std::byte, 1> out{};
-    EXPECT_EQ(read_file_at(source, std::uint64_t{1} << 63U, out), file_error::read_failed);
+    std::filesystem::resize_file(path, 4);
+    std::array<std::byte, 2> out{};
+    EXPECT_EQ(read_file_at(source, 3, out), file_error::end_of_file);
     close_file(source);
+}
+
+// Un tramo de un archivo: los offsets se cuentan desde su inicio, y termina donde dice, aunque
+// el archivo siga.
+TEST(ReadFileAtTest, PartOfAFileHasItsOwnStartAndEnd) {
+    const file whole = open_file(written("part.bin").c_str());
+    ASSERT_EQ(whole.m_error, file_error::none);
+    const file part{.m_handle = whole.m_handle, .m_start = 1, .m_size = 3};
+    std::array<std::byte, 2> out{};
+    EXPECT_EQ(read_file_at(part, 1, out), file_error::none);
+    EXPECT_EQ(out, (std::array{content[2], content[3]}));
+    EXPECT_EQ(read_file_at(part, 2, out), file_error::end_of_file);
+    close_file(whole);
+}
+
+// El sistema no puede leer de un descriptor que no existe.
+TEST(ReadFileAtTest, ReadTheSystemRejectsIsAReadError) {
+    std::array<std::byte, 1> out{};
+    EXPECT_EQ(read_file_at(file{.m_size = 1}, 0, out), file_error::read_failed);
 }
 
 // Ni el camino bueno ni los de error dejan un descriptor abierto. La carpeta es el caso que se

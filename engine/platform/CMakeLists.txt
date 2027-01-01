@@ -1,6 +1,7 @@
 mz_add_module(engine_platform LAYER platform
     SOURCES
         src/context_sdl.cpp
+        src/embedded_package_linux.cpp
         src/file_linux.cpp
         src/key_sdl.cpp
         src/memory_linux.cpp

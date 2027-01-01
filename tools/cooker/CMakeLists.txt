@@ -18,3 +18,15 @@ mz_add_module(mz_cook LAYER tool EXECUTABLE
     SOURCES main.cpp
     PRIVATE_DEPS tools_cooker
 )
+
+# El empaquetador va en otra biblioteca y otro ejecutable: un cambio en mz_cook recocina todos los
+# assets, y cómo se arma el paquete no cambia ninguno.
+mz_add_module(tools_packer LAYER tool
+    SOURCES src/package.cpp
+    PUBLIC_DEPS tools_cooker engine_core
+)
+
+mz_add_module(mz_pack LAYER tool EXECUTABLE
+    SOURCES pack_main.cpp
+    PRIVATE_DEPS tools_packer
+)

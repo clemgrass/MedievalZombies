@@ -2,6 +2,7 @@
 #include "mz/core/asset_format.h"
 #include "mz/core/package_format.h"
 #include "mz/core/region.h"
+#include "mz/platform/embedded_package.h"
 #include "mz/platform/file.h"
 #include "mz/resources/loader.h"
 #include "mz/test/diagram_example.h"
@@ -101,9 +102,13 @@ void expect_load_error(const loader &source, std::string_view name, load_error e
     EXPECT_EQ(memory.used(), 100U);
 }
 
+auto open_package_at(const std::string &path, arena &memory) {
+    return loader::open_package(mz::platform::open_file(path.c_str()), memory);
+}
+
 void expect_open_error(const std::string &path, load_error expected) {
     arena memory = make_arena();
-    const auto source = loader::open_package(path.c_str(), memory);
+    const auto source = open_package_at(path, memory);
     ASSERT_FALSE(source.has_value());
     EXPECT_EQ(source.error(), expected);
     EXPECT_EQ(memory.used(), 0U);
@@ -151,7 +156,7 @@ TEST(LooseLoaderTest, LeavesNoOpenDescriptors) {
 
 TEST(PackageLoaderTest, LoadsEachAssetByItsName) {
     arena memory = make_arena();
-    const auto source = loader::open_package(two_asset_package("two.mzpack").c_str(), memory);
+    const auto source = open_package_at(two_asset_package("two.mzpak"), memory);
     ASSERT_TRUE(source.has_value());
     EXPECT_EQ(vertices_of(source.value().load("b.mzasset", memory)), copy_of(payload_b));
     EXPECT_EQ(vertices_of(source.value().load("a.mzasset", memory)), copy_of(payload_a));
@@ -159,7 +164,7 @@ TEST(PackageLoaderTest, LoadsEachAssetByItsName) {
 
 TEST(PackageLoaderTest, NameThatIsNotInThePackageIsNotFound) {
     arena memory = make_arena();
-    const auto source = loader::open_package(two_asset_package("absent.mzpack").c_str(), memory);
+    const auto source = open_package_at(two_asset_package("absent.mzpak"), memory);
     ASSERT_TRUE(source.has_value());
     expect_load_error(source.value(), "c.mzasset", file_error::not_found);
 }
@@ -167,10 +172,9 @@ TEST(PackageLoaderTest, NameThatIsNotInThePackageIsNotFound) {
 // El paquete es válido, y lo que hay adentro de la entrada no.
 TEST(PackageLoaderTest, BrokenAssetInsideIsAnError) {
     arena memory = make_arena();
-    const auto source = loader::open_package(
-        written_package("broken.mzpack",
-                        std::array{package_input{.m_name = "a.mzasset", .m_bytes = payload_a}})
-            .c_str(),
+    const auto source = open_package_at(
+        written_package("broken.mzpak",
+                        std::array{package_input{.m_name = "a.mzasset", .m_bytes = payload_a}}),
         memory);
     ASSERT_TRUE(source.has_value());
     expect_load_error(source.value(), "a.mzasset", asset_error::too_small);
@@ -178,16 +182,16 @@ TEST(PackageLoaderTest, BrokenAssetInsideIsAnError) {
 
 // El archivo se corta después de abrirlo, cuando la tabla ya se validó.
 TEST(PackageLoaderTest, PackageCutAfterOpeningIsAnError) {
-    const std::string path = two_asset_package("cut.mzpack");
+    const std::string path = two_asset_package("cut.mzpak");
     arena memory = make_arena();
-    const auto source = loader::open_package(path.c_str(), memory);
+    const auto source = open_package_at(path, memory);
     ASSERT_TRUE(source.has_value());
     std::filesystem::resize_file(path, std::filesystem::file_size(path) - 1);
     expect_load_error(source.value(), "b.mzasset", file_error::end_of_file);
 }
 
 TEST(PackageLoaderTest, MissingPackageIsNotFound) {
-    expect_open_error(output_path("missing.mzpack"), file_error::not_found);
+    expect_open_error(output_path("missing.mzpak"), file_error::not_found);
 }
 
 TEST(PackageLoaderTest, PackageThatEndsEarlyIsAnError) {
@@ -196,18 +200,18 @@ TEST(PackageLoaderTest, PackageThatEndsEarlyIsAnError) {
 }
 
 TEST(PackageLoaderTest, TruncatedPackageIsAnError) {
-    const std::string path = two_asset_package("truncated.mzpack");
+    const std::string path = two_asset_package("truncated.mzpak");
     std::filesystem::resize_file(path, std::filesystem::file_size(path) - 1);
     expect_open_error(path, package_error::size_mismatch);
 }
 
 // Un descriptor mientras vive, también después de moverlo, y ninguno al destruirlo.
 TEST(PackageLoaderTest, KeepsOneDescriptorWhileItLives) {
-    const std::string path = two_asset_package("lifetime.mzpack");
+    const std::string path = two_asset_package("lifetime.mzpak");
     arena memory = make_arena();
     const std::ptrdiff_t before = mz::test::open_descriptors();
     {
-        auto opened = loader::open_package(path.c_str(), memory);
+        auto opened = open_package_at(path, memory);
         ASSERT_TRUE(opened.has_value());
         const loader moved{std::move(opened).value()};
         EXPECT_EQ(mz::test::open_descriptors(), before + 1);
@@ -217,7 +221,7 @@ TEST(PackageLoaderTest, KeepsOneDescriptorWhileItLives) {
 }
 
 TEST(PackageLoaderTest, RejectedPackageLeavesNoOpenDescriptors) {
-    const std::string path = output_path("rejected.mzpack");
+    const std::string path = output_path("rejected.mzpak");
     ASSERT_TRUE(mz::test::write_file(path, payload_a));
     const std::ptrdiff_t before = mz::test::open_descriptors();
     expect_open_error(path, package_error::too_small);
@@ -244,18 +248,11 @@ TEST(CookedModelsTest, LoadFromTheCookedFolder) {
     }
 }
 
-// El mismo nombre da los mismos bytes por los dos caminos.
-TEST(CookedModelsTest, AreTheSameFromAPackage) {
-    std::array<bytes, models.size()> files;
-    std::array<package_input, models.size()> inputs;
-    for (std::size_t i = 0; i < models.size(); ++i) {
-        files.at(i) = mz::test::read_file(std::string{mz::resources::cooked_folder} + "/" +
-                                          std::string{models.at(i)});
-        inputs.at(i) = {.m_name = models.at(i), .m_bytes = files.at(i)};
-    }
+// El mismo nombre da los mismos bytes por los dos caminos. El paquete es el del juego, el que arma
+// el build, y va dentro del ejecutable de estos tests: es lo que hace el juego en Release.
+TEST(CookedModelsTest, AreTheSameFromThePackageInTheExecutable) {
     arena memory = make_arena();
-    const auto packed =
-        loader::open_package(written_package("models.mzpack", inputs).c_str(), memory);
+    const auto packed = loader::open_package(mz::platform::open_own_package(), memory);
     ASSERT_TRUE(packed.has_value());
     const loader loose{mz::resources::cooked_folder};
     for (const std::string_view name : models) {
@@ -271,7 +268,7 @@ TEST(CookedModelsTest, AreTheSameFromAPackage) {
 
 // El paquete de dos assets, del que se carga el segundo.
 TEST(ResourcesDiagramTest, WritesTheDiagramExample) {
-    const std::string path = two_asset_package("diagram.mzpack");
+    const std::string path = two_asset_package("diagram.mzpak");
     const bytes file = mz::test::read_file(path);
     const auto table = mz::core::read_package(file, file.size());
     ASSERT_TRUE(table.has_value());
@@ -283,7 +280,7 @@ TEST(ResourcesDiagramTest, WritesTheDiagramExample) {
     }
 
     arena memory = make_arena();
-    const auto source = loader::open_package(path.c_str(), memory);
+    const auto source = open_package_at(path, memory);
     ASSERT_TRUE(source.has_value());
     const std::size_t table_bytes = memory.used();
     const auto asset = source.value().load("b.mzasset", memory);

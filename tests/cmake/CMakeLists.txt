@@ -126,6 +126,33 @@ mz_add_shader_case(missing_glslc
 mz_add_shader_case(missing_validator
     "No se encontró spirv-val.*spirv-tools")
 
+# El paquete que va dentro del ejecutable en Release (cmake/mz_package.cmake), con el mz_pack de
+# este build.
+function(mz_add_package_case mode)
+    add_test(NAME cmake.package.${mode}
+        COMMAND ${CMAKE_COMMAND}
+            -DMZ_CMAKE_DIR=${PROJECT_SOURCE_DIR}/cmake
+            -DPACK=$<TARGET_FILE:mz_pack>
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/cases/cmake.package.${mode}
+            -DGENERATOR=${CMAKE_GENERATOR}
+            -DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}
+            -DC_COMPILER=${CMAKE_C_COMPILER}
+            -DOBJCOPY=${CMAKE_OBJCOPY}
+            -DMODE=${mode}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/run_package_case.cmake
+    )
+    set_tests_properties(cmake.package.${mode} PROPERTIES LABELS cmake)
+    if(ARGN)
+        set_tests_properties(cmake.package.${mode} PROPERTIES PASS_REGULAR_EXPRESSION "${ARGN}")
+    endif()
+endfunction()
+
+mz_add_package_case(embeds)
+mz_add_package_case(missing_tool "mz_package\\(game_package\\): falta el target mz_pack")
+mz_add_package_case(missing_resource
+    "game\\.mzpak: [^\n]*/models/no_existe\\.mzasset: no se pudo leer este recurso")
+mz_add_package_case(usage "Uso: mz_pack <salida\\.mzpak> <carpeta> <recurso>")
+
 # Lo ya cocinado (cmake/mz_cooked.cmake) y el ejecutable que se publica
 # (cmake/mz_distribution.cmake): los dos módulos que solo usan los presets de la CD.
 function(mz_add_cd_case group mode)

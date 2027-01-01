@@ -22,9 +22,10 @@ mz_add_test_suite(tools
         cooker_file_test.cpp
         cooker_manifold_test.cpp
         cooker_mesh_test.cpp
+        cooker_package_test.cpp
         cooker_slicing_test.cpp
         m3_assets_test.cpp
-    DEPS tools_cooker
+    DEPS tools_cooker tools_packer
 )
 set(output_dir ${CMAKE_CURRENT_BINARY_DIR}/cooker_output)
 file(MAKE_DIRECTORY ${output_dir})

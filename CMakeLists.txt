@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.29)
 
-# C entra porque varias dependencias están escritas en C.
+# C entra porque varias dependencias están escritas en C. El ensamblador (ASM), por
+# cmake/mz_package.S.in, que mete el paquete en el ejecutable.
 project(MedievalZombies
     VERSION 0.0.0
     DESCRIPTION "Videojuego 3D con engine propio y corte de mallas en tiempo real"
-    LANGUAGES C CXX
+    LANGUAGES C CXX ASM
 )
 
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
@@ -14,6 +15,7 @@ include(mz_vulkan)
 include(mz_tracy)
 include(mz_cook)
 include(mz_shaders)
+include(mz_package)
 include(mz_distribution)
 
 # La opción es la de CMake (la que declara su módulo CTest), pero sin ese módulo, que además

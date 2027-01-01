@@ -16,6 +16,11 @@ mz_add_module(game LAYER game EXECUTABLE
 target_compile_definitions(game PRIVATE MZ_INPUT_TRACE=$<BOOL:${MZ_INPUT_TRACE}>)
 # Los modelos que lee al arrancar: compilar solo el juego también los cocina.
 add_dependencies(game assets)
+# En Release van adentro, en un paquete, y el juego es un solo archivo. En los demás presets los
+# lee sueltos de la carpeta del build: cambiar un modelo no vuelve a enlazar el juego.
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    mz_embed_package(game ${PROJECT_BINARY_DIR}/assets/game.mzpak)
+endif()
 mz_embed_shaders(game HEADER embedded_shaders.h NAMESPACE mz::game
     mesh.frag
     mesh.vert

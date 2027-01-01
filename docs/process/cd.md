@@ -9,7 +9,8 @@ va a usar.
 ## Compilar
 
 Hace falta Docker. Las imágenes no tienen Blender ni `glslc`, así que los modelos y los shaders se
-cocinan antes, en la máquina:
+cocinan antes, en la máquina. El target `assets` incluye el paquete que va dentro del ejecutable
+(`game.mzpak`):
 
 ```sh
 cmake --preset release && cmake --build --preset release --target assets shaders
@@ -18,7 +19,7 @@ tools/cd/build.sh cd-linux
 
 | Preset | Imagen | Qué hace |
 |---|---|---|
-| `cd-linux` | *sniper*, GCC 14 | Compila la release. Después `check-linux.sh` revisa que el ejecutable solo dependa de la glibc, no lleve símbolos ni guarde la ruta del repo |
+| `cd-linux` | *sniper*, GCC 14 | Compila la release. Después `check-linux.sh` revisa que el ejecutable solo dependa de la glibc, lleve adentro los recursos, no lleve símbolos ni guarde la ruta del repo |
 | `cd-linux-debug` | *sniper*, GCC 14 | Compila con UBSan y corre los tests que no usan ventanas ni Vulkan. Toma lo cocinado de `build/debug`: antes hay que compilar el preset `debug` |
 | `cd-windows` | llvm-mingw | Configura la release, y prueba el *toolchain file* con un programa mínimo bajo Wine. Compilar el juego llega con #141 |
 

@@ -129,11 +129,14 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   `.mzasset` con `mz_cook` (ADR-0017), y `mz_compile_shaders` (`cmake/mz_shaders.cmake`),
   que compila cada shader con `glslc` y en `debug` lo valida con `spirv-val`, junto a
   `mz_embed_shaders`, que mete los compilados en el ejecutable, y `cmake/mz_tracy.cmake`, que
-  baja el cliente de Tracy en `relwithdebinfo` (ADR-0021). Tres piezas son para los presets
-  `cd-*`: `MZ_COOKED_DIR` (`cmake/mz_cooked.cmake`) copia los modelos y los shaders que ya
-  cocinó otro build, sin Blender ni `glslc`; `mz_distribute` (`cmake/mz_distribution.cmake`)
-  separa los símbolos del ejecutable; y `cmake/toolchains/llvm-mingw.cmake` compila para
-  Windows. Las funciones se anotan con
+  baja el cliente de Tracy en `relwithdebinfo` (ADR-0021). `cmake/mz_package.cmake` arma el
+  paquete con los recursos cocinados (`mz_package`, con `mz_pack`) y lo mete en la sección
+  `.mzpak` de un ejecutable (`mz_embed_package`): en `release`, en el juego, que así es un solo
+  archivo (ADR-0028, ADR-0042). Lo encuentra `mz/platform/embedded_package.h`. Tres piezas son
+  para los presets `cd-*`: `MZ_COOKED_DIR` (`cmake/mz_cooked.cmake`) copia los modelos, el
+  paquete y los shaders que ya cocinó otro build, sin Blender ni `glslc`; `mz_distribute`
+  (`cmake/mz_distribution.cmake`) separa los símbolos del ejecutable; y
+  `cmake/toolchains/llvm-mingw.cmake` compila para Windows. Las funciones se anotan con
   `MZ_ZONE` y `MZ_TRACE_ONLY`, de `mz/core/zone.h` (guía: `docs/process/profiling.md`). Los
   valores que se ajustan jugando son CVars (`MZ_CVAR`, de `mz/core/cvar.h`): se declaran en el
   módulo que las usa, se cambian con `--cvar nombre=valor` y en `release` son constantes;
@@ -165,7 +168,9 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   cocinador de assets (capa `tool`): la biblioteca `tools_cooker` (lee el glTF con
   cgltf, lo valida, pasa los ejes a los del engine, calcula el índice soldado y las
   cáscaras para el corte, falla si alguna no es cerrada y *manifold*, y escribe el asset de
-  forma atómica) y el ejecutable `mz_cook`, que solo la llama. `tools/third_party/` tiene
+  forma atómica) y el ejecutable `mz_cook`, que solo la llama. Ahí también están
+  `tools_packer` y `mz_pack`, que juntan los recursos ya cocinados en el paquete; van aparte
+  para que cambiarlos no recocine los modelos. `tools/third_party/` tiene
   las dependencias de las herramientas copiadas en el repo, con su licencia (hoy, cgltf
   1.15);
 - `LICENSE`, `LICENSES/`, `REUSE.toml` y `CREDITS.md`: licencias (ADR-0019).

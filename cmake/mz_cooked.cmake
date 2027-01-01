@@ -1,8 +1,9 @@
-# Lo que ya cocinó otro build: los modelos (.glb y .mzasset) y los shaders (.spv).
+# Lo que ya cocinó otro build: los modelos (.glb y .mzasset), su paquete (.mzpak) y los shaders
+# (.spv).
 #
-# Con MZ_COOKED_DIR, mz_cook_blend (cmake/mz_cook.cmake) y mz_compile_shaders
-# (cmake/mz_shaders.cmake) copian esos archivos en vez de hacerlos, y el build no necesita
-# Blender ni glslc. La carpeta tiene las mismas rutas que un build, así que sirve la de
+# Con MZ_COOKED_DIR, mz_cook_blend (cmake/mz_cook.cmake), mz_package (cmake/mz_package.cmake) y
+# mz_compile_shaders (cmake/mz_shaders.cmake) copian esos archivos en vez de hacerlos, y el build
+# no necesita Blender ni glslc. La carpeta tiene las mismas rutas que un build, así que sirve la de
 # cualquier build del mismo commit:
 #
 #   <MZ_COOKED_DIR>/assets/models/room.mzasset ──▶ <build>/assets/models/room.mzasset

@@ -27,7 +27,7 @@ using mz::gpu::surface;
 using mz::gpu::validation_warnings;
 
 class DeviceTest : public FakeLoaderTest {};
-class DeviceDeathTest : public FakeLoaderTest {};
+class DeviceValidationDeathTest : public ValidationFixtureTest {};
 class SurfaceTest : public FakeLoaderTest {};
 class SurfaceDeathTest : public FakeLoaderTest {};
 
@@ -336,7 +336,7 @@ TEST_F(DeviceTest, ReportsTheCreationThatFailed) {
 // El criterio del ticket: un error de validación provocado a propósito aborta con su
 // texto. La cola 99 no existe: la familia tiene una sola. La validación lo detecta antes de
 // que la llamada llegue al driver.
-TEST_F(DeviceDeathTest, AnInvalidCallAbortsWithTheValidationMessage) {
+TEST_F(DeviceValidationDeathTest, AnInvalidCallAbortsWithItsMessage) {
     EXPECT_DEATH(
         {
             const vulkan_setup setup;

@@ -130,7 +130,8 @@ TEST(FileTest, LeavesNoOpenDescriptors) {
 }
 
 TEST(CloseFileDeathTest, FileThatIsNotOpenAborts) {
-    EXPECT_DEATH(close_file(file{}), "platform::close_file: close falló");
+    // Entre los dos va la función del sistema que falló: close o CloseHandle.
+    EXPECT_DEATH(close_file(file{}), "platform::close_file: .*falló");
 }
 
 } // namespace

@@ -1,3 +1,6 @@
+// El cuadro de mensaje cuando no hay pantalla. No se compila para Windows: ahí siempre hay una, el
+// cuadro se abre y el test esperaría un clic que nadie da.
+
 #include "mz/platform/context.h"
 #include "mz/platform/message_box.h"
 #include "mz/test/offscreen.h"

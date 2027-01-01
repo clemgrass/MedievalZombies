@@ -1,5 +1,6 @@
 // El ejemplo del diagrama del frame mínimo (docs/graphics/diagramas/frame-minimo.d2), con los
-// mismos pasos que el juego.
+// mismos pasos que el juego. No se compila para Windows: los números del ejemplo (cuántas imágenes
+// hay y en qué orden llegan) son los de la ventana offscreen, que ahí no existe.
 
 #include "fake_loader.h"
 #include "gpu_test.h"
@@ -97,9 +98,9 @@ TEST_F(FrameDiagramTest, WritesTheDiagramExample) {
         output.format().format == VK_FORMAT_B8G8R8A8_SRGB ? "B8G8R8A8_SRGB" : "R8G8B8A8_SRGB";
     const std::string example = std::format(
         "# Generado por FrameDiagramTest.WritesTheDiagramExample\n"
-        "# (tests/renderer/frame_diagram_test.cpp), con lavapipe y la ventana offscreen. No se "
-        "edita\n"
-        "# a mano.\n"
+        "# (tests/renderer/frame_diagram_linux_test.cpp), con lavapipe y la ventana offscreen. No "
+        "se\n"
+        "# edita a mano.\n"
         "example_swapchain: \"{}×{}, {}\\n{} imágenes\" {{class: example}}\n"
         "example_frame: \"{}\" {{class: example}}\n"
         "example_static_mesh: \"un cubo: {} vértices\\ny {} índices\" {{class: example}}\n"

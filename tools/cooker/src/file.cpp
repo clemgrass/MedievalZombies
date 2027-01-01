@@ -1,6 +1,8 @@
 #include "mz/cooker/file.h"
 
 #include <cstdio>
+#include <filesystem>
+#include <system_error>
 
 namespace mz::cooker {
 
@@ -17,7 +19,12 @@ core::result<std::monostate, cook_error> write_file_atomic(const std::string &pa
     // fwrite puede dejar los bytes en el búfer de stdio: un disco lleno se nota recién al
     // vaciarlo, en fclose.
     const bool closed = std::fclose(file) == 0;
-    if (!written || !closed || std::rename(temporary.c_str(), path.c_str()) != 0) {
+    // La de <filesystem> y no std::rename: esa, en Windows, falla si la salida ya existe.
+    std::error_code rename_error;
+    if (written && closed) {
+        std::filesystem::rename(temporary, path, rename_error);
+    }
+    if (!written || !closed || rename_error) {
         // Si tampoco se puede borrar, queda un .tmp, que nadie lee: el error ya es el de
         // escritura.
         static_cast<void>(std::remove(temporary.c_str()));

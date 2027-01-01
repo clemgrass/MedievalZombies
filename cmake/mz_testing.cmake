@@ -6,16 +6,18 @@
 # <módulo>.<Suite>.<Test>, con la etiqueta del módulo y la de su tipo. El tipo sale del
 # nombre de la suite:
 #
-#   Vec3Test               -> unit
-#   Vec3Property           -> property            (termina en Property)
-#   ArenaSanitizerDeathTest -> unit;sanitizer     (termina en SanitizerDeathTest)
-#   ArenaAsanDeathTest     -> unit;sanitizer;asan (termina en AsanDeathTest)
+#   Vec3Test                -> unit
+#   Vec3Property            -> property            (termina en Property)
+#   ArenaSanitizerDeathTest -> unit;sanitizer      (termina en SanitizerDeathTest)
+#   ArenaAsanDeathTest      -> unit;sanitizer;asan (termina en AsanDeathTest)
+#   DeviceValidationTest    -> unit;validation     (termina en ValidationTest o en
+#                                                   ValidationDeathTest)
 #
 # `sanitizer` marca los tests que solo pasan con un sanitizer encendido; la suite sin
-# sanitizers (Windows bajo Wine) los excluye con `ctest -LE sanitizer`. `asan` marca, entre
-# esos, los que dependen de ASan: el build con UBSan solo (el preset cd-linux-debug) excluye
-# nada más que esos. Una suite que no sigue ninguna convención queda como `unit`: ningún test
-# queda sin registrar.
+# sanitizers (Windows bajo Wine) los excluye por esa etiqueta. `asan` marca, entre esos, los que
+# dependen de ASan: el build con UBSan solo (el preset cd-linux-debug) excluye nada más que esos.
+# `validation` marca los que necesitan la validation layer de Vulkan, que Wine tampoco tiene. Una
+# suite que no sigue ninguna convención queda como `unit`: ningún test queda sin registrar.
 #
 #   mz_add_regression_test(BUG <N> [XFAIL] [SANITIZER] [ASAN])
 #
@@ -77,12 +79,13 @@ function(mz_add_test_suite module)
     mz_add_test_executable(${target} SOURCES ${arg_SOURCES} DEPS ${arg_DEPS})
 
     # Una llamada por tipo, cada una con su filtro de GoogleTest (positivo-negativo). Los
-    # cuatro filtros no se pisan y entre los cuatro cubren todo. PRE_TEST lista los tests al
+    # cinco filtros no se pisan y entre los cinco cubren todo. PRE_TEST lista los tests al
     # correr CTest, no al compilar: un test que se cae al listarse no rompe el build.
     set(property_filter "*Property.*")
     set(sanitizer_filter "*SanitizerDeathTest.*")
     set(asan_filter "*AsanDeathTest.*")
-    foreach(kind IN ITEMS property sanitizer asan unit)
+    set(validation_filter "*ValidationTest.*:*ValidationDeathTest.*")
+    foreach(kind IN ITEMS property sanitizer asan validation unit)
         if(kind STREQUAL "property")
             set(filter "${property_filter}-${sanitizer_filter}:${asan_filter}")
             set(labels ${module} property)
@@ -92,8 +95,12 @@ function(mz_add_test_suite module)
         elseif(kind STREQUAL "asan")
             set(filter "${asan_filter}")
             set(labels ${module} unit sanitizer asan)
+        elseif(kind STREQUAL "validation")
+            set(filter "${validation_filter}")
+            set(labels ${module} unit validation)
         else()
-            set(filter "-${property_filter}:${sanitizer_filter}:${asan_filter}")
+            set(filter
+                "-${property_filter}:${sanitizer_filter}:${asan_filter}:${validation_filter}")
             set(labels ${module} unit)
         endif()
         gtest_discover_tests(${target}

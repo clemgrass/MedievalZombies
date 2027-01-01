@@ -1,5 +1,7 @@
 #include "mz/platform/embedded_package.h"
 
+#include "package_section.h"
+
 #include <elf.h>
 
 #include <algorithm>
@@ -11,18 +13,15 @@
 namespace mz::platform {
 namespace {
 
-// Con su '\0': así, ".mzpak2" no es el paquete. Lo escribe cmake/mz_package.S.in.
+using detail::failed;
+using detail::read_struct;
+
+// Con su '\0': así, ".mzpak2" no es el paquete. Lo escribe cmake/mz_package_elf.S.in.
 constexpr std::string_view section_name{".mzpak\0", 7};
 
 // Los primeros bytes de un ELF de 64 bits: la firma y la clase.
 constexpr std::array<unsigned char, 5> elf64_signature{ELFMAG0, ELFMAG1, ELFMAG2, ELFMAG3,
                                                        ELFCLASS64};
-
-template <typename T> file_error read_struct(const file &source, std::uint64_t offset, T &out) {
-    return read_file_at(source, offset, std::as_writable_bytes(std::span{&out, 1}));
-}
-
-file failed(file_error error) { return {.m_error = error}; }
 
 // La sección del paquete dentro de un ejecutable ya abierto. Un ELF guarda al final una tabla
 // con una entrada por sección: dónde está, cuánto mide y en qué byte de la sección de los
@@ -31,9 +30,6 @@ file failed(file_error error) { return {.m_error = error}; }
 //   cabecera ──e_shoff──▶ tabla de secciones ──[e_shstrndx]──▶ sección de los nombres
 //                                  │                                     │
 //                                  └── sh_offset, sh_size ◀── sh_name ───┘ ".mzpak"
-//
-// Nada de lo que dice el archivo se cree sin revisar: cada lectura pasa por read_file_at, que no
-// sale del archivo, y el tramo que se devuelve se compara con su tamaño.
 file find_package(const file &executable) {
     Elf64_Ehdr header{};
     if (const file_error error = read_struct(executable, 0, header); error != file_error::none) {
@@ -73,13 +69,7 @@ file find_package(const file &executable) {
         if (!std::ranges::equal(name, section_name)) {
             continue;
         }
-        if (section.sh_offset > executable.m_size ||
-            section.sh_size > executable.m_size - section.sh_offset) {
-            return failed(file_error::end_of_file);
-        }
-        return {.m_handle = executable.m_handle,
-                .m_start = section.sh_offset,
-                .m_size = section.sh_size};
+        return detail::section_of(executable, section.sh_offset, section.sh_size);
     }
     return failed(file_error::package_not_found);
 }

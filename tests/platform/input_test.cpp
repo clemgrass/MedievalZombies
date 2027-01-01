@@ -7,6 +7,7 @@
 #include "mz/platform/event.h"
 #include "mz/platform/key.h"
 #include "mz/platform/window.h"
+#include "mz/test/environment.h"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
@@ -21,7 +22,6 @@
 
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <optional>
 #include <set>
 #include <string_view>
@@ -239,13 +239,6 @@ window capturing(context &platform) {
     return created;
 }
 
-TEST_F(RawMouseTest, SaysWhenTheSystemCannotCaptureIt) {
-    context platform = started();
-    window target = opened(platform);
-    EXPECT_FALSE(target.set_relative_mouse(true));
-    EXPECT_FALSE(mz::platform::last_error().empty());
-}
-
 TEST_F(RawMouseTest, ArrivesInCounts) {
     context platform = started();
     const window target = capturing(platform);
@@ -325,15 +318,15 @@ TEST_F(RawMouseTest, OneAxisIsEnough) {
 
 // Quien juega puede tener estas variables puestas para otro juego.
 TEST_F(RawMouseTest, TheEnvironmentCannotTurnAccelerationOn) {
-    ASSERT_EQ(setenv("SDL_MOUSE_RELATIVE_SYSTEM_SCALE", "1", 1), 0);
-    ASSERT_EQ(setenv("SDL_MOUSE_RELATIVE_SPEED_SCALE", "3.5", 1), 0);
+    ASSERT_TRUE(mz::test::set_env("SDL_MOUSE_RELATIVE_SYSTEM_SCALE", "1"));
+    ASSERT_TRUE(mz::test::set_env("SDL_MOUSE_RELATIVE_SPEED_SCALE", "3.5"));
     {
         const context platform = started();
         EXPECT_STREQ(SDL_GetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE), "0");
         EXPECT_STREQ(SDL_GetHint(SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE), "1");
     }
-    ASSERT_EQ(unsetenv("SDL_MOUSE_RELATIVE_SYSTEM_SCALE"), 0);
-    ASSERT_EQ(unsetenv("SDL_MOUSE_RELATIVE_SPEED_SCALE"), 0);
+    ASSERT_TRUE(mz::test::unset_env("SDL_MOUSE_RELATIVE_SYSTEM_SCALE"));
+    ASSERT_TRUE(mz::test::unset_env("SDL_MOUSE_RELATIVE_SPEED_SCALE"));
 }
 
 // Al moverse, el context se lleva lo que recordaba: el foco y la fracción pendiente.

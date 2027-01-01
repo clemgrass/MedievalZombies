@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.29)
 
 # C entra porque varias dependencias están escritas en C. El ensamblador (ASM), por
-# cmake/mz_package.S.in, que mete el paquete en el ejecutable.
+# cmake/mz_package_*.S.in, que mete el paquete en el ejecutable.
 project(MedievalZombies
     VERSION 0.0.0
     DESCRIPTION "Videojuego 3D con engine propio y corte de mallas en tiempo real"

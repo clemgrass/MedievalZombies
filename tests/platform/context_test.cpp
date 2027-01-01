@@ -202,13 +202,14 @@ TEST_F(ClockTest, NeverGoesBackwards) {
     }
 }
 
-// Si el reloj contara en otra unidad (micro o milisegundos), 2 ms darían 2000 o 2.
+// Si el reloj contara en otra unidad (micro o milisegundos), 10 ms darían 10 000 o 10. La mitad
+// alcanza para distinguirlo: en Windows, una espera puede volver un milisegundo antes de lo pedido.
 TEST_F(ClockTest, CountsInNanoseconds) {
     const context platform = started();
     const std::uint64_t before = platform.now_ns();
-    std::this_thread::sleep_for(std::chrono::milliseconds{2});
+    std::this_thread::sleep_for(std::chrono::milliseconds{10});
     const std::uint64_t elapsed = platform.now_ns() - before;
-    EXPECT_GE(elapsed, 2'000'000U);
+    EXPECT_GE(elapsed, 5'000'000U);
     EXPECT_LT(elapsed, 1'000'000'000U);
 }
 

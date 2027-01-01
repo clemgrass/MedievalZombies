@@ -1,8 +1,14 @@
+# Los *_linux_test.cpp prueban algo que en Windows no existe; cada uno dice qué.
+set(linux_tests)
+if(NOT WIN32)
+    set(linux_tests frame_diagram_linux_test.cpp)
+endif()
+
 mz_add_test_suite(renderer
     SOURCES
+        ${linux_tests}
         # El loader falso y los helpers de Vulkan son los de los tests de gpu.
         ../gpu/fake_loader.cpp
-        frame_diagram_test.cpp
         mesh_pass_test.cpp
         placement_test.cpp
         window_blit_test.cpp

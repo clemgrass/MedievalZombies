@@ -29,6 +29,7 @@ class SwapchainTest : public FakeLoaderTest {};
 class SwapchainDeathTest : public FakeLoaderTest {};
 class FrameLoopTest : public FakeLoaderTest {};
 class FrameLoopDeathTest : public FakeLoaderTest {};
+class FrameLoopValidationDeathTest : public ValidationFixtureTest {};
 
 // El tamaño de la ventana de los tests (opened, en gpu_test.h).
 constexpr VkExtent2D window_size{.width = 640, .height = 360};
@@ -201,6 +202,7 @@ TEST_F(SwapchainTest, RecreatingTakesTheNewSize) {
     drawing_setup setup;
     const std::uint32_t before = validation_warnings();
 
+    ASSERT_TRUE(mz::test::resize_window(800, 600));
     setup.m_output.recreate({.width = 800, .height = 600});
 
     EXPECT_EQ(setup.m_output.extent().width, 800U);
@@ -267,6 +269,7 @@ TEST_F(FrameLoopTest, KeepsDrawingAfterRecreatingTheSwapchain) {
         frame_loop frames = frame_loop::create(setup.m_gpu);
         for (int i = 0; i < many_frames; ++i) {
             if (i == many_frames / 2) {
+                ASSERT_TRUE(mz::test::resize_window(320, 200));
                 setup.m_output.recreate({.width = 320, .height = 200});
             }
             EXPECT_FALSE(draw_one(setup, frames));
@@ -477,7 +480,7 @@ void clear_without_barriers(const mz::gpu::device &gpu, const frame &current) {
 // todavía lee la imagen. Después de varios frames buenos, cada imagen ya se presentó: el
 // envío del frame malo es un hazard contra esa lectura, y aborta con su nombre. (Dos clears
 // seguidos sin barrera no sirven de ejemplo: la validación los da por ordenados.)
-TEST_F(FrameLoopDeathTest, AHazardAbortsWithItsName) {
+TEST_F(FrameLoopValidationDeathTest, AHazardAbortsWithItsName) {
     EXPECT_DEATH(
         {
             drawing_setup setup;

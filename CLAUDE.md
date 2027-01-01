@@ -110,7 +110,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
 - `tests/`: las pruebas (ADR-0011): un ejecutable de GoogleTest por módulo
   (`mz_add_test_suite`, en `cmake/mz_testing.cmake`), `support/` (el `main`, el
   generador de los tests de propiedades, el chequeo de los ejemplos de los diagramas, la
-  lectura de los assets cocinados y el `operator new` que cuenta),
+  lectura de los assets cocinados, el `operator new` que cuenta y lo que los tests le preguntan
+  al sistema operativo),
   `game/` (la simulación del juego sin ventana, desde los eventos del teclado),
   `core/` suma cuatro ejecutables chicos, uno por nivel de `-O0` a `-O3`, que comparan el hash del
   estado (`mz/core/state_hash.h`) contra uno guardado,
@@ -119,7 +120,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   su biblioteca sobre los `.gltf` chicos de `fixtures/`, que genera `make_gltf.py`, y la
   cadena `.blend` → `.glb` → `.mzasset` con su cubo de prueba), `cd/` (el programa mínimo que
   prueba el *toolchain file* de Windows, fuera del build del juego), y los casos del build y
-  de las herramientas de análisis estático;
+  de las herramientas de análisis estático. Los `*_linux_test.cpp` prueban algo que en Windows no
+  existe (guía: `docs/process/testing.md`);
 - `cmake/`, `CMakeLists.txt` y `CMakePresets.json`: el build (ADR-0006), con
   `mz_add_module` y la regla de capas (un ejecutable también puede enlazar bibliotecas de su
   capa, ADR-0040; más la capa `tool`, fuera de la pila: una

@@ -1,5 +1,12 @@
+# Los *_linux_test.cpp prueban algo que en Windows no existe; cada uno dice qué.
+set(linux_tests)
+if(NOT WIN32)
+    set(linux_tests loader_linux_test.cpp)
+endif()
+
 mz_add_test_suite(resources
     SOURCES
+        ${linux_tests}
         loader_test.cpp
     DEPS engine_resources
 )

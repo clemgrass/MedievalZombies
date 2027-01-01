@@ -3,6 +3,8 @@
 // La base de los tests que abren ventanas o usan Vulkan: los de platform y los de gpu. No
 // incluye SDL, así que sirve también fuera de tests/platform.
 
+#include "mz/test/environment.h"
+
 #include <gtest/gtest.h>
 
 #include <cstdio>
@@ -24,10 +26,7 @@
 // SDL_HINT_OVERRIDE, la única prioridad que le gana al entorno.
 class OffscreenTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        ASSERT_EQ(setenv("VK_LOADER_DRIVERS_SELECT", "*lvp*", 1), 0);
-        ASSERT_EQ(setenv("SDL_VIDEO_DRIVER", "offscreen", 1), 0);
-    }
+    void SetUp() override { ASSERT_TRUE(mz::test::prepare_display()); }
 };
 
 // Para los helpers de los tests que no prueban la creación: si lo que piden no existe, el

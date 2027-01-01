@@ -110,7 +110,7 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | IN1.1 | piezas puras: zona muerta radial, curva, histéresis de los gatillos | 0032 | F3 | estricto | #105 |
 | IN1.2 | piezas puras: contadores, regla del paso por timestamp, buffer en pasos, traza cruda | 0032, 0012, 0010 | F3 | estricto | #106 |
 | IN2 | platform: eventos con timestamp, teclas por posición, mouse relativo | 0032, 0004 | P1 | — | #107 |
-| CD3 | presets de la CD (toolchain file, estáticos, prefix-map, SOURCE_DATE_EPOCH, strip) | 0035, 0006 | CD1 | — | #108 |
+| CD3 | presets de la CD (toolchain file, estáticos, prefix-map, SOURCE_DATE_EPOCH, strip) | 0035, 0006, 0041 | CD1 | — | #108 |
 | F6.1 | regiones de platform (mmap+POPULATE) | 0010, 0004 | F4 | estricto | #109 |
 | F6.2 | arena, scratch con marcador, contadores | 0010, 0009 | F6.1 | estricto | #110 |
 | F8 | allocator de offsets tipo TLSF | 0010 | F4 | estricto | #111 |
@@ -145,11 +145,11 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | EC3 | colas de eventos entre sistemas en la arena del paso | 0012, 0010 | EC1, F6.2 | estricto | #138 |
 | CT1 | clasificar y partir triángulos con el índice soldado | 0007, 0008, 0010, 0011, 0030 | F5.1, F5.3, F6.2, AS9.1 | estricto | #139 |
 | R1 | malla con reverse-Z y test del front face | 0022, 0008, 0005, 0030 | R6, F5.1, F5.3, AS2.2, RE1 | — | #140 |
-| CD2 | platform de M3 en Windows y sección del paquete en PE (hilos y carpetas, en CD10) | 0035, 0004, 0028 | CD1, IN2, F6.1, RE6, R1, C1 | — | #141 |
+| CD2 | platform de M3 en Windows y sección del paquete en PE (hilos y carpetas, en CD10) | 0035, 0004, 0006, 0028, 0041 | CD1, CD3, IN2, F6.1, RE6, R1, C1 | — | #141 |
 | CD5 | modo de prueba de humo (paquete y Vulkan) | 0035, 0028 | RE6, G1.1 | — | #142 |
 | CT2 | encadenar contornos (con el abierto que falla) | 0007, 0011, 0030 | CT1 | estricto | #143 |
 | IN3 | capa de acciones: contextos, controles por defecto, disparadores | 0032, 0039, 0018, 0012, 0021 | IN1.1, IN1.2, IN2, EC3, D2 | — | #144 |
-| CD6.1 | workflow de la CD: cocinar, Linux, Windows, bytes comparados, pruebas de humo | 0035, 0029, 0011 | CD3, CD4, CD5, CI2, CI4.1, AS2.2 | — | #145 |
+| CD6.1 | workflow de la CD: cocinar, Linux, Windows, bytes comparados, pruebas de humo | 0035, 0029, 0011, 0041 | CD2, CD3, CD4, CD5, CI2, CI4.1, AS2.2 | — | #145 |
 | CD6.2 | workflow de la CD: SHA256SUMS, atestaciones, git-cliff, CHANGELOG.md, borrador | 0035, 0029 | CD6.1 | — | #146 |
 | CT3 | tapa: cortar orejas en la base del plano (los agujeros, en CT11) | 0007, 0008, 0011, 0030 | CT2, C1 | estricto | #147 |
 | CD7 | configuración del repo: releases inmutables, ruleset de tags, entorno itch.io | 0035 | CD6.2 | — | #148 |
@@ -370,3 +370,4 @@ al abrir M5 y M7 (ADR-0033, Abierto).
 | 2026-12-30 | D3 (#95) crea la macro de zona y anota el corte y el frame mínimo. Su auditoría encontró que ninguna fila recogía el resto de las funciones ya dibujadas: las suma CI8, que es quien lee la traza |
 | 2026-12-30 | GL1 (#121) usa el tiempo crudo del reloj, sin ajustarlo al refresco: la interpolación ya suaviza la imagen, y ajustarlo separaría el reloj de la simulación del que marca los eventos del input. Los ADRs le dejaban dos puntos que hoy no se pueden medir: el ruido del vsync pasa a D4, y el orden entre las esperas del render y el audio, a AU5 |
 | 2026-12-30 | IN3 (#144) arma las acciones de cada paso justo antes de correrlo (ADR-0039). Ninguna fila traía los eventos del mando: entran como IN13 (#211) en M4, de la que ahora dependen IN5, IN8 e IN10, y la cuenta de M4 pasa de 53 a 54. Capturar el mouse, que #107 había dejado para IN3, pasa a IN5: antes no hay nada que guiar ni un menú de pausa que lo suelte |
+| 2027-01-01 | El *spike* CD1 (#97) compila el engine en *sniper* y con llvm-mingw, y el ADR-0041 (#216) decide dónde corren los tests de la CD. CD6.1 pasa a depender también de CD2: corre los tests bajo Wine, y CD2 es quien los hace pasar. CD2 pasa a depender de CD3, que trae el *toolchain file*; compilar el engine para Windows, y que su `.exe` sea reproducible, pasa de CD3 a CD2, que trae su `platform::` |

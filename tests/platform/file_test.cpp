@@ -10,6 +10,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 namespace {
 
@@ -38,6 +39,22 @@ TEST(OpenFileTest, KnowsTheSizeOfTheFile) {
 
 TEST(OpenFileTest, MissingFileIsNotFound) {
     EXPECT_EQ(open_file(MZ_PLATFORM_OUTPUT "/missing.bin").m_error, file_error::not_found);
+    // Windows tiene otro error para cuando lo que falta es la carpeta.
+    EXPECT_EQ(open_file(MZ_PLATFORM_OUTPUT "/missing/file.bin").m_error, file_error::not_found);
+}
+
+// El engine escribe las rutas en UTF-8. El archivo toma su nombre por otro camino, el de la
+// biblioteca estándar: con el mismo, un error al convertir la ruta se cancelaría solo.
+TEST(OpenFileTest, PathIsUtf8) {
+    std::error_code error;
+    std::filesystem::rename(written("before_rename.bin"),
+                            std::filesystem::path{MZ_PLATFORM_OUTPUT} / u8"canción.bin", error);
+    ASSERT_FALSE(error) << error.message();
+
+    const file source = open_file(MZ_PLATFORM_OUTPUT "/canción.bin");
+    ASSERT_EQ(source.m_error, file_error::none);
+    EXPECT_EQ(source.m_size, content.size());
+    close_file(source);
 }
 
 // open(2) abre una carpeta sin quejarse; fallaría recién al leer.
@@ -132,6 +149,18 @@ TEST(FileTest, LeavesNoOpenDescriptors) {
 TEST(CloseFileDeathTest, FileThatIsNotOpenAborts) {
     // Entre los dos va la función del sistema que falló: close o CloseHandle.
     EXPECT_DEATH(close_file(file{}), "platform::close_file: .*falló");
+}
+
+// Un descriptor que existió no es lo mismo que el -1 de arriba: aquí el que se queja es el sistema.
+TEST(CloseFileDeathTest, ClosingTwiceAborts) {
+    const std::string path = written("closed_twice.bin");
+    EXPECT_DEATH(
+        {
+            const file source = open_file(path.c_str());
+            close_file(source);
+            close_file(source);
+        },
+        "platform::close_file: .*falló");
 }
 
 } // namespace

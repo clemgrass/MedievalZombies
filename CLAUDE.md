@@ -120,7 +120,8 @@ Monorepo público: `github.com/clemgrass/MedievalZombies`. Por ahora existen:
   su biblioteca sobre los `.gltf` chicos de `fixtures/`, que genera `make_gltf.py`, y la
   cadena `.blend` → `.glb` → `.mzasset` con su cubo de prueba), y los casos del build y
   de las herramientas de análisis estático. Los mismos tests corren en Windows, bajo Wine: los
-  `*_linux_test.cpp` prueban algo que ahí no existe (guía: `docs/process/testing.md`);
+  `*_linux_test.cpp` prueban algo que ahí no existe, y los `*_windows_test.cpp`, al revés (guía:
+  `docs/process/testing.md`);
 - `cmake/`, `CMakeLists.txt` y `CMakePresets.json`: el build (ADR-0006), con
   `mz_add_module` y la regla de capas (un ejecutable también puede enlazar bibliotecas de su
   capa, ADR-0040; más la capa `tool`, fuera de la pila: una

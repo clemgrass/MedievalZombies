@@ -243,7 +243,8 @@ Qué mirar:
   SDL. Los headers públicos de platform tampoco lo incluyen. `SDL_GPU` y `SDL_Renderer`
   están prohibidos. **Lo mismo con
   Windows** (fe de erratas del ADR-0004, por el ADR-0035): `windows.h` y los tipos de
-  Win32 solo dentro de `engine/platform`.
+  Win32 solo dentro de `engine/platform`, salvo lo que los tests le preguntan a Windows por
+  su cuenta, en un solo archivo (`tests/support/src/system_windows.cpp`).
 - **`platform::` entrega eventos con tipos propios y su *timestamp*,** nunca eventos de
   SDL. La capa de acciones (un sistema encima de `engine/core`, ADR-0032) arma las
   acciones de cada paso; el gameplay nunca ve una tecla ni un dispositivo.
@@ -1032,7 +1033,9 @@ Qué mirar:
   caliente lleva tests después.
 - **Cobertura del 100 % de líneas y ramas** en el core y en las zonas con TDD. Las
   ramas de los `assert` se cubren con *death tests*. Una línea imposible de cubrir lleva
-  una justificación escrita junto al código.
+  una justificación escrita junto al código. Los archivos que solo se compilan para Windows
+  no se miden: van uno por uno en `UNMEASURED` (`tests/CMakeLists.txt`). Ahí se revisa a mano
+  que cada camino tenga su test, o que el comentario diga cuál no y por qué.
 - **Organización:** un ejecutable por módulo (`tests/core/`, `tests/slicing/`…), más
   `tests/regression/`, y etiquetas de CTest por tipo.
 - **Regresión de bugs:** `tests/regression/bug_<N>.cpp` con el test `Bug<N>_…` y la URL

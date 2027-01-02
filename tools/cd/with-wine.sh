@@ -14,6 +14,10 @@ if [[ $# -eq 0 ]]; then
     exit 2
 fi
 
+# Wine pasa los nombres de archivo de Windows a los de Linux con la codificación del idioma. El
+# contenedor no tiene uno configurado, y así un nombre con acentos no se puede crear ni abrir.
+export LC_ALL=C.UTF-8
+
 # Todo lo de Wine va dentro de la pantalla virtual, también su arranque. El escritorio de Wine toma
 # la pantalla que encuentra al nacer, y lo comparten todos los programas: si naciera sin una, los
 # primeros tests no podrían crear superficies de Vulkan.

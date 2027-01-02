@@ -35,7 +35,9 @@ mz_add_coverage_target(
         tools/cooker/src
     # La cobertura se mide en Linux, y estos solo se compilan para Windows. Los ejecutan los mismos
     # tests de platform, bajo Wine, pero ahí nadie cuenta qué líneas les faltan: al cambiar uno, hay
-    # que mirar a mano que cada camino tenga su test.
+    # que mirar a mano que cada camino tenga su test. Hoy no lo tienen tres, que un test no sabe
+    # provocar: que Windows no diga la ruta del propio .exe, que una lectura termine bien sin traer
+    # nada, y la segunda vuelta de una lectura de más de 1 GiB.
     UNMEASURED
         engine/platform/src/embedded_package_windows.cpp
         engine/platform/src/file_windows.cpp

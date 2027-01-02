@@ -286,3 +286,13 @@ mz_tidy_test(tooling.tidy.naming_public_member tidy_naming.cpp
 mz_tidy_test(tooling.tidy.bugprone tidy_bugprone.cpp
     EXPECT "\\[bugprone-use-after-move,-warnings-as-errors\\]")
 mz_tidy_test(tooling.tidy.clean tidy_clean.cpp)
+
+# El script con un nombre que no lleva ningún archivo, sobre la base de compilación de este build:
+# no puede pasar en verde sin revisar nada.
+mz_tooling_test(tooling.tidy.no_files
+    COMMAND ${CMAKE_COMMAND}
+        -DSCRIPT=${tools_dir}/clang-tidy.sh
+        -DPRESET=${PROJECT_BINARY_DIR}
+        -DFILE=no_existe
+        -DEXPECT=coincide
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/run_check_fails_case.cmake)

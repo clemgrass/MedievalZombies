@@ -11,6 +11,9 @@
 namespace mz::platform {
 namespace {
 
+// Un HANDLE es un número guardado en un void *, no una dirección: el file, que es el mismo en los
+// dos sistemas, lo lleva como entero.
+// NOLINTNEXTLINE(performance-no-int-to-ptr)
 HANDLE handle_of(const file &source) { return reinterpret_cast<HANDLE>(source.m_handle); }
 
 [[noreturn]] void fail_to_close(unsigned long error) {

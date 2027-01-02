@@ -10,7 +10,8 @@
 #   cd-windows       la release de Windows, con llvm-mingw. Después revisa el ejecutable
 #                    (tools/cd/check-windows.sh)
 #   cd-windows-debug los tests de Windows, bajo Wine y con una pantalla virtual
-#                    (tools/cd/with-wine.sh)
+#                    (tools/cd/with-wine.sh). Después, clang-tidy sobre los archivos que solo se
+#                    compilan para Windows (tools/ci/clang-tidy.sh)
 #
 # Los modelos y los shaders ya tienen que estar cocinados, porque las imágenes no tienen Blender
 # ni glslc: los presets de release los toman de build/release, y los de debug, de build/debug.
@@ -80,6 +81,7 @@ case "$preset" in
         cooked_targets="assets shaders tools_fixtures"
         setup="bash tools/cd/install-wine.sh"
         runner="bash tools/cd/with-wine.sh"
+        check="bash tools/ci/clang-tidy.sh build/cd-windows-debug _windows"
         ;;
     *) usage ;;
 esac

@@ -58,7 +58,8 @@ En la misma etapa corren otros dos jobs:
   cuando el job falla.
 - **`clang-tidy`** corre `clang-tidy` sobre `engine/`, `game/`, `tests/` y `tools/cooker/`
   (cgltf, de terceros, no entra) con la configuración de `.clang-tidy`, que trata cada
-  hallazgo como un error.
+  hallazgo como un error. Los archivos que solo se compilan para Windows los revisa
+  `tools/cd/build.sh cd-windows-debug`, que tiene sus headers ([cd.md](cd.md)).
 
 Una zona nueva con TDD suma su carpeta a la lista en el mismo ticket que la crea.
 

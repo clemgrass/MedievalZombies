@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <utility>
 #include <vector>
 
 namespace mz::test {
@@ -54,6 +55,8 @@ std::ptrdiff_t open_descriptors() {
     std::ptrdiff_t count = 0;
     for (std::uintptr_t value = 4; value <= last_handle; value += 4) {
         DWORD flags = 0;
+        // Un HANDLE es un número guardado en un void *, no una dirección.
+        // NOLINTNEXTLINE(performance-no-int-to-ptr)
         if (GetHandleInformation(reinterpret_cast<HANDLE>(value), &flags) != 0) {
             ++count;
         }
@@ -78,6 +81,8 @@ bool resize_window(std::uint32_t width, std::uint32_t height) {
             if (IsWindowVisible(each) == 0) {
                 return TRUE;
             }
+            // EnumThreadWindows solo deja pasar un entero: es la dirección de `window`.
+            // NOLINTNEXTLINE(performance-no-int-to-ptr)
             *reinterpret_cast<HWND *>(found) = each;
             return FALSE;
         },
@@ -101,8 +106,8 @@ bool resize_window(std::uint32_t width, std::uint32_t height) {
 
     // Windows puede achicarla para que entre en la pantalla.
     RECT inner{};
-    return GetClientRect(window, &inner) != 0 && inner.right == static_cast<LONG>(width) &&
-           inner.bottom == static_cast<LONG>(height);
+    return GetClientRect(window, &inner) != 0 && std::cmp_equal(inner.right, width) &&
+           std::cmp_equal(inner.bottom, height);
 }
 
 } // namespace mz::test

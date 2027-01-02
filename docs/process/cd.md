@@ -22,7 +22,7 @@ tools/cd/build.sh cd-linux
 | `cd-linux` | *sniper*, GCC 14 | Compila la release. Después `check-linux.sh` revisa que el ejecutable solo dependa de la glibc, lleve adentro los recursos, no lleve símbolos ni guarde la ruta del repo |
 | `cd-linux-debug` | *sniper*, GCC 14 | Compila con UBSan y corre los tests que no usan ventanas ni Vulkan. Toma lo cocinado de `build/debug`: antes hay que compilar el preset `debug` |
 | `cd-windows` | llvm-mingw | Compila la release. Después `check-windows.sh` revisa que el ejecutable solo dependa de DLL de Windows, lleve adentro los recursos, no abra una consola, no lleve símbolos ni guarde la ruta del repo |
-| `cd-windows-debug` | llvm-mingw | Compila los tests para Windows y los corre bajo Wine. También toma lo cocinado de `build/debug` |
+| `cd-windows-debug` | llvm-mingw | Compila los tests para Windows y los corre bajo Wine. Después pasa `clang-tidy` por los archivos que solo se compilan para Windows. También toma lo cocinado de `build/debug` |
 
 El resultado queda en `build/<preset>/`. De `cd-linux` salen `game/game`, que es lo que se publica,
 y `game/game.debug`, con sus símbolos. Con los dos en la misma carpeta, `gdb` los junta solo. De
@@ -51,11 +51,12 @@ Son los mismos que en Linux, menos tres grupos: los que piden un *sanitizer* o l
 Windows ([testing.md](testing.md#un-test-que-solo-vale-en-un-sistema)).
 
 `build.sh` instala Wine, Xvfb y lavapipe en el contenedor (`install-wine.sh`) y corre todo dentro
-de `with-wine.sh`, que resuelve tres cosas:
+de `with-wine.sh`, que resuelve cuatro cosas:
 
 | Qué pasa sin eso | Qué hace |
 |---|---|
 | Sin una pantalla, Wine no crea superficies de Vulkan. El escritorio de Wine toma la que encuentra al arrancar | Arranca Wine ya adentro de Xvfb |
+| Un archivo con acentos en el nombre no se puede crear ni abrir: el contenedor no tiene un idioma configurado, y de ahí saca Wine cómo escribir los nombres | Elige uno con UTF-8 |
 | El primer test tarda medio minuto: arma la carpeta de Windows | La arma antes |
 | Un test que ya terminó queda "corriendo" hasta el *timeout*. El primero que abre una ventana lanza el escritorio (`explorer.exe`), que hereda su salida de errores, y ctest espera a que se cierre | Deja un programa con ventana abierto durante toda la corrida: el escritorio ya existe, y ningún test lo lanza |
 

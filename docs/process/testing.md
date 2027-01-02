@@ -97,6 +97,13 @@ ahí, y su comentario inicial dice por qué:
 | `tests/resources/loader_linux_test.cpp` | sysfs, donde un archivo puede decir un tamaño y terminar antes |
 | `tests/tools/cooker_file_test.cpp` | `setrlimit`, con el que se llena el disco a propósito. Conserva su nombre porque lo cita el ADR-0041 |
 
+Al revés, los `*_windows_test.cpp` prueban algo que en Linux no existe, y no se compilan ahí:
+
+| Archivo | Qué no existe en Linux |
+|---|---|
+| `tests/platform/file_windows_test.cpp` | Una ruta que hay que convertir y puede no ser válida, y `NUL`, un dispositivo que está en todas las carpetas |
+| `tests/platform/memory_windows_test.cpp` | El error de devolver solo una parte de un bloque de memoria |
+
 Un test que falla en Windows porque el sistema se comporta distinto no va ahí: se arregla. El caso
 más común es el tamaño de la ventana. La `offscreen` no le da uno a Vulkan, y el swapchain toma el
 que pide el test; en Windows toma el de la ventana. `mz::test::resize_window()` la cambia antes.

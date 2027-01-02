@@ -144,6 +144,7 @@
             "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-mingw.cmake",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
                 "MZ_VENDOR_GTEST": "ON",
                 "MZ_COOKED_DIR": "${sourceDir}/build/debug",
                 "MZ_FUNCTION_TRACE": "ON",

@@ -2,7 +2,8 @@
 
 // Lo que los tests de memoria le preguntan al sistema operativo por su cuenta, sin pasar
 // por el engine: el tamaño de página y el estado de cada página de un rango. Así un test no usa
-// el código que prueba para comprobarlo. En Linux, con mincore(2) (src/system_linux.cpp).
+// el código que prueba para comprobarlo. Cada sistema tiene su versión en
+// src/system_<sistema>.cpp: mincore(2) en Linux, y QueryWorkingSetEx y VirtualQuery en Windows.
 
 #include <cstddef>
 

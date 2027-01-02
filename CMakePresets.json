@@ -136,6 +136,21 @@
             "displayName": "CD: la release de Windows, con llvm-mingw (tools/cd/build.sh)",
             "inherits": "cd-release",
             "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-mingw.cmake"
+        },
+        {
+            "name": "cd-windows-debug",
+            "displayName": "CD: los tests de Windows, bajo Wine, sin sanitizers ni validation layer (tools/cd/build.sh)",
+            "inherits": "cd-base",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-mingw.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "MZ_VENDOR_GTEST": "ON",
+                "MZ_COOKED_DIR": "${sourceDir}/build/debug",
+                "MZ_FUNCTION_TRACE": "ON",
+                "MZ_INPUT_TRACE": "ON",
+                "MZ_CVARS": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -146,7 +161,9 @@
         { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo" },
         { "name": "release", "configurePreset": "release" },
         { "name": "cd-linux", "configurePreset": "cd-linux" },
-        { "name": "cd-linux-debug", "configurePreset": "cd-linux-debug" }
+        { "name": "cd-linux-debug", "configurePreset": "cd-linux-debug" },
+        { "name": "cd-windows", "configurePreset": "cd-windows" },
+        { "name": "cd-windows-debug", "configurePreset": "cd-windows-debug" }
     ],
     "testPresets": [
         {
@@ -174,6 +191,17 @@
                 "include": { "label": "^sanitizer$" },
                 "exclude": { "label": "^asan$" }
             }
+        },
+        {
+            "name": "cd-windows-debug",
+            "displayName": "Todo bajo Wine, salvo lo que pide un sanitizer o la validation layer",
+            "inherits": "base",
+            "configurePreset": "cd-windows-debug",
+            "environment": {
+                "WINEDEBUG": "-all",
+                "VK_LOADER_DRIVERS_SELECT": "*lvp*"
+            },
+            "filter": { "exclude": { "label": "^(sanitizer|validation)$" } }
         }
     ],
     "workflowPresets": [
@@ -240,9 +268,19 @@
         },
         {
             "name": "cd-windows",
-            "displayName": "CD, Windows: configurar la release",
+            "displayName": "CD, Windows: configurar y compilar la release",
             "steps": [
-                { "type": "configure", "name": "cd-windows" }
+                { "type": "configure", "name": "cd-windows" },
+                { "type": "build", "name": "cd-windows" }
+            ]
+        },
+        {
+            "name": "cd-windows-debug",
+            "displayName": "CD, Windows: configurar, compilar y probar bajo Wine",
+            "steps": [
+                { "type": "configure", "name": "cd-windows-debug" },
+                { "type": "build", "name": "cd-windows-debug" },
+                { "type": "test", "name": "cd-windows-debug" }
             ]
         }
     ]

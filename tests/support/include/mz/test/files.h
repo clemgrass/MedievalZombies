@@ -42,8 +42,8 @@ inline bool write_file(const std::string &path, std::span<const std::byte> bytes
            std::fflush(file.get()) == 0;
 }
 
-// Cuántos descriptores tiene abiertos el proceso. El número suelto no dice nada: sirve para
-// comparar un antes y un después.
+// Cuántos descriptores tiene abiertos el proceso; en Windows, cuántos handles, que no son solo de
+// archivos. El número suelto no dice nada: sirve para comparar un antes y un después.
 std::ptrdiff_t open_descriptors();
 
 } // namespace mz::test

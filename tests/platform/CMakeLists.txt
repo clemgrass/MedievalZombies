@@ -1,7 +1,12 @@
-# Los *_linux_test.cpp prueban algo que en Windows no existe; cada uno dice qué.
-set(linux_tests)
-if(NOT WIN32)
-    set(linux_tests
+# Los *_linux_test.cpp y los *_windows_test.cpp prueban algo que en el otro sistema no existe; cada
+# uno dice qué.
+if(WIN32)
+    set(system_tests
+        file_windows_test.cpp
+        memory_windows_test.cpp
+    )
+else()
+    set(system_tests
         elf_package_linux_test.cpp
         message_box_linux_test.cpp
         raw_mouse_linux_test.cpp
@@ -10,7 +15,7 @@ endif()
 
 mz_add_test_suite(platform
     SOURCES
-        ${linux_tests}
+        ${system_tests}
         context_test.cpp
         embedded_package_test.cpp
         file_test.cpp

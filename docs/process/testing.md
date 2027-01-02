@@ -81,9 +81,9 @@ Ninguno de los dos corre bajo Wine, que no tiene *sanitizers*.
 
 ## Un test que solo vale en un sistema
 
-Los tests se escriben para que valgan en Linux y en Windows. Lo que le preguntan al sistema
-operativo por su cuenta (las variables de entorno, las páginas de memoria, los descriptores
-abiertos) está en `tests/support/src/system_linux.cpp`, detrás de headers que no lo nombran.
+Los tests son los mismos en Linux y en Windows. Lo que le preguntan al sistema operativo por su
+cuenta (las variables de entorno, las páginas de memoria, los descriptores abiertos) está en
+`tests/support/src/system_linux.cpp` y `system_windows.cpp`, detrás de los mismos headers.
 
 Un test de algo que en Windows no existe va en un archivo `*_linux_test.cpp`, que CMake no compila
 ahí, y su comentario inicial dice por qué:
@@ -96,6 +96,13 @@ ahí, y su comentario inicial dice por qué:
 | `tests/renderer/frame_diagram_linux_test.cpp` | La ventana `offscreen`, de donde salen los números del ejemplo del diagrama |
 | `tests/resources/loader_linux_test.cpp` | sysfs, donde un archivo puede decir un tamaño y terminar antes |
 | `tests/tools/cooker_file_test.cpp` | `setrlimit`, con el que se llena el disco a propósito. Conserva su nombre porque lo cita el ADR-0041 |
+
+Al revés, los `*_windows_test.cpp` prueban algo que en Linux no existe, y no se compilan ahí:
+
+| Archivo | Qué no existe en Linux |
+|---|---|
+| `tests/platform/file_windows_test.cpp` | Una ruta que hay que convertir y puede no ser válida, y `NUL`, un dispositivo que está en todas las carpetas |
+| `tests/platform/memory_windows_test.cpp` | El error de devolver solo una parte de un bloque de memoria |
 
 Un test que falla en Windows porque el sistema se comporta distinto no va ahí: se arregla. El caso
 más común es el tamaño de la ventana. La `offscreen` no le da uno a Vulkan, y el swapchain toma el

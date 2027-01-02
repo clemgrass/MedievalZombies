@@ -96,11 +96,11 @@ mz_tooling_test(tooling.subset.sdl_renderer
     COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/sdl_renderer.cpp
     EXPECT "sdl_renderer\\.cpp:4: SDL_GPU y SDL_Renderer están prohibidos")
 
-function(mz_subset_path_test test_name relative_path)
+function(mz_subset_path_test test_name fixture relative_path)
     mz_tooling_test(${test_name}
         COMMAND ${CMAKE_COMMAND}
             -DSCRIPT=${tools_dir}/cpp-subset.sh
-            -DFIXTURE=${fixtures}/sdl_outside_platform.cpp
+            -DFIXTURE=${fixtures}/${fixture}
             -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/${test_name}
             -DRELATIVE_PATH=${relative_path}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/run_subset_path_case.cmake
@@ -109,10 +109,27 @@ endfunction()
 
 # Un header público de platform lo incluye el resto del engine: no puede traer SDL.
 mz_subset_path_test(tooling.subset.sdl_platform_public_header
-    engine/platform/include/mz/platform/leak.h
+    sdl_outside_platform.cpp engine/platform/include/mz/platform/leak.h
     EXPECT "leak\\.h:4: SDL solo se incluye en engine/platform/src")
-mz_subset_path_test(tooling.subset.sdl_platform_source engine/platform/src/leak.cpp)
-mz_subset_path_test(tooling.subset.sdl_platform_tests tests/platform/leak_test.cpp)
+mz_subset_path_test(tooling.subset.sdl_platform_source
+    sdl_outside_platform.cpp engine/platform/src/leak.cpp)
+mz_subset_path_test(tooling.subset.sdl_platform_tests
+    sdl_outside_platform.cpp tests/platform/leak_test.cpp)
+
+# Windows: solo platform sabe que existe, y lo que los tests le preguntan por su cuenta.
+mz_tooling_test(tooling.subset.windows_include
+    COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/windows_outside_platform.cpp
+    EXPECT "windows_outside_platform\\.cpp:4: Windows solo se nombra en engine/platform/src")
+mz_tooling_test(tooling.subset.windows_macro
+    COMMAND bash ${tools_dir}/cpp-subset.sh ${fixtures}/windows_outside_platform.cpp
+    EXPECT "windows_outside_platform\\.cpp:6: Windows solo se nombra en engine/platform/src")
+mz_subset_path_test(tooling.subset.windows_platform_public_header
+    windows_outside_platform.cpp engine/platform/include/mz/platform/leak.h
+    EXPECT "leak\\.h:4: Windows solo se nombra en engine/platform/src")
+mz_subset_path_test(tooling.subset.windows_platform_source
+    windows_outside_platform.cpp engine/platform/src/leak.cpp)
+mz_subset_path_test(tooling.subset.windows_test_support
+    windows_outside_platform.cpp tests/support/src/system_windows.cpp)
 
 # Tracy: el engine usa las macros de mz/core/zone.h, el único archivo que lo nombra.
 mz_tooling_test(tooling.subset.tracy_include
@@ -179,16 +196,19 @@ mz_tooling_test(tooling.changes.no_base
 # La meta de cobertura del 100 %: cada falta en una carpeta con meta se informa con su
 # archivo y su línea, y lo que está fuera de la meta no cuenta. Los reportes lcov son
 # fixtures escritos a mano, sobre el árbol falso de fixtures/coverage/.
+# UNMEASURED es el archivo que la meta declara como no medido.
 function(mz_coverage_goal_test test_name lcov)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "" "UNMEASURED" "")
     mz_tooling_test(${test_name}
         COMMAND ${CMAKE_COMMAND}
             -DMZ_CMAKE_DIR=${PROJECT_SOURCE_DIR}/cmake
             -DTREE=${fixtures}/coverage
             -DLCOV=${fixtures}/coverage/${lcov}
             -DGOAL=engine/core
+            -DUNMEASURED=${arg_UNMEASURED}
             -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/${test_name}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/run_coverage_goal_case.cmake
-        ${ARGN})
+        ${arg_UNPARSED_ARGUMENTS})
 endfunction()
 
 mz_coverage_goal_test(tooling.coverage.complete complete.lcov)
@@ -200,6 +220,13 @@ mz_coverage_goal_test(tooling.coverage.unevaluated_branch unevaluated_branch.lco
     EXPECT "engine/core/src/math\\.cpp:2: la condición 1 nunca fue verdadera")
 mz_coverage_goal_test(tooling.coverage.missing_file missing_file.lcov
     EXPECT "engine/core/src/math\\.cpp: no está en el reporte")
+# El mismo reporte, con el archivo declarado: no es una falta.
+mz_coverage_goal_test(tooling.coverage.unmeasured_file missing_file.lcov
+    UNMEASURED engine/core/src/math.cpp)
+# Declarar uno que sí se mide no esconde nada: es una falta.
+mz_coverage_goal_test(tooling.coverage.unmeasured_but_reported complete.lcov
+    UNMEASURED engine/core/src/math.cpp
+    EXPECT "engine/core/src/math\\.cpp: está entre los que no se miden, pero el reporte lo mide")
 
 # Blender por su tarball: un sha256 distinto hace fallar la instalación, la segunda corrida
 # usa la caché, y el job falla si el binario no es la versión fijada. Sin red: el tarball
@@ -259,3 +286,13 @@ mz_tidy_test(tooling.tidy.naming_public_member tidy_naming.cpp
 mz_tidy_test(tooling.tidy.bugprone tidy_bugprone.cpp
     EXPECT "\\[bugprone-use-after-move,-warnings-as-errors\\]")
 mz_tidy_test(tooling.tidy.clean tidy_clean.cpp)
+
+# El script con un nombre que no lleva ningún archivo, sobre la base de compilación de este build:
+# no puede pasar en verde sin revisar nada.
+mz_tooling_test(tooling.tidy.no_files
+    COMMAND ${CMAKE_COMMAND}
+        -DSCRIPT=${tools_dir}/clang-tidy.sh
+        -DPRESET=${PROJECT_BINARY_DIR}
+        -DFILE=no_existe
+        -DEXPECT=coincide
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/run_check_fails_case.cmake)

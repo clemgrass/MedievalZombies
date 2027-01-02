@@ -58,11 +58,18 @@ En la misma etapa corren otros dos jobs:
   cuando el job falla.
 - **`clang-tidy`** corre `clang-tidy` sobre `engine/`, `game/`, `tests/` y `tools/cooker/`
   (cgltf, de terceros, no entra) con la configuración de `.clang-tidy`, que trata cada
-  hallazgo como un error.
+  hallazgo como un error. Los archivos que solo se compilan para Windows los revisa
+  `tools/cd/build.sh cd-windows-debug`, que tiene sus headers ([cd.md](cd.md)).
 
-Una zona nueva con TDD suma su carpeta a la lista en el mismo ticket que la crea. Si
-alguna vez una línea no se puede cubrir, el ADR-0011 pide una justificación escrita junto
-al código. `llvm-cov` no tiene marcadores para excluir una línea: el ticket que traiga el
+Una zona nueva con TDD suma su carpeta a la lista en el mismo ticket que la crea.
+
+Los archivos que solo se compilan para Windows no se pueden medir en Linux. Van uno por uno en
+`UNMEASURED`, en la misma llamada, con su motivo escrito ahí, y el resumen los muestra como "Sin
+medir". Los ejecutan los tests bajo Wine ([cd.md](cd.md)), sin contar sus líneas. Un archivo de
+esa lista que sí se mide hace fallar el job: la lista no sirve para esconder una línea sin cubrir.
+
+Si alguna vez una línea suelta no se puede cubrir, el ADR-0011 pide una justificación escrita
+junto al código. `llvm-cov` no tiene marcadores para excluir una línea: el ticket que traiga el
 primer caso agrega el mecanismo a `cmake/mz_coverage_goal.cmake`, con su test en
 `tests/tooling/`.
 

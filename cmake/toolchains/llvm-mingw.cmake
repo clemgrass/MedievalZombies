@@ -2,7 +2,8 @@
 #
 # Un toolchain file le dice a CMake que el programa no es para la máquina que compila: para qué
 # sistema es, con qué compilador se hace y dónde buscar sus bibliotecas. CMake lo lee antes que
-# nada, y por eso se elige al configurar (toolchainFile en el preset cd-windows).
+# nada, y por eso se elige al configurar (toolchainFile en los presets cd-windows y
+# cd-windows-debug).
 #
 # Vale dentro de la imagen de tools/cd/images, que trae el compilador en el PATH.
 

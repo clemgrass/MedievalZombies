@@ -28,6 +28,9 @@ struct mapping {
 //
 // Linux: mmap con MAP_POPULATE. mmap no falla si no logra poblar todas las páginas; en la
 // práctica, si falta RAM durante el populate, el OOM killer mata el proceso al iniciar.
+//
+// Windows: VirtualAlloc, y un toque por página. Ahí la memoria prometida siempre tiene respaldo: si
+// no alcanza, falla al pedirla y devuelve un mapping vacío.
 [[nodiscard]] mapping map_populated(std::size_t size);
 
 // Devuelve el bloque al sistema operativo. Un bloque que no salió de map_populated() es un

@@ -7,11 +7,14 @@
 #   cd-linux         la release de Linux, en sniper. Después revisa el ejecutable
 #                    (tools/cd/check-linux.sh)
 #   cd-linux-debug   los tests en sniper, con UBSan
-#   cd-windows       configura la release de Windows, y prueba el toolchain file con un programa
-#                    mínimo bajo Wine (tools/cd/check-windows.sh)
+#   cd-windows       la release de Windows, con llvm-mingw. Después revisa el ejecutable
+#                    (tools/cd/check-windows.sh)
+#   cd-windows-debug los tests de Windows, bajo Wine y con una pantalla virtual
+#                    (tools/cd/with-wine.sh). Después, clang-tidy sobre los archivos que solo se
+#                    compilan para Windows (tools/ci/clang-tidy.sh)
 #
 # Los modelos y los shaders ya tienen que estar cocinados, porque las imágenes no tienen Blender
-# ni glslc: los presets de release los toman de build/release, y cd-linux-debug, de build/debug.
+# ni glslc: los presets de release los toman de build/release, y los de debug, de build/debug.
 #
 #   cmake --preset release && cmake --build --preset release --target assets shaders
 #   cmake --preset debug && cmake --build --preset debug --target assets shaders tools_fixtures
@@ -31,7 +34,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 usage() {
-    echo "Uso: tools/cd/build.sh <cd-linux|cd-linux-debug|cd-windows>" \
+    echo "Uso: tools/cd/build.sh <cd-linux|cd-linux-debug|cd-windows|cd-windows-debug>" \
         "[--source-dir <ruta>] [--build-dir <carpeta>]" >&2
     exit 2
 }
@@ -51,9 +54,11 @@ while [[ $# -gt 0 ]]; do
     shift 2
 done
 
-# setup corre como root antes del build, y check, después y con el usuario.
+# setup corre como root antes del build, y check, después y con el usuario. runner va delante del
+# comando que configura, compila y prueba.
 setup=true
 check=true
+runner=
 cooked=release
 cooked_targets="assets shaders"
 case "$preset" in
@@ -68,8 +73,15 @@ case "$preset" in
         ;;
     cd-windows)
         image_name=llvm-mingw
+        check="bash tools/cd/check-windows.sh build/cd-windows/game"
+        ;;
+    cd-windows-debug)
+        image_name=llvm-mingw
+        cooked=debug
+        cooked_targets="assets shaders tools_fixtures"
         setup="bash tools/cd/install-wine.sh"
-        check="bash tools/cd/check-windows.sh build/cd-windows/minimal"
+        runner="bash tools/cd/with-wine.sh"
+        check="bash tools/ci/clang-tidy.sh build/cd-windows-debug _windows"
         ;;
     *) usage ;;
 esac
@@ -92,13 +104,15 @@ epoch="${SOURCE_DATE_EPOCH:-$(git -C "$root" log -1 --format=%ct)}"
 mkdir -p "$build_dir/$cooked" "$root/build"
 build_dir="$(cd "$build_dir" && pwd)"
 
+# HOME es del usuario, y no /tmp: Wine arma ahí su carpeta, y se niega si el dueño es otro.
 # shellcheck disable=SC2016 # Las variables se expanden dentro del contenedor.
 inside='
 set -euo pipefail
 $SETUP
+install --directory --owner="$HOST_UID" --group="$HOST_GID" /home/mz
 exec setpriv --reuid="$HOST_UID" --regid="$HOST_GID" --clear-groups \
-    env HOME=/tmp PATH="/opt/mz-cmake/bin:$PATH" bash -euo pipefail -c "
-        cmake --workflow --preset $PRESET
+    env HOME=/home/mz PATH="/opt/mz-cmake/bin:$PATH" bash -euo pipefail -c "
+        $RUNNER cmake --workflow --preset $PRESET
         $CHECK"
 '
 
@@ -109,6 +123,7 @@ docker run --rm \
     --volume "$cmake_dir:/opt/mz-cmake:ro" \
     --env HOST_UID="$(id -u)" --env HOST_GID="$(id -g)" \
     --env SOURCE_DATE_EPOCH="$epoch" \
-    --env CMAKE_BUILD_PARALLEL_LEVEL --env CTEST_PARALLEL_LEVEL \
-    --env PRESET="$preset" --env SETUP="$setup" --env CHECK="$check" \
+    --env CMAKE_BUILD_PARALLEL_LEVEL \
+    --env CTEST_PARALLEL_LEVEL="${CTEST_PARALLEL_LEVEL:-$(nproc)}" \
+    --env PRESET="$preset" --env SETUP="$setup" --env CHECK="$check" --env RUNNER="$runner" \
     "$image" bash -c "$inside"

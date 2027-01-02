@@ -1,4 +1,4 @@
-// Lo que los tests le preguntan a Linux.
+// Lo que los tests le preguntan a Linux. En Windows, system_windows.cpp.
 
 #include "mz/test/environment.h"
 #include "mz/test/files.h"

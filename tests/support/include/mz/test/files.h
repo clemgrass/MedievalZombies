@@ -5,8 +5,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdio>
-#include <filesystem>
-#include <iterator>
 #include <memory>
 #include <span>
 #include <string>
@@ -44,12 +42,8 @@ inline bool write_file(const std::string &path, std::span<const std::byte> bytes
            std::fflush(file.get()) == 0;
 }
 
-// Cuántos descriptores tiene abiertos el proceso: Linux muestra uno por entrada en
-// /proc/self/fd. Cuenta también el de recorrer esa carpeta, siempre uno, así que sirve para
+// Cuántos descriptores tiene abiertos el proceso. El número suelto no dice nada: sirve para
 // comparar un antes y un después.
-inline std::ptrdiff_t open_descriptors() {
-    return std::distance(std::filesystem::directory_iterator{"/proc/self/fd"},
-                         std::filesystem::directory_iterator{});
-}
+std::ptrdiff_t open_descriptors();
 
 } // namespace mz::test

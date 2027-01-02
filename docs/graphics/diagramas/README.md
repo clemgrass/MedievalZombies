@@ -20,7 +20,7 @@ reparte la memoria que se escribe en cada frame está en
 
 Fuente: [`frame-minimo.d2`](frame-minimo.d2). El ejemplo,
 [`frame-minimo.ejemplo.d2`](frame-minimo.ejemplo.d2), lo escribe el test
-`FrameDiagramTest.WritesTheDiagramExample` (`tests/renderer/frame_diagram_test.cpp`) con lavapipe
+`FrameDiagramTest.WritesTheDiagramExample` (`tests/renderer/frame_diagram_linux_test.cpp`) con lavapipe
 y la ventana offscreen, y lo compara con el de esta carpeta (cómo funciona, en
 [`docs/diagramas/`](../../diagramas/README.md#el-ejemplo-de-un-diagrama-de-proceso)).
 

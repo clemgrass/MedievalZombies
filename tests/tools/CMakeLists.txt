@@ -16,10 +16,17 @@
 # cubo.mzasset.
 mz_cook_blend(tools_fixtures fixtures/cubo.blend)
 
+# Usa setrlimit para llenar el disco a propósito, que Windows no tiene. El cocinador solo corre en
+# Linux.
+set(linux_tests)
+if(NOT WIN32)
+    set(linux_tests cooker_file_test.cpp)
+endif()
+
 mz_add_test_suite(tools
     SOURCES
+        ${linux_tests}
         cooker_error_test.cpp
-        cooker_file_test.cpp
         cooker_manifold_test.cpp
         cooker_mesh_test.cpp
         cooker_package_test.cpp

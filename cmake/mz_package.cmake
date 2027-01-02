@@ -52,7 +52,7 @@ function(mz_embed_package target file)
     # Uno por target: las propiedades de un archivo valen para toda la carpeta, así que dos
     # ejecutables con el mismo .S llevarían los dos el último paquete.
     set(source ${CMAKE_CURRENT_BINARY_DIR}/${target}_package.S)
-    configure_file(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/mz_package.S.in ${source} @ONLY)
+    configure_file(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/mz_package_elf.S.in ${source} @ONLY)
     target_sources(${target} PRIVATE ${source})
     # El ensamblador lee el archivo con .incbin, y CMake no lo ve: la dependencia se la dice esto.
     set_source_files_properties(${source} PROPERTIES OBJECT_DEPENDS ${file})

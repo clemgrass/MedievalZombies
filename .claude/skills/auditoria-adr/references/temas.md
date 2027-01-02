@@ -1046,8 +1046,10 @@ Qué mirar:
   ASan: los tests de ASan llevan además la etiqueta `asan`, la única que se excluye ahí, y el
   test que comprueba UBSan corre. **Un test que pide la *validation layer*** lleva su propia
   etiqueta, porque Wine no la tiene. Fuera de la CD quedan también los hashes guardados (salvo
-  `StateHashLevelsTest`), las etiquetas `cmake`, `tooling` y `assets` y, en Windows,
-  `cooker_file_test.cpp`. Excluir un test de C++ por otro motivo es un hallazgo.
+  `StateHashLevelsTest`), las etiquetas `cmake`, `tooling` y `assets` y, en Windows, los
+  archivos de la tabla "Un test que solo vale en un sistema" de `docs/process/testing.md`:
+  prueban algo que ahí no existe, y cada uno dice qué. Uno excluido que no está en la tabla,
+  o que falla porque Windows se comporta distinto, es un hallazgo.
 
 ## diagramas
 

@@ -1,4 +1,4 @@
-# Prueba el paquete (cmake/mz_package.cmake, cmake/mz_package.S.in y mz_pack) con un proyecto
+# Prueba el paquete (cmake/mz_package.cmake, cmake/mz_package_elf.S.in y mz_pack) con un proyecto
 # mínimo: un recurso de mentira, el paquete que lo lleva, un programa con el paquete adentro y
 # otro, de la misma carpeta, con otro archivo.
 #

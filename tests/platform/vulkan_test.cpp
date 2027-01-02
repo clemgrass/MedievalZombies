@@ -89,18 +89,20 @@ TEST_F(VulkanLibraryTest, LoadsWithoutAWindowAndGivesTheFirstPointer) {
 }
 
 // Las extensiones que hacen falta para crear una superficie en el sistema de ventanas
-// actual. Con el driver offscreen, la superficie es VK_EXT_headless_surface.
+// actual: la común y la del sistema. Con el driver offscreen, esa es VK_EXT_headless_surface, y en
+// Windows, VK_KHR_win32_surface.
 TEST_F(VulkanLibraryTest, ListsTheSurfaceExtensionsOfTheWindowSystem) {
     context platform = started();
     const vulkan_library library = loaded(platform);
 
     const std::span<const char *const> extensions = library.instance_extensions();
-    const auto has = [&](std::string_view name) {
-        return std::ranges::any_of(
-            extensions, [&](const char *each) { return std::string_view{each} == name; });
+    static constexpr std::string_view common = VK_KHR_SURFACE_EXTENSION_NAME;
+    const auto is_common = [](std::string_view name) { return name == common; };
+    const auto is_of_the_system = [](std::string_view name) {
+        return name != common && name.ends_with("_surface");
     };
-    EXPECT_TRUE(has(VK_KHR_SURFACE_EXTENSION_NAME));
-    EXPECT_TRUE(has(VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME));
+    EXPECT_TRUE(std::ranges::any_of(extensions, is_common));
+    EXPECT_TRUE(std::ranges::any_of(extensions, is_of_the_system));
 }
 
 TEST_F(VulkanLibraryTest, MovingLeavesTheSourceEmpty) {

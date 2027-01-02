@@ -55,16 +55,26 @@ template <typename Function> Function real(const char *name) {
 } // namespace fake_loader
 
 // La base de los tests de gpu: lavapipe y la ventana offscreen, y el loader falso limpio.
-// Los tests corren en Debug, así que la validación está activa en todos.
+// En los presets de Linux que corren tests, la validación está activa en todos: un mal uso de
+// Vulkan aborta el test. Bajo Wine no hay validation layer, y corren sin ella.
 class FakeLoaderTest : public OffscreenTest {
 protected:
     void SetUp() override {
-        // Varios tests prueban la validación misma: sin ella fallarían sin decir por qué.
-        if constexpr (!mz::gpu::validation_enabled) {
-            GTEST_FAIL() << "Los tests de gpu necesitan MZ_VULKAN_VALIDATION=ON (presets "
-                            "debug, debug-gcc y coverage).";
-        }
         OffscreenTest::SetUp();
         fake_loader::reset();
+    }
+};
+
+// La base de los que prueban la validación misma. El nombre de su suite termina en ValidationTest
+// o en ValidationDeathTest, y eso les pone la etiqueta `validation` (cmake/mz_testing.cmake).
+class ValidationFixtureTest : public FakeLoaderTest {
+protected:
+    void SetUp() override {
+        // Sin esto fallarían sin decir por qué.
+        if constexpr (!mz::gpu::validation_enabled) {
+            GTEST_FAIL() << "Este test necesita MZ_VULKAN_VALIDATION=ON (presets debug, debug-gcc "
+                            "y coverage).";
+        }
+        FakeLoaderTest::SetUp();
     }
 };

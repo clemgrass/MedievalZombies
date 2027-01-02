@@ -328,6 +328,7 @@ TEST_F(WindowBlitTest, KeepsDrawingWhileTheWindowChanges) {
                                              setup.m_base.m_vulkan.m_surface, exact_window);
         frame_loop frames = frame_loop::create(setup.m_base.m_gpu);
         for (const VkExtent2D size : {exact_window, bordered_window, small_window, exact_window}) {
+            ASSERT_TRUE(mz::test::resize_window(size.width, size.height));
             output.recreate(size);
             for (int i = 0; i < many_frames; ++i) {
                 EXPECT_EQ(draw_one(setup, frames, output), present_result::presented);

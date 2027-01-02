@@ -79,14 +79,41 @@ El nombre de la suite le da su etiqueta de CTest (`cmake/mz_testing.cmake`):
 
 Ninguno de los dos corre bajo Wine, que no tiene *sanitizers*.
 
+## Un test que solo vale en un sistema
+
+Los tests se escriben para que valgan en Linux y en Windows. Lo que le preguntan al sistema
+operativo por su cuenta (las variables de entorno, las páginas de memoria, los descriptores
+abiertos) está en `tests/support/src/system_linux.cpp`, detrás de headers que no lo nombran.
+
+Un test de algo que en Windows no existe va en un archivo `*_linux_test.cpp`, que CMake no compila
+ahí, y su comentario inicial dice por qué:
+
+| Archivo | Qué no existe en Windows |
+|---|---|
+| `tests/platform/elf_package_linux_test.cpp` | El formato ELF. El de Windows, PE, se prueba en los dos sistemas |
+| `tests/platform/message_box_linux_test.cpp` | Un sistema sin pantalla: el cuadro de mensaje se abre, y espera un clic |
+| `tests/platform/raw_mouse_linux_test.cpp` | Una ventana que no puede capturar el mouse |
+| `tests/renderer/frame_diagram_linux_test.cpp` | La ventana `offscreen`, de donde salen los números del ejemplo del diagrama |
+| `tests/resources/loader_linux_test.cpp` | sysfs, donde un archivo puede decir un tamaño y terminar antes |
+| `tests/tools/cooker_file_test.cpp` | `setrlimit`, con el que se llena el disco a propósito. Conserva su nombre porque lo cita el ADR-0041 |
+
+Un test que falla en Windows porque el sistema se comporta distinto no va ahí: se arregla. El caso
+más común es el tamaño de la ventana. La `offscreen` no le da uno a Vulkan, y el swapchain toma el
+que pide el test; en Windows toma el de la ventana. `mz::test::resize_window()` la cambia antes.
+
 ## Los tests de Vulkan
 
 Los tests de `engine/gpu` corren con lavapipe y la ventana `offscreen`, como los de la
 ventana (`OffscreenTest`, en `tests/support`). La validación la prende cada preset con
 `MZ_VULKAN_VALIDATION`, y los presets que corren tests (`debug`, `debug-gcc` y
 `coverage`) la tienen encendida: un error de la validación aborta el test con su mensaje,
-y los warnings se cuentan con `gpu::validation_warnings()`. En un build sin ella, cada
-test de gpu que usa Vulkan falla al empezar, con un mensaje que lo dice.
+y los warnings se cuentan con `gpu::validation_warnings()`.
+
+Los que prueban la validación misma van en una suite que termina en `ValidationTest` o en
+`ValidationDeathTest`, sobre `ValidationFixtureTest` (`tests/gpu/fake_loader.h`). El nombre les
+da la etiqueta `validation`. En un build sin validación fallan al empezar, con un mensaje que lo
+dice. Así, un preset que la pierda por error no pasa en verde. Wine no tiene la *validation layer*:
+ahí se excluyen por su etiqueta, y los demás tests de Vulkan corren sin ella.
 
 ### Los caminos de error, con un loader falso
 

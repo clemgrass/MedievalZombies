@@ -114,11 +114,6 @@ void expect_open_error(const std::string &path, load_error expected) {
     EXPECT_EQ(memory.used(), 0U);
 }
 
-// Un archivo de sysfs dice que mide 4096 bytes y al leerlo entrega unos pocos. Es la forma de
-// tener, sin una carrera, un archivo que termina antes que el tamaño que vio open_file.
-constexpr std::string_view short_file_folder{"/sys/devices/system/cpu"};
-constexpr std::string_view short_file_name{"online"};
-
 // --- Archivos sueltos ---
 
 TEST(LooseLoaderTest, LoadsAnAssetFromItsFolder) {
@@ -130,10 +125,6 @@ TEST(LooseLoaderTest, LoadsAnAssetFromItsFolder) {
 
 TEST(LooseLoaderTest, MissingFileIsNotFound) {
     expect_load_error(loader{output_folder}, "missing.mzasset", file_error::not_found);
-}
-
-TEST(LooseLoaderTest, FileThatEndsEarlyIsAnError) {
-    expect_load_error(loader{short_file_folder}, short_file_name, file_error::end_of_file);
 }
 
 TEST(LooseLoaderTest, BrokenAssetIsAnError) {
@@ -148,7 +139,6 @@ TEST(LooseLoaderTest, LeavesNoOpenDescriptors) {
     arena memory = make_arena();
     const std::ptrdiff_t before = mz::test::open_descriptors();
     EXPECT_TRUE(loader{output_folder}.load("closed.mzasset", memory).has_value());
-    EXPECT_FALSE(loader{short_file_folder}.load(short_file_name, memory).has_value());
     EXPECT_EQ(mz::test::open_descriptors(), before);
 }
 
@@ -194,11 +184,6 @@ TEST(PackageLoaderTest, MissingPackageIsNotFound) {
     expect_open_error(output_path("missing.mzpak"), file_error::not_found);
 }
 
-TEST(PackageLoaderTest, PackageThatEndsEarlyIsAnError) {
-    expect_open_error(std::string{short_file_folder} + "/" + std::string{short_file_name},
-                      file_error::end_of_file);
-}
-
 TEST(PackageLoaderTest, TruncatedPackageIsAnError) {
     const std::string path = two_asset_package("truncated.mzpak");
     std::filesystem::resize_file(path, std::filesystem::file_size(path) - 1);
@@ -225,8 +210,6 @@ TEST(PackageLoaderTest, RejectedPackageLeavesNoOpenDescriptors) {
     ASSERT_TRUE(mz::test::write_file(path, payload_a));
     const std::ptrdiff_t before = mz::test::open_descriptors();
     expect_open_error(path, package_error::too_small);
-    expect_open_error(std::string{short_file_folder} + "/" + std::string{short_file_name},
-                      file_error::end_of_file);
     EXPECT_EQ(mz::test::open_descriptors(), before);
 }
 

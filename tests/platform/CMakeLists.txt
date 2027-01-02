@@ -1,12 +1,23 @@
+# Los *_linux_test.cpp prueban algo que en Windows no existe; cada uno dice qué.
+set(linux_tests)
+if(NOT WIN32)
+    set(linux_tests
+        elf_package_linux_test.cpp
+        message_box_linux_test.cpp
+        raw_mouse_linux_test.cpp
+    )
+endif()
+
 mz_add_test_suite(platform
     SOURCES
+        ${linux_tests}
         context_test.cpp
         embedded_package_test.cpp
         file_test.cpp
         input_test.cpp
         key_test.cpp
         memory_test.cpp
-        message_box_test.cpp
+        pe_package_test.cpp
         vulkan_test.cpp
         window_test.cpp
     # SDL3 directo: los tests de platform inyectan eventos de SDL y miran sus ventanas.

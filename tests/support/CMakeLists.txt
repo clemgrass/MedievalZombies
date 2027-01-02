@@ -1,12 +1,12 @@
-# Soporte de los tests: el main propio, el generador de los tests de propiedades, las
-# preguntas de los tests de memoria al sistema operativo, los ejemplos de los diagramas y la
+# Soporte de los tests: el main propio, el generador de los tests de propiedades, lo que los tests
+# le preguntan al sistema operativo (system_linux.cpp), los ejemplos de los diagramas y la
 # lectura de archivos y de assets cocinados. mz/test/assets.h es solo para las suites que enlazan
 # engine_core: esta biblioteca no lo enlaza, para no dárselo a todas.
 add_library(mz_test_support STATIC
     src/diagram_example.cpp
     src/main.cpp
-    src/memory.cpp
     src/property.cpp
+    src/system_linux.cpp
 )
 target_include_directories(mz_test_support PUBLIC include)
 target_compile_features(mz_test_support PUBLIC cxx_std_20)

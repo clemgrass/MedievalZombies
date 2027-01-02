@@ -25,8 +25,8 @@ using mz::gpu::validation_warnings;
 
 class InstanceTest : public FakeLoaderTest {};
 class InstanceDeathTest : public FakeLoaderTest {};
-class ValidationTest : public FakeLoaderTest {};
-class ValidationDeathTest : public FakeLoaderTest {};
+class ValidationTest : public ValidationFixtureTest {};
+class ValidationDeathTest : public ValidationFixtureTest {};
 
 // Crea la instancia con el loader falso: con los reemplazos que el test ya pidió.
 auto create_through_fake(const mz::platform::vulkan_library &library) {
@@ -81,8 +81,9 @@ TEST_F(InstanceTest, IsCreatedWithAllItsFunctions) {
     EXPECT_NE(created.handle(), VK_NULL_HANDLE);
     EXPECT_NE(created.functions().vkCreateDevice, nullptr);
     EXPECT_NE(created.functions().vkDestroySurfaceKHR, nullptr);
-    // Las de la validación: los tests corren en Debug.
-    EXPECT_NE(created.functions().vkCreateDebugUtilsMessengerEXT, nullptr);
+    // Las de la validación, solo si el build la tiene.
+    EXPECT_EQ(created.functions().vkCreateDebugUtilsMessengerEXT != nullptr,
+              mz::gpu::validation_enabled);
 }
 
 TEST_F(InstanceTest, MovingLeavesTheSourceEmpty) {

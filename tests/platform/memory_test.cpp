@@ -90,7 +90,8 @@ TEST(UnmapDeathTest, BlockThatIsNotAMappingAborts) {
             const mapping block = map_populated(odd_size);
             unmap({block.m_data + 1, block.m_size - 1});
         },
-        "munmap");
+        // Entre los dos va la función del sistema que falló: munmap o VirtualFree.
+        "platform::unmap: .*falló");
 }
 
 } // namespace

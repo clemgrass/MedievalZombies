@@ -1,3 +1,6 @@
+// Cómo escribe el cocinador sus archivos. No se compila para Windows: llena el disco a propósito
+// con setrlimit, que ahí no existe, y el cocinador solo corre en Linux.
+
 #include "mz/cooker/error.h"
 #include "mz/cooker/file.h"
 #include "mz/test/files.h"
